@@ -363,7 +363,7 @@ export default {
     productTitle: '工具分类',
     companyTitle: '关于',
     legalTitle: '条款',
-    builtWith: '基于 Astro 5 与原生 JavaScript 构建 · 静态托管',
+    builtWith: '基于 Astro 5 与原生 JavaScript 构建',
     copyright: '© 2025 ToolWild. 保留所有权利。',
     privacyShort: '工具在浏览器本地运行，文件不上传；收藏与主题仅存本机、不跨设备同步。使用 Google Analytics 匿名统计，详见隐私政策。',
     links: {

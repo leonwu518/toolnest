@@ -363,7 +363,7 @@ export default {
     productTitle: 'Categories',
     companyTitle: 'About',
     legalTitle: 'Legal',
-    builtWith: 'Built with Astro 5 and vanilla JavaScript · Statically hosted',
+    builtWith: 'Built with Astro 5 and vanilla JavaScript',
     copyright: '© 2025 ToolWild. All rights reserved.',
     privacyShort: 'Tools run locally, files are never uploaded, and favorites stay on this device. Anonymous Google Analytics is used — see Privacy Policy.',
     links: {
