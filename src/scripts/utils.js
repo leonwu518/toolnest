@@ -70,6 +70,8 @@ export function downloadBlob(blob, filename) {
   a.remove();
   trackDownload();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+  /* 显式完成信号：状态机据此结束 processing，不再依赖提示文案猜测 */
+  document.dispatchEvent(new CustomEvent('toolwild:downloaded', { detail: { filename } }));
 }
 
 export function downloadText(text, filename, mime = 'text/plain;charset=utf-8') {

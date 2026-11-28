@@ -6,6 +6,11 @@ import { feedback, setToolState, clearFeedback, installErrorBoundary, installDeb
 installErrorBoundary();
 installDebugPanel();
 
+/* 显式完成信号：任何工具调用 downloadBlob() 生成文件时由 utils 派发该事件。
+ * 比"猜测状态文字"可靠——合并/转 PDF 这类工具的提示文案各不相同。 */
+let completeRun = null;
+document.addEventListener('toolwild:downloaded', () => { if (completeRun) completeRun(); });
+
 /* 状态机：点击「开始处理」后进入 processing，检测结果区/错误区后进入 success | error
  * 纯计算类工具（无文件输入、无下载产物）是同步完成的，不进入该状态机：
  * 否则遮罩会在 900ms 后盖住结果，且因数值未变化无法判定完成，最终误报「处理失败」。 */
@@ -28,30 +33,35 @@ document.addEventListener('click', (e) => {
   const download = body.querySelector('[data-role="download"]');
   const started = Date.now();
   let finished = false;
+  let timer = null;
+  const finish = (state, message) => {
+    if (finished) return;
+    finished = true;
+    if (timer) clearInterval(timer);
+    if (completeRun === onDownloaded) completeRun = null;
+    setToolState(state, btn);
+    if (message) feedback(message, { type: 'banner' });
+  };
+  const onDownloaded = () => finish('success', 'localDone');
   const check = () => {
     if (finished) return true;
     const err = body.querySelector('[data-role="error"]:not([hidden])');
     const status = body.querySelector('[data-role="status"]')?.textContent || '';
     const done = download && !download.disabled;
     const changed = output && before !== null && String(output.value ?? output.textContent ?? '') !== before;
-    if (err) {
-      finished = true; clearInterval(timer); setToolState('error', btn); return true;
-    }
-    if (done || changed || /完成|done|success/i.test(status)) {
-      finished = true; clearInterval(timer); setToolState('success', btn);
-      feedback('localDone', { type: 'banner' });
+    if (err) { finish('error'); return true; }
+    if (done || changed || /完成|已生成|已保存|已转换|已合并|已拆分|done|success|generated|saved|complete/i.test(status)) {
+      finish('success', 'localDone');
       return true;
     }
-    if (Date.now() - started > 20000) {
-      finished = true; clearInterval(timer); setToolState('error', btn);
-      feedback('PROCESS_FAILED', { type: 'banner' });
-      return true;
-    }
+    /* 大文件 PDF / 表格处理可能超过 20 秒，给到 90 秒再判失败 */
+    if (Date.now() - started > 90000) { finish('error', 'PROCESS_FAILED'); return true; }
     return false;
   };
+  completeRun = onDownloaded;
   /* 同步工具在下一帧即可判定完成，避免禁用控件影响连续操作 */
   setTimeout(check, 0);
-  const timer = setInterval(check, 250);
+  timer = setInterval(check, 250);
 }, true);
 
 /* ---------- 工具串联：sessionStorage 仅传文本/配置，大文件提示重选 ---------- */
