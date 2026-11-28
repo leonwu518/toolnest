@@ -6,7 +6,9 @@ import { feedback, setToolState, clearFeedback, installErrorBoundary, installDeb
 installErrorBoundary();
 installDebugPanel();
 
-/* 状态机：点击「开始处理」后进入 processing，检测结果区/错误区后进入 success | error */
+/* 状态机：点击「开始处理」后进入 processing，检测结果区/错误区后进入 success | error
+ * 纯计算类工具（无文件输入、无下载产物）是同步完成的，不进入该状态机：
+ * 否则遮罩会在 900ms 后盖住结果，且因数值未变化无法判定完成，最终误报「处理失败」。 */
 document.addEventListener('click', (e) => {
   const btn = e.target.closest && e.target.closest('[data-role="run"]');
   if (!btn) return;
@@ -14,6 +16,12 @@ document.addEventListener('click', (e) => {
   if (!body) return;
   clearFeedback('inline');
   clearFeedback('banner');
+  const heavy = body.querySelector('input[type="file"]') || body.querySelector('[data-role="download"]');
+  if (!heavy) {
+    /* 同步工具：清掉可能残留的遮罩与禁用态，把结果区留给工具自己更新 */
+    setToolState('idle', btn);
+    return;
+  }
   setToolState('processing', btn);
   const output = body.querySelector('[data-role="output"], [data-role="preview"], [data-role="result"]');
   const before = output ? String(output.value ?? output.textContent ?? '') : null;
