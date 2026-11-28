@@ -251,6 +251,8 @@ export default {
     contactPlaceholder: '邮箱或 QQ，方便我们回复',
     submit: '提交反馈',
     submitDisabled: '表单尚未配置',
+    sending: '发送中…',
+    fail: '提交失败，请稍后重试；也可以发邮件到页脚的邮箱。',
     note: '我们不会公开你的反馈；联系方式仅用于回复。文件不会上传，本表单只收集你填写的文字。',
     success: '已收到，谢谢！',
     successHint: '我们会在方便时回复你。',

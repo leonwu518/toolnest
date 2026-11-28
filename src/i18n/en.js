@@ -251,6 +251,8 @@ export default {
     contactPlaceholder: 'Email or QQ, so we can reply',
     submit: 'Send feedback',
     submitDisabled: 'Form not configured',
+    sending: 'Sending…',
+    fail: 'Submission failed. Please try again later, or email us at the address in the footer.',
     note: 'We will not publish your feedback; contact details are only used to reply. No files are uploaded — this form only collects the text you type.',
     success: 'Thanks — we got it!',
     successHint: 'We will get back to you when we can.',

@@ -29,6 +29,8 @@ const options = [
     data-msg-empty={f.emptyMessage}
     data-msg-not-configured={f.notConfigured}
     data-msg-success={f.success}
+    data-msg-sending={f.sending}
+    data-msg-fail={f.fail}
     data-subject={subject}
     data-type-suggest={f.typeSuggest}
     data-type-bug={f.typeBug}
@@ -163,10 +165,35 @@ const options = [
     validate();
 
     /* 双保险：空内容不提交（浏览器 required 之外再拦一次） */
-    on(form, 'submit', (e) => {
-      if (!configured || !(message?.value || '').trim()) {
-        e.preventDefault();
-        validate();
+    /* 走 fetch 提交：留在本站、即时给出成功/失败状态，避免跳转到 Formspree 的英文致谢页 */
+    const endPoint = form?.getAttribute('action') || '';
+    let sending = false;
+    on(form, 'submit', async (e) => {
+      if (!configured) { e.preventDefault(); validate(); return; }
+      const value = (message?.value || '').trim();
+      if (!value) { e.preventDefault(); validate(); return; }
+      e.preventDefault();
+      if (sending) return;
+      sending = true;
+      const label = submit ? submit.innerHTML : '';
+      if (submit) { submit.disabled = true; submit.textContent = d.msgSending; }
+      clearFeedback('inline');
+      try {
+        const res = await fetch(endPoint, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (success) success.hidden = false;
+        if (card) card.hidden = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        form.reset();
+      } catch (err) {
+        if (submit) { submit.disabled = false; submit.innerHTML = label; }
+        feedback(d.msgFail, { type: 'inline' });
+      } finally {
+        sending = false;
       }
     });
   }
