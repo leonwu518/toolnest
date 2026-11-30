@@ -18,7 +18,7 @@ function toolContext() {
   return {
     tool_name: html.dataset.tool || '(site)',
     tool_category: html.dataset.category || '(none)',
-    page_language: html.dataset.lang || 'zh',
+    page_language: html.dataset.lang || 'en',
   };
 }
 

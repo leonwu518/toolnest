@@ -118,7 +118,7 @@ const catList = activeCategories.map((c) => ({ ...c, ...dict.categories[c.id] })
     let index = [];
     try { index = JSON.parse(indexText); } catch { index = []; }
     const bySlug = Object.fromEntries(index.map((t) => [t.s, t]));
-    const lang = document.documentElement.dataset.lang || 'zh';
+    const lang = document.documentElement.dataset.lang || 'en';
     const tpl = count?.textContent || '';
     let category = 'all';
     let query = '';

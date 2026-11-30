@@ -1,10 +1,10 @@
 ---
-/* 英文：分类页 */
+/* 中文：分类页 */
 import CategoryPage from '../../../templates/CategoryPage.astro';
 import { activeCategories } from '../../../data/categories.js';
 
 export function getStaticPaths() {
-  return activeCategories.map((c) => ({ params: { category: c.id }, props: { lang: 'en' } }));
+  return activeCategories.map((c) => ({ params: { category: c.id }, props: { lang: 'zh' } }));
 }
 
 const { lang } = Astro.props;

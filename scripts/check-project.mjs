@@ -72,7 +72,7 @@ for (const file of fs.readdirSync(path.join(root, 'src/scripts/tools'))) {
 if (exists('dist')) {
   const expected = [];
   for (const lang of ['zh', 'en']) {
-    const pre = lang === 'en' ? 'dist/en/' : 'dist/';
+    const pre = lang === 'zh' ? 'dist/zh/' : 'dist/';
     expected.push(`${pre}index.html`);
     for (const t of tools) expected.push(`${pre}tools/${t.slug}/index.html`);
   }

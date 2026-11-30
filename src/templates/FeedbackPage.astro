@@ -134,7 +134,7 @@ const options = [
       let index = [];
       try { index = JSON.parse($('#tool-index')?.textContent || '[]'); } catch { index = []; }
       const t = index.find((x) => x.s === from);
-      const lang = document.documentElement.dataset.lang || 'zh';
+      const lang = document.documentElement.dataset.lang || 'en';
       const name = t ? (lang === 'zh' ? t.zh.n : t.en.n) : from;
       if (subjectInput) subjectInput.value = `${d.subject} ｜ ${name}`;
     }

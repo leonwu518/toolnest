@@ -3,7 +3,7 @@ import { unitGroups, unitGroupById, convertUnit } from '../logic/units.js';
 import { trackToolUse } from '../analytics.js';
 
 export default function init() {
-  const lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'zh';
+  const lang = document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
   const label = (l) => (l && (l[lang] || l.en)) || '';
   const groupSel = role('unit-group'), fromSel = role('from'), toSel = role('to');
   const precisionSel = role('precision');

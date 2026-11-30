@@ -3,7 +3,7 @@ import { dateDiff, addDays } from '../logic/date.js';
 import { trackToolUse } from '../analytics.js';
 
 export default function init() {
-  const lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'zh';
+  const lang = document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
   const today = new Date().toISOString().slice(0, 10);
   const weekAgo = addDays(today, -7, 'add')?.date || today;
   role('start').value = weekAgo;

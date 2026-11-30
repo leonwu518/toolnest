@@ -32,8 +32,8 @@ for (const file of htmlFiles) {
   const html = read(file);
   const rel = file.replace(/(^|\/)index\.html$/, '').replace(/^\.\//, '');
   const url = rel ? `/${rel.replace(/\/+$/, '')}/` : '/';
-  /* 默认语言 zh 在根目录，en 在 /en/；根首页也是完整页面，同样参与 SEO 校验 */
-  const lang = url.startsWith('/en/') ? 'en' : 'zh';
+  /* 默认语言 en 在根目录，zh 在 /zh/；根首页也是完整页面，同样参与 SEO 校验 */
+  const lang = url.startsWith('/zh/') ? 'zh' : 'en';
   const isTool = /\/tools\/[^/]+\/$/.test(url);
   const tag = url;
 
@@ -51,8 +51,8 @@ for (const file of htmlFiles) {
   const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1] || '';
   if (!canonical.endsWith(url)) errors.push(`${tag} canonical 未自指: ${canonical}`);
   const altHref = (l) => new RegExp(`hreflang="${l}" href="([^"]+)"`).exec(html)?.[1] || '';
-  const expectedZh = lang === 'zh' ? url : '/' + url.replace(/^\/en\//, '');
-  const expectedEn = lang === 'en' ? url : '/en' + url;
+  const expectedZh = lang === 'zh' ? url : '/zh' + url;
+  const expectedEn = lang === 'en' ? url : (url.replace(/^\/zh/, '') || '/');
   if (!altHref('zh-CN').endsWith(expectedZh)) errors.push(`${tag} hreflang zh-CN 未指向中文对应页: ${altHref('zh-CN')}`);
   if (!altHref('en').endsWith(expectedEn)) errors.push(`${tag} hreflang en 未指向英文对应页: ${altHref('en')}`);
 
@@ -87,7 +87,7 @@ for (const { file, html } of allPages) {
     if (!html.includes('/feedback/?from=')) errors.push(`${file} 工具页反馈按钮缺少 from 参数`);
   }
 }
-for (const p of ['feedback/index.html', 'en/feedback/index.html']) {
+for (const p of ['feedback/index.html', 'zh/feedback/index.html']) {
   if (!fs.existsSync(path.join(DIST, p))) { errors.push(`缺少产物: ${p}`); continue; }
   const html = read(p);
   for (const field of ['_gotcha', '_subject', '_next', 'message', 'contact']) {
@@ -97,10 +97,10 @@ for (const p of ['feedback/index.html', 'en/feedback/index.html']) {
   if (!html.includes('data-role="feedback-form"')) errors.push(`${p} 缺少反馈表单`);
 }
 
-// 必备页面与资源（zh 在根目录，en 在 en/ 下）
+// 必备页面与资源（en 在根目录，zh 在 zh/ 下）
 const required = ['index.html', 'robots.txt', 'sitemap.xml', '_headers', '_redirects', 'favicon.svg'];
 for (const lang of ['zh', 'en']) {
-  const pre = lang === 'en' ? 'en/' : '';
+  const pre = lang === 'zh' ? 'zh/' : '';
   required.push(`${pre}index.html`, `${pre}tools/index.html`);
   for (const t of tools) required.push(`${pre}tools/${t.slug}/index.html`);
   for (const c of activeCategories) required.push(`${pre}category/${c.id}/index.html`);
@@ -113,24 +113,24 @@ const sitemap = read('sitemap.xml');
 const sitemapUrls = (sitemap.match(/<loc>/g) || []).length;
 const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length);
 if (sitemapUrls !== expectedUrls) errors.push(`sitemap URL 数应为 ${expectedUrls}，实际 ${sitemapUrls}`);
-if (sitemap.includes('/zh/')) errors.push('sitemap 仍包含 /zh/ URL');
+if (sitemap.includes('/en/')) errors.push('sitemap 仍包含 /en/ URL');
 const loc = (u) => `<loc>https://www.toolwild.com${u}</loc>`;
-if (!sitemap.includes(loc('/'))) errors.push('sitemap 缺少根路径中文首页');
-if (!sitemap.includes(loc('/en/'))) errors.push('sitemap 缺少 /en/ 英文首页');
+if (!sitemap.includes(loc('/'))) errors.push('sitemap 缺少根路径英文首页');
+if (!sitemap.includes(loc('/zh/'))) errors.push('sitemap 缺少 /zh/ 中文首页');
 if (!sitemap.includes(loc('/feedback/'))) errors.push('sitemap 缺少 /feedback/');
-if (!sitemap.includes(loc('/en/feedback/'))) errors.push('sitemap 缺少 /en/feedback/');
+if (!sitemap.includes(loc('/zh/feedback/'))) errors.push('sitemap 缺少 /zh/feedback/');
 for (const t of tools) {
   if (!sitemap.includes(loc(`/tools/${t.slug}/`))) errors.push(`sitemap 缺少 /tools/${t.slug}/`);
-  if (!sitemap.includes(loc(`/en/tools/${t.slug}/`))) errors.push(`sitemap 缺少 /en/tools/${t.slug}/`);
+  if (!sitemap.includes(loc(`/zh/tools/${t.slug}/`))) errors.push(`sitemap 缺少 /zh/tools/${t.slug}/`);
 }
 if ((sitemap.match(/xhtml:link rel="alternate"/g) || []).length < expectedUrls * 3) errors.push('sitemap 缺少 hreflang 声明');
 const robots = read('robots.txt');
 if (!robots.includes('Sitemap:') || !robots.includes('Allow: /')) errors.push('robots.txt 内容不完整');
 
-/* 旧 /zh URL 必须有 301 兜底 */
+/* 旧 /en URL 必须有 301 兜底（归一到根目录英文页） */
 const redirects = read('_redirects');
-if (!/^\/zh\/\*\s+\/:splat\s+301$/m.test(redirects)) errors.push('_redirects 缺少 /zh/* → /:splat 301');
-if (!/^\/zh\s+\/\s+301$/m.test(redirects)) errors.push('_redirects 缺少 /zh → / 301');
+if (!/^\/en\/\*\s+\/:splat\s+301$/m.test(redirects)) errors.push('_redirects 缺少 /en/* → /:splat 301');
+if (!/^\/en\s+\/\s+301$/m.test(redirects)) errors.push('_redirects 缺少 /en → / 301');
 
 // 检查每个工具页引用的 JS chunk 存在
 const astroDir = path.join(DIST, '_astro');

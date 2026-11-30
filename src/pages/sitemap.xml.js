@@ -19,7 +19,7 @@ function entry(path, { priority = '0.7', changefreq = 'monthly', lastmod = TODAY
 
 export function GET() {
   const urls = [];
-  /* 默认语言 zh 输出根路径，英文输出 /en/ 路径，不再产生任何 /zh/ URL */
+  /* 默认语言 en 输出根路径，中文输出 /zh/ 路径，不再产生任何 /en/ URL */
   for (const lang of LANGS) {
     urls.push(entry(langPath(lang), { priority: '1.0', changefreq: 'weekly' }));
     urls.push(entry(langPath(lang, 'tools'), { priority: '0.9', changefreq: 'weekly' }));

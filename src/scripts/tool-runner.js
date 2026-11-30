@@ -71,7 +71,7 @@ const CHAINS = {
   'image-to-pdf': ['merge-pdf', 'split-pdf'],
 };
 const HANDOFF_KEY = 'toolwild.handoff';
-const handoffLang = document.documentElement.dataset.lang || 'zh';
+const handoffLang = document.documentElement.dataset.lang || 'en';
 
 function readHandoff() {
   try { return JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || 'null'); } catch { return null; }
@@ -97,7 +97,7 @@ function renderNextTools() {
   CHAINS[slug].forEach((s) => {
     const a = document.createElement('a');
     a.className = 'chip';
-    a.href = `${handoffLang === 'en' ? '/en' : ''}/tools/${s}/`;
+    a.href = `${handoffLang === 'zh' ? '/zh' : ''}/tools/${s}/`;
     const t = bySlug[s];
     a.textContent = t ? (handoffLang === 'zh' ? t.zh.n : t.en.n) : s;
     a.addEventListener('click', () => storeHandoff(s));

@@ -17,9 +17,9 @@ const text = (key, fallback) => {
 
 /** 反馈入口：自动带上来源工具与类型，落点随语言切换 */
 const feedbackUrl = (type = '') => {
-  const lang = document.documentElement.dataset.lang || 'zh';
+  const lang = document.documentElement.dataset.lang || 'en';
   const slug = document.documentElement.dataset.tool || '';
-  const base = lang === 'en' ? '/en/feedback/' : '/feedback/';
+  const base = lang === 'zh' ? '/zh/feedback/' : '/feedback/';
   const params = new URLSearchParams();
   if (slug) params.set('from', slug);
   if (type) params.set('type', type);

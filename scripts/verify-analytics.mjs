@@ -54,7 +54,7 @@ try {
   check('tool_use 参数完整',
     tu[0] && tu[0].params.tool_name === 'unit-converter'
     && tu[0].params.tool_category === 'calculators'
-    && tu[0].params.page_language === 'zh',
+    && tu[0].params.page_language === 'en',
     JSON.stringify(tu[0]?.params || {}));
 
   /* 节流：继续输入不应重复发送 */
