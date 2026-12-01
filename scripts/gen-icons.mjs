@@ -23,6 +23,8 @@ const ICONS = [
   'table', 'circle-x', 'scan-line', 'droplet', 'square-stack', 'book-open', 'heart',
   'briefcase', 'circle-dot', 'filter', 'align-left', 'wand-sparkles', 'chart-no-axes-combined', 'wallet',
   'function-square', 'list-checks', 'sigma', 'regex', 'list-ordered', 'grip-vertical',
+  // 物流计算器
+  'package', 'scale', 'receipt', 'ship',
 ];
 
 const base = path.resolve('node_modules/lucide-static/icons');

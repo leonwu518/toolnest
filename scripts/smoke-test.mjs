@@ -256,6 +256,24 @@ await check('利润率计算器：毛利率/加价率', async () => {
   assert((await text('[data-role="markup"]')) === '25', '加价率应为 25%');
 });
 
+await check('CBM 计算器：体积、计费重与装柜量', async () => {
+  await go('/zh/tools/cbm-calculator/');
+  await setVal('[data-role="length"]', '47');
+  await setVal('[data-role="width"]', '34');
+  await setVal('[data-role="height"]', '44');
+  await setVal('[data-role="weight"]', '5');
+  await setVal('[data-role="qty"]', '12');
+  await page.click('[data-role="run"]');
+  assert((await text('[data-role="totalCbm"]')) === '0.843744', '总体积应为 0.843744');
+  assert((await text('[data-role="totalCft"]')) === '29.797', '立方英尺应为 29.797');
+  assert((await text('[data-role="airVol"]')) === '140.624', '空运体积重应为 140.624');
+  assert((await text('[data-role="wm"]')) === '0.844', '海运计费吨应为 0.844');
+  assert((await text('[data-role="c20"]')) === '448', '20GP 可装件数应为 448');
+  await page.select('[data-role="uom"]', 'in');
+  assert((await text('[data-role="perCbm"]')) === '1.152207', '英寸换算错误');
+  assert((await text('[data-role="wm"]')).length > 0, '切换单位后结果不应为空');
+});
+
 await check('单位换算：长度、温度、力与能量', async () => {
   await go('/zh/tools/unit-converter/');
   await setVal('[data-role="value"]', '1');
