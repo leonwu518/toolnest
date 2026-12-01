@@ -1,0 +1,27 @@
+/**
+ * 模块开关（唯一真相源）
+ *
+ * 规则：
+ * 1. 只有值为 true 的模块才会出现在导航、页脚、首页和 sitemap 中。
+ * 2. 值为 false 的模块：不生成页面、不建目录、不进 sitemap、不做结构化数据声明。
+ * 3. 模块没有在这里登记时，一律按 false 处理（默认隐藏，避免误上线）。
+ * 4. 启用某个模块前，必须先完成：需求确认 → 页面设计 → 功能开发 → 本地测试
+ *    → SEO 检查 → 上线验收。步骤见项目根目录《模块接入规范.md》。
+ *
+ * 不要为了让导航看起来"完整"而把某个开关改成 true——开关和页面必须同时存在。
+ */
+export const features = {
+  tools: true,
+
+  // ---- 规划中：未开发，保持 false ----
+  knowledge: false,
+  family: false,
+  resources: false,
+  games: false,
+  music: false,
+  learning: false,
+  minnan: false,
+};
+
+/** 判断模块是否启用；未登记的模块返回 false */
+export const isEnabled = (id) => features[id] === true;

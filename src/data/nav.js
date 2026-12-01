@@ -1,0 +1,37 @@
+import { isEnabled } from '../config/features.js';
+
+/**
+ * 导航注册表
+ *
+ * 只描述"模块长什么样"，不描述"模块有没有内容"。
+ * 实际显示哪些，由 src/config/features.js 决定——这里不写任何 if。
+ *
+ * 字段说明：
+ *   id        与 features.js 的键一致
+ *   path      语言前缀之后的路由段，例如 tools → /tools/ 与 /zh/tools/
+ *   labelKey  对应 i18n 字典里的 dict.nav[labelKey]，启用模块时记得补文案
+ *   activeKey Header 高亮用的标记，由页面包装器通过 active prop 传入
+ *   primary   true = 桌面顶栏；false = 收进「更多」菜单（移动端一律全列）
+ *   order     显示顺序
+ */
+const MODULES = [
+  { id: 'tools',     path: 'tools',     labelKey: 'allTools',  activeKey: 'allTools',  primary: true,  order: 1 },
+  { id: 'knowledge', path: 'knowledge', labelKey: 'knowledge', activeKey: 'knowledge', primary: true,  order: 2 },
+  { id: 'family',    path: 'family',    labelKey: 'family',    activeKey: 'family',    primary: true,  order: 3 },
+  { id: 'games',     path: 'games',     labelKey: 'games',     activeKey: 'games',     primary: true,  order: 4 },
+  { id: 'music',     path: 'music',     labelKey: 'music',     activeKey: 'music',     primary: true,  order: 5 },
+  { id: 'resources', path: 'resources', labelKey: 'resources', activeKey: 'resources', primary: false, order: 6 },
+  { id: 'learning',  path: 'learning',  labelKey: 'learning',  activeKey: 'learning',  primary: false, order: 7 },
+  { id: 'minnan',    path: 'minnan',    labelKey: 'minnan',    activeKey: 'minnan',    primary: false, order: 8 },
+];
+
+/** 已启用的模块，按 order 排序 */
+export const enabledModules = MODULES
+  .filter((m) => isEnabled(m.id))
+  .sort((a, b) => a.order - b.order);
+
+/** 桌面顶栏显示的模块 */
+export const primaryNav = enabledModules.filter((m) => m.primary);
+
+/** 「更多」菜单里的模块 */
+export const moreNav = enabledModules.filter((m) => !m.primary);

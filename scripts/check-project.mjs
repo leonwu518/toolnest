@@ -68,6 +68,28 @@ for (const file of fs.readdirSync(path.join(root, 'src/scripts/tools'))) {
   for (const m of text.matchAll(/role\('([a-z0-9-]+)'\)/g)) roles.add(m[1]);
 }
 
+// 5. 模块开关与页面目录必须一致：开启必须有页面，关闭必须没有页面
+const { features } = await import('../src/config/features.js');
+const { enabledModules } = await import('../src/data/nav.js');
+const zhDict = (await import('../src/i18n/zh.js')).default;
+const enDict = (await import('../src/i18n/en.js')).default;
+
+for (const [id, on] of Object.entries(features)) {
+  const pages = [`src/pages/${id}`, `src/pages/zh/${id}`];
+  for (const dir of pages) {
+    if (on && !exists(dir)) errors.push(`模块 ${id} 已启用，但缺少页面目录 ${dir}`);
+    if (!on && exists(dir)) errors.push(`模块 ${id} 未启用，却存在页面目录 ${dir}（会被构建并可能被收录）`);
+  }
+  if (!on && exists(`dist/${id}`)) errors.push(`模块 ${id} 未启用，但产物中存在 dist/${id}`);
+}
+
+// 已启用模块必须有导航文案，否则导航会出现空链接
+for (const m of enabledModules) {
+  for (const [name, dict] of [['zh', zhDict], ['en', enDict]]) {
+    if (!dict.nav?.[m.labelKey]) errors.push(`${name} 缺少导航文案 nav.${m.labelKey}（模块 ${m.id}）`);
+  }
+}
+
 // 4. 构建产物校验（可选）
 if (exists('dist')) {
   const expected = [];

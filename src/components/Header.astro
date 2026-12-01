@@ -3,9 +3,13 @@ import Icon from './Icon.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import { activeCategories } from '../data/categories.js';
+import { primaryNav } from '../data/nav.js';
 import { langPath, categoryUrl, pageUrl } from '../lib/site.js';
 
 const { lang, dict, path, active = '' } = Astro.props;
+/* 导航项由 src/data/nav.js + src/config/features.js 决定：
+ * 只渲染已启用的模块，未启用的模块不会出现在任何位置。
+ * primaryNav 超过 6 项时，需要在这里加「更多」下拉（见《模块接入规范.md》）。 */
 ---
 <header class="site-header">
   <div class="container-wide header-inner">
@@ -17,9 +21,13 @@ const { lang, dict, path, active = '' } = Astro.props;
 
     <nav class="main-nav" id="main-nav" aria-label={dict.nav.more}>
       <a href={langPath(lang)} class:list={[active === 'home' && 'active']}>{dict.nav.home}</a>
-      <a href={langPath(lang, 'tools')} class:list={[active === 'allTools' && 'active']}>{dict.nav.allTools}</a>
-      {activeCategories.map((c) => (
-        <a href={categoryUrl(lang, c.id)} class:list={[active === c.id && 'active']}>{dict.nav[c.id]}</a>
+      {primaryNav.map((m) => (
+        <Fragment>
+          <a href={langPath(lang, m.path)} class:list={[active === m.activeKey && 'active']}>{dict.nav[m.labelKey]}</a>
+          {m.id === 'tools' && activeCategories.map((c) => (
+            <a href={categoryUrl(lang, c.id)} class:list={[active === c.id && 'active']}>{dict.nav[c.id]}</a>
+          ))}
+        </Fragment>
       ))}
       <a class:list={['only-mobile', active === 'about' && 'active']} href={pageUrl(lang, 'about')}>{dict.footer.links.about}</a>
       <a class:list={['only-mobile', active === 'suggest' && 'active']} href={pageUrl(lang, 'suggest')}>{dict.footer.links.suggest}</a>
