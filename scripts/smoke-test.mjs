@@ -456,6 +456,35 @@ await check('收藏与最近使用：localStorage 写入', async () => {
   assert(recent[0] === 'word-counter', '最近使用未记录');
 });
 
+await check('收藏：首页必须真的展示出来（含热门工具）', async () => {
+  /* 回归：首页曾按热门/最新区去重，导致收藏的热门工具被过滤成空态 */
+  await go('/zh/tools/word-counter/');
+  await page.evaluate(() => localStorage.clear());
+  await go('/zh/tools/word-counter/');
+  await page.click('[data-action="favorite"]');
+  await sleep(250);
+  await go('/zh/');
+  await sleep(300);
+  const favCards = await page.$$eval('[data-role="favorites-grid"] .tool-card', (n) => n.length);
+  const favEmpty = await page.$eval('[data-role="favorites-empty"]', (e) => e.hidden);
+  assert(favCards === 1, `首页收藏卡片数应为 1，实际 ${favCards}`);
+  assert(favEmpty === true, '有收藏时空态提示应隐藏');
+  // 取消收藏后应回到空态
+  await go('/zh/tools/word-counter/');
+  await page.click('[data-action="favorite"]');
+  await sleep(250);
+  await go('/zh/');
+  await sleep(300);
+  const after = await page.$$eval('[data-role="favorites-grid"] .tool-card', (n) => n.length);
+  assert(after === 0, '取消收藏后首页仍有卡片');
+  // 恢复前置状态：后续「本地数据页」用例依赖已收藏 word-counter 的备份
+  await go('/zh/tools/word-counter/');
+  await page.click('[data-action="favorite"]');
+  await sleep(250);
+  const back = await page.evaluate(() => JSON.parse(localStorage.getItem('toolwild.favorites') || '[]'));
+  assert(back.includes('word-counter'), '用例收尾未恢复收藏状态');
+});
+
 await check('本地数据页：备份导出与清除', async () => {
   clearDownloads();
   await go('/zh/data/');

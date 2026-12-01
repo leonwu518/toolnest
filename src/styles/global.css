@@ -77,6 +77,9 @@ html[data-theme="dark"] {
 
 /* ---------- 基础 ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+/* hidden 属性必须能压过组件的 display 声明（如 .tool-grid{display:grid}），
+   否则 JS 设 el.hidden = true 不会真正隐藏 */
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;

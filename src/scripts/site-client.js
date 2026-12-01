@@ -171,17 +171,34 @@ function renderPersonal() {
   const recentHost = $('[data-role="recent-grid"]');
   const favEmpty = $('[data-role="favorites-empty"]');
   const recentEmpty = $('[data-role="recent-empty"]');
-  const section = favHost?.closest('[data-exclude]') || recentHost?.closest('[data-exclude]');
-  const excluded = new Set(String(section?.dataset.exclude || '').split(',').filter(Boolean));
+  const recentTitle = $('[data-role="recent-title"]');
+  const personalTitle = $('[data-role="personal-title"]');
+  /* 收藏是用户主动标记，必须完整展示。
+     早期这里按首页热门/最新区去重，但那些正是最常被收藏的工具，
+     结果收藏项被自己页面的去重逻辑全部过滤，区块恒为空态。 */
+  const favs = sortByUsage(getFavorites()).filter((s) => bySlug[s]).slice(0, 8);
   if (favHost) {
-    const favs = sortByUsage(getFavorites()).filter((s) => bySlug[s] && !excluded.has(s)).slice(0, 8);
     favHost.innerHTML = favs.map((s) => cardHtml(bySlug[s])).join('');
     if (favEmpty) favEmpty.hidden = favs.length > 0;
   }
   if (recentHost) {
-    const recent = getRecent().filter((s) => bySlug[s] && !excluded.has(s)).slice(0, 8);
+    const favSet = new Set(favs);
+    let recent = getRecent().filter((s) => bySlug[s] && !favSet.has(s));
+    /* 最近使用全部被收藏区占用时，该子区块提供不了新信息，整块隐藏，
+       避免"刚用过却显示还没有使用记录"这种错误提示 */
+    if (!recent.length) recent = getRecent().filter((s) => bySlug[s]);
+    const redundant = recent.length > 0 && recent.every((s) => favSet.has(s));
+    recent = recent.slice(0, 8);
     recentHost.innerHTML = recent.map((s) => cardHtml(bySlug[s])).join('');
     if (recentEmpty) recentEmpty.hidden = recent.length > 0;
+    if (recentTitle) recentTitle.hidden = redundant;
+    recentHost.hidden = redundant;
+    if (recentEmpty && redundant) recentEmpty.hidden = true;
+    /* 区块标题跟着走：最近使用整块隐藏时，标题不再挂着它 */
+    if (personalTitle) {
+      const both = personalTitle.dataset.both || personalTitle.textContent;
+      personalTitle.textContent = redundant ? (personalTitle.dataset.favOnly || both) : both;
+    }
   }
 }
 renderPersonal();
