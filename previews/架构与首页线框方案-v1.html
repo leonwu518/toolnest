@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ToolWild 信息架构与首页线框方案 v1</title>
+<style>
+  :root{
+    --navy:#0f2a4a; --navy-2:#1b3d63; --green:#1f7a5c; --green-soft:#e6f2ec;
+    --warm:#d9812f; --warm-soft:#fdf1e3;
+    --ink:#12202e; --ink-2:#4a5a6a; --ink-3:#7b8896;
+    --line:#dfe5ec; --line-2:#eef2f6; --bg:#f6f8fa; --card:#fff;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; font-size:14px;
+  }
+  /* ---------- 顶栏 ---------- */
+  .top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .top-in{max-width:1280px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:750;font-size:16px;letter-spacing:-.01em;color:var(--navy)}
+  .logo i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--navy),var(--green));display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px;font-weight:700}
+  .logo small{font-weight:500;font-size:12px;color:var(--ink-3);border-left:1px solid var(--line);padding-left:12px;margin-left:2px}
+  .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+  .tab{
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);padding:7px 14px;border-radius:999px;
+    font-size:13px;font-family:inherit;cursor:pointer;transition:.18s;white-space:nowrap
+  }
+  .tab:hover{border-color:var(--navy-2);color:var(--navy)}
+  .tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  /* ---------- 面板 ---------- */
+  .panel{display:none;max-width:1280px;margin:0 auto;padding:28px 24px 72px}
+  .panel.on{display:block}
+  .ph{margin-bottom:22px}
+  .ph h1{font-size:22px;letter-spacing:-.01em;color:var(--navy);font-weight:750}
+  .ph p{color:var(--ink-2);margin-top:6px;font-size:13.5px;max-width:80ch}
+  .ph .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .pill{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+  .pill.g{background:var(--green-soft);border-color:#c7e2d5;color:#14614a}
+  .pill.b{background:#eaf1f8;border-color:#cfe0ef;color:#1b5686}
+  .pill.w{background:var(--warm-soft);border-color:#f2ddc2;color:#9a5714}
+
+  /* ---------- IA ---------- */
+  .ia-wrap{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start}
+  @media(max-width:1000px){.ia-wrap{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
+  .card h2{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:14px;letter-spacing:.01em}
+  .tree{list-style:none;font-size:13.5px}
+  .tree ul{list-style:none;margin-left:18px;padding-left:16px;border-left:1px dashed #d5dee7}
+  .node{position:relative;padding:5px 0 5px 0}
+  .node-row{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+  .lvl1{font-weight:700;color:var(--navy);font-size:14.5px}
+  .lvl1 .ic{display:inline-block;width:18px;text-align:center;opacity:.85}
+  .u{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#5c7186;background:#f3f6f9;border:1px solid #e6ecf2;border-radius:5px;padding:1px 6px}
+  .tag{font-size:10.5px;padding:1px 7px;border-radius:999px;font-weight:600;letter-spacing:.01em}
+  .t-keep{background:#eef4f9;color:#2c5d80;border:1px solid #d9e6f1}
+  .t-new{background:var(--green-soft);color:#14614a;border:1px solid #c7e2d5}
+  .t-plan{background:#f4f2f8;color:#5b4b8a;border:1px solid #e3ddf0}
+  .note{color:var(--ink-3);font-size:12px}
+  .side .blk+.blk{margin-top:18px;padding-top:18px;border-top:1px solid var(--line-2)}
+  .side h3{font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:7px}
+  .side p, .side li{font-size:12.5px;color:var(--ink-2)}
+  .side ul{padding-left:16px}
+  .side li{margin:3px 0}
+  .kbd{font-family:ui-monospace,monospace;font-size:11px;background:#f3f6f9;border:1px solid #e6ecf2;border-radius:4px;padding:1px 5px}
+
+  /* ---------- 线框 ---------- */
+  .wf-outer{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+  @media(max-width:1080px){.wf-outer{grid-template-columns:1fr}}
+  .canvas{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 2px rgba(16,42,74,.04)}
+  .browser{background:#eef1f5;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:8px}
+  .dots{display:flex;gap:5px}.dots i{width:8px;height:8px;border-radius:50%;background:#cfd7e0;display:block}
+  .urlbar{flex:1;background:#fff;border:1px solid #e1e7ee;border-radius:5px;font-size:11px;color:var(--ink-3);padding:3px 9px;font-family:ui-monospace,monospace}
+  .wf{padding:0}
+  /* 线框内部元素 */
+  .row{display:flex;gap:12px;align-items:center}
+  .box{border:1px dashed #b9c6d3;border-radius:8px;background:#fbfcfd}
+  .box.solid{border-style:solid;border-color:#e3e9f0;background:#fff}
+  .fill{background:#eef2f6;border-radius:4px}
+  .ln{height:7px;border-radius:3px;background:#e6ebf1;margin:5px 0}
+  .ln.d{background:#d5dde6}
+  .ln.s{height:5px}
+  .sec{position:relative;padding:20px 24px 20px 42px;border-bottom:1px solid #f0f3f7}
+  .sec:last-child{border-bottom:0}
+  .num{
+    position:absolute;left:6px;top:8px;width:19px;height:19px;border-radius:50%;
+    background:var(--navy);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;
+    font-variant-numeric:tabular-nums
+  }
+  .sec-label{font-size:10.5px;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:9px;font-weight:600}
+  .wsite{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid #f0f3f7;background:#fcfdfe}
+  .wsite .b{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,#c3cfdb,#9fb1c2)}
+  .wlogo{font-size:12.5px;font-weight:700;color:#3d5165}
+  .wnav{display:flex;gap:9px;margin-left:12px;flex-wrap:wrap}
+  .wnav span{font-size:10.5px;color:#5e7285;padding:3px 7px;border-radius:4px;background:#f2f5f8}
+  .wact{margin-left:auto;display:flex;gap:6px}
+  .wact .c{width:22px;height:22px;border-radius:5px;border:1px solid #e0e7ee;background:#fff;display:grid;place-items:center;font-size:9px;color:#8b9aab}
+  .hero-w{padding:30px 24px 26px;display:grid;grid-template-columns:1.25fr .75fr;gap:20px;background:#fafbfd}
+  .hero-w .h1{height:13px;background:#c9d4e0;border-radius:4px;width:88%;margin-bottom:8px}
+  .hero-w .h1.b{width:64%}
+  .searchrow{display:flex;gap:8px;margin:14px 0 12px}
+  .searchrow .inp{flex:1;height:30px;border:1px solid #d6dfe8;border-radius:6px;background:#fff;display:flex;align-items:center;padding:0 10px;font-size:10px;color:#9aa8b6}
+  .searchrow .btn{width:64px;height:30px;border-radius:6px;background:var(--navy);opacity:.85}
+  .btn2{height:26px;border-radius:6px;border:1px solid #cfd9e3;background:#fff;width:78px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .gcard{border:1px solid #e3e9f0;border-radius:8px;padding:12px;background:#fff;min-height:74px}
+  .gcard .ic{width:22px;height:22px;border-radius:6px;background:#eaf0f6;margin-bottom:8px}
+  .gcard .ic.g{background:var(--green-soft)}
+  .gcard .ic.w{background:var(--warm-soft)}
+  .dflex{display:flex;gap:10px;align-items:flex-start}
+  .thumb{width:52px;height:52px;border-radius:6px;background:#eef2f6;flex:none}
+  .thumb.wide{width:100%;height:64px}
+  .band{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:8px;background:#f4f7fa;border:1px solid #e6ecf2}
+  .foot-w{background:#f9fbfc;padding:20px 24px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:18px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--ink-3)}
+  .legend b{font-weight:600;color:var(--ink-2)}
+  .ann{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .ann h3{font-size:13px;color:var(--navy);font-weight:700;margin-bottom:10px}
+  .ann ol{padding-left:0;list-style:none;counter-reset:a}
+  .ann li{position:relative;padding-left:26px;margin-bottom:9px;font-size:12.5px;color:var(--ink-2);counter-increment:a}
+  .ann li::before{content:counter(a);position:absolute;left:0;top:1px;width:17px;height:17px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+  .ann li b{color:var(--ink);font-weight:650}
+  .ann .tip{margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--warm-soft);border:1px solid #f2ddc2;font-size:12px;color:#8a5216}
+
+  /* ---------- 移动线框 ---------- */
+  .phone-wrap{display:flex;justify-content:center;gap:40px;flex-wrap:wrap;align-items:flex-start}
+  .phone{width:390px;background:#fff;border:10px solid #24313f;border-radius:34px;overflow:hidden;box-shadow:0 12px 32px rgba(16,42,74,.14)}
+  .p-stat{background:#24313f;color:#fff;font-size:9px;padding:5px 16px;display:flex;justify-content:space-between;letter-spacing:.02em}
+  .p-head{padding:10px 14px;border-bottom:1px solid #f0f3f7;display:flex;align-items:center;gap:8px;background:#fcfdfe;position:sticky;top:0}
+  .p-body{max-height:none;overflow:visible}
+  .p-sec{position:relative;padding:16px 14px 16px 36px;border-bottom:1px solid #f4f6f9}
+  .p-sec .num{width:17px;height:17px;font-size:9.5px;left:8px;top:15px}
+  .p-h{height:9px;background:#ccd7e2;border-radius:3px;width:60%;margin-bottom:6px}
+  .p-h.s{height:6px;background:#e4eaf0;width:40%}
+  .hint{font-size:11.5px;color:var(--ink-3);text-align:center;margin-top:12px}
+  .swipe{font-size:11px;color:var(--ink-3);margin-top:8px;text-align:center}
+  .chips{display:flex;gap:6px;overflow:hidden}
+  .chip{font-size:9.5px;padding:4px 8px;border:1px solid #e0e7ee;border-radius:999px;color:#6d7f90;white-space:nowrap;background:#fff}
+  .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+  /* ---------- 通用 ---------- */
+  .h-sec{display:flex;align-items:baseline;gap:10px;margin:34px 0 14px}
+  .h-sec h2{font-size:15px;font-weight:700;color:var(--navy)}
+  .h-sec span{font-size:12px;color:var(--ink-3)}
+  table.tb{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  table.tb th{text-align:left;font-weight:650;color:var(--navy);background:#f7fafc;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}
+  table.tb td{padding:9px 12px;border-bottom:1px solid var(--line-2);color:var(--ink-2);vertical-align:top}
+  table.tb tr:last-child td{border-bottom:0}
+  table.tb code{font-family:ui-monospace,monospace;font-size:11.5px;color:#1b5686}
+  .ok{color:#14614a;font-weight:600}
+  .no{color:#a4432c;font-weight:600}
+  footer.pg{max-width:1280px;margin:0 auto;padding:0 24px 48px;color:var(--ink-3);font-size:11.5px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo"><i>T</i>ToolWild<small>信息架构 &amp; 首页改版方案 v1 · 2026-11-30</small></div>
+    <nav class="tabs">
+      <button class="tab on" data-tab="ia">① 信息架构</button>
+      <button class="tab" data-tab="d">② 首页线框（桌面）</button>
+      <button class="tab" data-tab="m">③ 首页线框（移动）</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ ① IA ============ -->
+<section class="panel on" id="p-ia">
+  <div class="ph">
+    <h1>一级栏目与信息架构</h1>
+    <p>9 个一级栏目全部保留，但在导航呈现上分层：桌面顶栏只放 6 个高频入口，其余收进「More」。这样既满足内容规划，又避免顶栏拥挤——移动端 9 项横排必然溢出。</p>
+    <div class="meta">
+      <span class="pill b">已有页面 86 个，URL 全部保留</span>
+      <span class="pill g">新增板块 6 个</span>
+      <span class="pill w">英文默认语言 ↔ 中文优先内容，需按规则处理</span>
+    </div>
+  </div>
+
+  <div class="ia-wrap">
+    <div class="card">
+      <h2>站点结构（三层）</h2>
+      <ul class="tree">
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Home 首页</span><span class="u">/</span><span class="tag t-keep">已有</span></div>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Tools 在线工具</span><span class="u">/tools/</span><span class="tag t-keep">已有 26 个</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>全部工具（筛选 + 搜索）</span><span class="u">/tools/</span></div></li>
+            <li class="node"><div class="node-row"><span>工具分类页 ×7</span><span class="u">/category/text/</span><span class="tag t-keep">URL 不动</span></div></li>
+            <li class="node"><div class="node-row"><span>工具详情页 ×26</span><span class="u">/tools/word-counter/</span><span class="tag t-keep">URL 不动</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Knowledge 知识百科</span><span class="u">/knowledge/</span><span class="tag t-new">新建</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>科学</span><span class="u">/knowledge/science/</span></div></li>
+            <li class="node"><div class="node-row"><span>历史</span><span class="u">/knowledge/history/</span></div></li>
+            <li class="node"><div class="node-row"><span>自然</span><span class="u">/knowledge/nature/</span></div></li>
+            <li class="node"><div class="node-row"><span>地理</span><span class="u">/knowledge/geography/</span></div></li>
+            <li class="node"><div class="node-row"><span>生活</span><span class="u">/knowledge/life/</span></div></li>
+            <li class="node"><div class="node-row"><span>文章详情</span><span class="u">/knowledge/science/why-sky-blue/</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Family 亲子学习</span><span class="u">/family/</span><span class="tag t-new">新建</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>语文 · 数学 · 英语</span><span class="u">/family/chinese/</span> <span class="u">/family/math/</span> <span class="u">/family/english/</span></div></li>
+            <li class="node"><div class="node-row"><span>阅读 · 写作 · 家庭教育</span><span class="u">/family/reading/</span> <span class="u">/family/writing/</span> <span class="u">/family/parenting/</span></div></li>
+            <li class="node"><div class="node-row"><span>文章 / 方法详情</span><span class="u">/family/math/times-table-games/</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Resources 学习资料</span><span class="u">/resources/</span><span class="tag t-new">新建</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>可打印卡片</span><span class="u">/resources/cards/</span></div></li>
+            <li class="node"><div class="node-row"><span>练习表</span><span class="u">/resources/worksheets/</span></div></li>
+            <li class="node"><div class="node-row"><span>PDF 手册</span><span class="u">/resources/pdf/</span></div></li>
+            <li class="node"><div class="node-row"><span>资料详情（含下载）</span><span class="u">/resources/abc-cards/</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Games 小游戏</span><span class="u">/games/</span><span class="tag t-new">新建</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>益智 · 数学 · 英语 · 记忆</span><span class="u">/games/?type=math</span><span class="note">（筛选，不单独建页）</span></div></li>
+            <li class="node"><div class="node-row"><span>游戏页（独立应用）</span><span class="u">/games/math-race/</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Music 音乐天地</span><span class="u">/music/</span><span class="tag t-new">新建</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>竹笛 · 洞箫 · 中阮</span><span class="u">/music/dizi/</span> <span class="u">/music/xiao/</span> <span class="u">/music/ruan/</span></div></li>
+            <li class="node"><div class="node-row"><span>乐理</span><span class="u">/music/theory/</span></div></li>
+            <li class="node"><div class="node-row"><span>练习工具（并入 Tools 体系）</span><span class="u">/tools/metronome/</span><span class="tag t-plan">规划</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Learning 学习中心</span><span class="u">/learning/</span><span class="tag t-new">新建</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>学习计划</span><span class="u">/learning/plan/</span></div></li>
+            <li class="node"><div class="node-row"><span>每日挑战</span><span class="u">/learning/daily/</span></div></li>
+            <li class="node"><div class="node-row"><span>打卡与成长记录</span><span class="u">/learning/progress/</span><span class="note">本地存储，不收集儿童信息</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>Minnan 闽南语</span><span class="u">/minnan/</span><span class="tag t-new">新建</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>发音</span><span class="u">/minnan/pronunciation/</span></div></li>
+            <li class="node"><div class="node-row"><span>日常对话</span><span class="u">/minnan/dialogue/</span></div></li>
+            <li class="node"><div class="node-row"><span>闽南文化</span><span class="u">/minnan/culture/</span></div></li>
+            <li class="node"><div class="node-row"><span>词条详情</span><span class="u">/minnan/word/lit-tao/</span></div></li>
+          </ul>
+        </li>
+
+        <li class="node">
+          <div class="node-row"><span class="lvl1"><span class="ic">◆</span>全站支撑页</span></div>
+          <ul>
+            <li class="node"><div class="node-row"><span>关于 · 联系 · 隐私 · 条款 · 建议 · 更新日志 · 数据处理</span><span class="u">/about/</span> … <span class="tag t-keep">已有</span></div></li>
+            <li class="node"><div class="node-row"><span>搜索</span><span class="u">/search/?q=</span><span class="tag t-new">新建</span></div></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <div class="blk">
+          <h3>导航呈现策略</h3>
+          <p><b>桌面顶栏（6 项）：</b>Tools · Knowledge · Family · Games · Music · More ▾</p>
+          <p style="margin-top:6px"><b>More 下拉：</b>Resources · Learning · Minnan · 关于 · 建议</p>
+          <p style="margin-top:6px"><b>移动抽屉：</b>9 项全列，带分组标题（工具 / 内容 / 学习），不藏入口。</p>
+        </div>
+        <div class="blk">
+          <h3>为什么不是 9 项全排</h3>
+          <ul>
+            <li>1280px 下 9 项中文导航约 620px，加上语言/主题/搜索会挤爆</li>
+            <li>900px 以下必换行，破坏「轻量」观感</li>
+            <li>导航认知负荷建议 5–7 项，9 项已超</li>
+          </ul>
+        </div>
+        <div class="blk">
+          <h3>URL 三条铁律</h3>
+          <ul>
+            <li>工具页与 <span class="kbd">/category/*</span> 永久冻结，不改不迁</li>
+            <li>板块一律「栏目 / 子类 / 详情」三级，不超过三级</li>
+            <li>英文无前缀，中文 <span class="kbd">/zh/</span> 前缀，与现网一致</li>
+          </ul>
+        </div>
+        <div class="blk">
+          <h3>内容与语言的现实</h3>
+          <p>英文是默认语言，但内容先做中文。规则：<b>某语言没有正文，就不生成该语言页面</b>，不做跨语言 fallback 复制，避免被判重复内容。栏目页可只出中文。</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ ② 桌面线框 ============ -->
+<section class="panel" id="p-d">
+  <div class="ph">
+    <h1>首页低保真线框 · 桌面 1280px</h1>
+    <p>11 个区块，顺序按你给定的大纲。灰块代表文字，虚线框代表可替换的组件槽位。右侧注释对应左上角编号。</p>
+    <div class="meta">
+      <span class="pill">首屏必须出现：主视觉 + 搜索 + 六大入口起点</span>
+      <span class="pill g">无装饰动画</span>
+      <span class="pill b">单区块最大宽度 1200px</span>
+    </div>
+  </div>
+
+  <div class="wf-outer">
+    <div>
+      <div class="canvas">
+        <div class="browser">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="urlbar">https://www.toolwild.com/</div>
+        </div>
+        <div class="wf">
+
+          <!-- 1 顶栏 -->
+          <div class="wsite">
+            <span class="num" style="position:static;margin-right:2px">1</span>
+            <div class="b"></div><span class="wlogo">ToolWild</span>
+            <div class="wnav"><span>Tools</span><span>Knowledge</span><span>Family</span><span>Games</span><span>Music</span><span>More ▾</span></div>
+            <div class="wact"><div class="c">EN</div><div class="c">☾</div><div class="c">⌕</div></div>
+          </div>
+
+          <!-- 2 Hero -->
+          <div class="sec hero-w">
+            <span class="num">2</span>
+            <div>
+              <div style="font-size:9.5px;color:#8b9aab;letter-spacing:.08em;margin-bottom:8px">EXPLORE · LEARN · CREATE</div>
+              <div class="h1"></div><div class="h1 b"></div>
+              <div class="ln s" style="width:92%;margin-top:12px"></div>
+              <div class="ln s" style="width:74%"></div>
+              <div style="display:flex;gap:8px;margin-top:16px">
+                <div style="height:28px;width:96px;border-radius:6px;background:var(--navy);opacity:.85"></div>
+                <div style="height:28px;width:84px;border-radius:6px;border:1px solid #cfd9e3;background:#fff"></div>
+              </div>
+            </div>
+            <div class="box" style="min-height:132px;display:grid;place-items:center;font-size:10px;color:#9aa8b6;background:linear-gradient(160deg,#f3f7fb,#eaf1f7)">品牌插画 / 无照片<br>（矢量或纯色块）</div>
+          </div>
+
+          <!-- 3 搜索 -->
+          <div class="sec" style="padding:16px 24px;background:#fbfcfd">
+            <span class="num">3</span>
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="flex:1;height:34px;border:1px solid #cfdae4;border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:10.5px;color:#9aa8b6">搜索工具、知识文章、游戏、资料…　（⌘K）</div>
+              <div style="height:34px;width:72px;border-radius:8px;background:var(--navy);opacity:.85"></div>
+            </div>
+            <div class="chips" style="margin-top:9px">
+              <span class="chip on">热门：</span><span class="chip">图片压缩</span><span class="chip">PDF 合并</span><span class="chip">JSON 格式化</span><span class="chip">闽南语发音</span><span class="chip">九九乘法</span>
+            </div>
+          </div>
+
+          <!-- 4 六大入口 -->
+          <div class="sec">
+            <span class="num">4</span>
+            <div class="sec-label">六大内容板块</div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+              <div class="ln d" style="width:150px;height:10px;margin:0"></div>
+              <div style="font-size:10px;color:#8b9aab">全部板块 →</div>
+            </div>
+            <div class="grid3" style="gap:12px">
+              <div class="gcard"><div class="ic"></div><div class="ln" style="width:56%"></div><div class="ln s" style="width:88%"></div><div class="ln s" style="width:70%"></div></div>
+              <div class="gcard"><div class="ic g"></div><div class="ln" style="width:48%"></div><div class="ln s" style="width:82%"></div><div class="ln s" style="width:66%"></div></div>
+              <div class="gcard"><div class="ic w"></div><div class="ln" style="width:60%"></div><div class="ln s" style="width:86%"></div><div class="ln s" style="width:58%"></div></div>
+              <div class="gcard"><div class="ic g"></div><div class="ln" style="width:44%"></div><div class="ln s" style="width:80%"></div><div class="ln s" style="width:72%"></div></div>
+              <div class="gcard"><div class="ic w"></div><div class="ln" style="width:52%"></div><div class="ln s" style="width:84%"></div><div class="ln s" style="width:62%"></div></div>
+              <div class="gcard"><div class="ic"></div><div class="ln" style="width:58%"></div><div class="ln s" style="width:78%"></div><div class="ln s" style="width:68%"></div></div>
+            </div>
+          </div>
+
+          <!-- 5 热门工具 -->
+          <div class="sec">
+            <span class="num">5</span>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+              <div><div class="ln d" style="width:120px;height:10px"></div><div class="ln s" style="width:200px"></div></div>
+              <div style="font-size:10px;color:#8b9aab">全部工具 →</div>
+            </div>
+            <div class="grid4">
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:70%"></div><div class="ln s" style="width:90%"></div></div>
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:62%"></div><div class="ln s" style="width:86%"></div></div>
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:74%"></div><div class="ln s" style="width:80%"></div></div>
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:58%"></div><div class="ln s" style="width:88%"></div></div>
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:66%"></div><div class="ln s" style="width:84%"></div></div>
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:72%"></div><div class="ln s" style="width:78%"></div></div>
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:60%"></div><div class="ln s" style="width:90%"></div></div>
+              <div class="gcard" style="min-height:88px"><div class="ic"></div><div class="ln" style="width:68%"></div><div class="ln s" style="width:82%"></div></div>
+            </div>
+          </div>
+
+          <!-- 6 推荐游戏 -->
+          <div class="sec" style="background:#fafbfd">
+            <span class="num">6</span>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+              <div class="ln d" style="width:110px;height:10px;margin:0"></div>
+              <div style="font-size:10px;color:#8b9aab">进入游戏区 →</div>
+            </div>
+            <div class="grid4">
+              <div class="box solid" style="padding:0;overflow:hidden"><div class="fill" style="height:58px;border-radius:0"></div><div style="padding:9px"><div class="ln" style="width:70%"></div><div class="ln s" style="width:50%"></div></div></div>
+              <div class="box solid" style="padding:0;overflow:hidden"><div class="fill" style="height:58px;border-radius:0"></div><div style="padding:9px"><div class="ln" style="width:62%"></div><div class="ln s" style="width:46%"></div></div></div>
+              <div class="box solid" style="padding:0;overflow:hidden"><div class="fill" style="height:58px;border-radius:0"></div><div style="padding:9px"><div class="ln" style="width:76%"></div><div class="ln s" style="width:54%"></div></div></div>
+              <div class="box solid" style="padding:0;overflow:hidden"><div class="fill" style="height:58px;border-radius:0"></div><div style="padding:9px"><div class="ln" style="width:58%"></div><div class="ln s" style="width:44%"></div></div></div>
+            </div>
+          </div>
+
+          <!-- 7 最新知识 -->
+          <div class="sec">
+            <span class="num">7</span>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+              <div class="ln d" style="width:130px;height:10px;margin:0"></div>
+              <div style="font-size:10px;color:#8b9aab">知识百科 →</div>
+            </div>
+            <div class="grid3">
+              <div class="box solid" style="padding:0;overflow:hidden"><div style="height:44px;background:#eef2f6"></div><div style="padding:10px"><div style="font-size:9px;color:#9aa8b6">科学 · 2026-11-28</div><div class="ln" style="width:90%"></div><div class="ln s" style="width:70%"></div></div></div>
+              <div class="box solid" style="padding:0;overflow:hidden"><div style="height:44px;background:#eef2f6"></div><div style="padding:10px"><div style="font-size:9px;color:#9aa8b6">历史 · 2026-11-26</div><div class="ln" style="width:84%"></div><div class="ln s" style="width:66%"></div></div></div>
+              <div class="box solid" style="padding:0;overflow:hidden"><div style="height:44px;background:#eef2f6"></div><div style="padding:10px"><div style="font-size:9px;color:#9aa8b6">自然 · 2026-11-24</div><div class="ln" style="width:88%"></div><div class="ln s" style="width:60%"></div></div></div>
+            </div>
+          </div>
+
+          <!-- 8 亲子资料 -->
+          <div class="sec" style="background:#fafbfd">
+            <span class="num">8</span>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+              <div class="ln d" style="width:140px;height:10px;margin:0"></div>
+              <div style="font-size:10px;color:#8b9aab">学习资料 →</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:12px">
+              <div class="box solid" style="padding:14px;display:flex;gap:12px">
+                <div style="width:66px;height:86px;border-radius:5px;background:linear-gradient(150deg,#e8eff6,#dbe6f0);flex:none;display:grid;place-items:center;font-size:8.5px;color:#8b9aab">预览</div>
+                <div style="flex:1"><div style="font-size:9px;color:#9aa8b6">可打印 · PDF</div><div class="ln" style="width:80%"></div><div class="ln s" style="width:96%"></div><div class="ln s" style="width:88%"></div><div class="ln s" style="width:64%"></div><div style="margin-top:8px;height:22px;width:74px;border-radius:5px;background:var(--green);opacity:.75"></div></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="box solid" style="padding:9px 11px;display:flex;gap:9px;align-items:center"><div class="thumb" style="width:34px;height:34px"></div><div style="flex:1"><div class="ln" style="width:72%;margin:0 0 5px"></div><div class="ln s" style="width:46%;margin:0"></div></div></div>
+                <div class="box solid" style="padding:9px 11px;display:flex;gap:9px;align-items:center"><div class="thumb" style="width:34px;height:34px"></div><div style="flex:1"><div class="ln" style="width:64%;margin:0 0 5px"></div><div class="ln s" style="width:40%;margin:0"></div></div></div>
+                <div class="box solid" style="padding:9px 11px;display:flex;gap:9px;align-items:center"><div class="thumb" style="width:34px;height:34px"></div><div style="flex:1"><div class="ln" style="width:78%;margin:0 0 5px"></div><div class="ln s" style="width:52%;margin:0"></div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 9 音乐 -->
+          <div class="sec">
+            <span class="num">9</span>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+              <div class="ln d" style="width:100px;height:10px;margin:0"></div>
+              <div style="font-size:10px;color:#8b9aab">音乐天地 →</div>
+            </div>
+            <div class="grid3">
+              <div class="box solid" style="padding:12px"><div class="dflex"><div class="thumb" style="width:38px;height:38px;border-radius:50%"></div><div style="flex:1"><div class="ln" style="width:60%"></div><div class="ln s" style="width:84%"></div></div></div></div>
+              <div class="box solid" style="padding:12px"><div class="dflex"><div class="thumb" style="width:38px;height:38px;border-radius:50%"></div><div style="flex:1"><div class="ln" style="width:52%"></div><div class="ln s" style="width:88%"></div></div></div></div>
+              <div class="box solid" style="padding:12px"><div class="dflex"><div class="thumb" style="width:38px;height:38px;border-radius:50%"></div><div style="flex:1"><div class="ln" style="width:66%"></div><div class="ln s" style="width:76%"></div></div></div></div>
+            </div>
+          </div>
+
+          <!-- 10 每日探索 -->
+          <div class="sec" style="background:#fbfcfd">
+            <span class="num">10</span>
+            <div class="band">
+              <div style="width:44px;height:44px;border-radius:10px;background:var(--warm);opacity:.18;flex:none"></div>
+              <div style="flex:1">
+                <div style="font-size:9.5px;color:#9a5714;font-weight:600;letter-spacing:.05em">11 月 30 日 · 每日探索</div>
+                <div class="ln d" style="width:56%;margin-top:7px"></div>
+                <div class="ln s" style="width:78%"></div>
+              </div>
+              <div style="height:30px;width:96px;border-radius:6px;background:var(--warm);opacity:.8;flex:none"></div>
+            </div>
+          </div>
+
+          <!-- 11 页脚 -->
+          <div class="foot-w">
+            <span class="num" style="left:6px;top:8px">11</span>
+            <div><div style="font-size:11px;font-weight:700;color:#3d5165;margin-bottom:7px">ToolWild</div><div class="ln s" style="width:88%"></div><div class="ln s" style="width:66%"></div><div class="ln s" style="width:74%"></div></div>
+            <div><div style="font-size:9.5px;font-weight:600;color:#5e7285;margin-bottom:6px">工具</div><div class="ln s" style="width:70%"></div><div class="ln s" style="width:56%"></div><div class="ln s" style="width:62%"></div><div class="ln s" style="width:48%"></div></div>
+            <div><div style="font-size:9.5px;font-weight:600;color:#5e7285;margin-bottom:6px">内容</div><div class="ln s" style="width:64%"></div><div class="ln s" style="width:58%"></div><div class="ln s" style="width:70%"></div><div class="ln s" style="width:52%"></div></div>
+            <div><div style="font-size:9.5px;font-weight:600;color:#5e7285;margin-bottom:6px">关于</div><div class="ln s" style="width:58%"></div><div class="ln s" style="width:66%"></div><div class="ln s" style="width:44%"></div></div>
+          </div>
+
+        </div>
+      </div>
+      <div class="legend">
+        <span><b>灰实块</b> 文字占位</span>
+        <span><b>虚线框</b> 可复用组件槽</span>
+        <span><b>圆圈数字</b> 区块编号，对应右侧注释</span>
+        <span><b>浅灰底</b> 交替分组，用于切分视觉节奏</span>
+      </div>
+    </div>
+
+    <aside class="ann">
+      <h3>区块说明</h3>
+      <ol>
+        <li><b>顶栏</b>：Logo + 6 项主导航 + More；右侧语言切换（EN｜中文）、深色模式、搜索。滚动 80px 后加细阴影，不加高度变化。</li>
+        <li><b>主视觉</b>：一句主张 + 两句说明 + 两个按钮。右侧不放照片，用矢量插画或纯色块——避免图片版权与加载成本。</li>
+        <li><b>全站搜索</b>：独立一条，输入框 + 按钮 + 5 个热门词。支撑 <span style="font-family:monospace">/search/?q=</span>，键盘 ⌘K / Ctrl K 唤起。</li>
+        <li><b>六大入口</b>：3×2 卡片，每张一个图标、标题、一句描述、2–3 个二级链接。这是新首页的骨架。</li>
+        <li><b>热门工具</b>：4×2 共 8 张，沿用现有 <span style="font-family:monospace">ToolCard</span> 组件，不动样式，只换容器。</li>
+        <li><b>推荐游戏</b>：4 张带缩略图的卡。缩略图用纯 CSS 渐变 + 图形，不用截图。</li>
+        <li><b>最新知识</b>：3 篇，卡片显示 分类 · 日期 · 标题 · 摘要。来自 Content Collections 按日期排序。</li>
+        <li><b>亲子资料</b>：左一大 + 右三小，突出「可打印 / PDF / 免费下载」属性，这是家长最关心的。</li>
+        <li><b>音乐天地</b>：3 张乐器卡，圆形头像式图标区分竹笛 / 洞箫 / 中阮。</li>
+        <li><b>每日探索</b>：一条通栏，日期 + 今日内容 + 行动按钮。文案每天变，可先用静态轮换。</li>
+        <li><b>页脚</b>：4 列（品牌 / 工具 / 内容 / 关于）+ 版权与备案信息。</li>
+      </ol>
+      <div class="tip">
+        首页总高度控制在 <b>6–8 屏</b>。板块再多就不要全放首页——Knowledge 之后还有 5 个板块，靠「全部板块 →」和导航承接，不靠首页堆砌。
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ ③ 移动线框 ============ -->
+<section class="panel" id="p-m">
+  <div class="ph">
+    <h1>首页低保真线框 · 移动 390px</h1>
+    <p>同一套 11 区块，改为单列堆叠。移动端优先意味着：先定单列的顺序与间距，再让桌面去做加法。</p>
+  </div>
+
+  <div class="phone-wrap">
+    <div>
+      <div class="phone">
+        <div class="p-stat"><span>9:41</span><span>5G ▮▮▮</span><span>100%</span></div>
+        <!-- 1 -->
+        <div class="p-head" style="padding-left:32px">
+          <span class="num" style="left:8px;top:11px">1</span>
+          <span style="width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#b9c8d6,#93a7b9)"></span>
+          <span style="font-size:11px;font-weight:700;color:#3d5165">ToolWild</span>
+          <span style="margin-left:auto;display:flex;gap:5px">
+            <span style="width:18px;height:18px;border:1px solid #e0e7ee;border-radius:4px;display:grid;place-items:center;font-size:8px;color:#8b9aab">EN</span>
+            <span style="width:18px;height:18px;border:1px solid #e0e7ee;border-radius:4px;display:grid;place-items:center;font-size:8px;color:#8b9aab">☰</span>
+          </span>
+        </div>
+        <div class="p-body">
+          <!-- 2 -->
+          <div class="p-sec" style="background:#fafbfd">
+            <span class="num">2</span>
+            <div style="font-size:7.5px;color:#9aa8b6;letter-spacing:.08em;margin-bottom:6px">EXPLORE · LEARN · CREATE</div>
+            <div class="p-h" style="width:92%"></div>
+            <div class="p-h" style="width:70%"></div>
+            <div class="ln s" style="width:94%;margin-top:9px"></div>
+            <div class="ln s" style="width:78%"></div>
+            <div style="display:flex;gap:7px;margin-top:12px">
+              <div style="height:30px;flex:1;border-radius:6px;background:var(--navy);opacity:.85"></div>
+              <div style="height:30px;flex:1;border-radius:6px;border:1px solid #cfd9e3;background:#fff"></div>
+            </div>
+          </div>
+          <!-- 3 -->
+          <div class="p-sec">
+            <span class="num">3</span>
+            <div style="display:flex;gap:7px">
+              <div style="flex:1;height:32px;border:1px solid #cfdae4;border-radius:7px;background:#fff;display:flex;align-items:center;padding:0 9px;font-size:9px;color:#9aa8b6">搜索工具、文章、游戏…</div>
+              <div style="height:32px;width:44px;border-radius:7px;background:var(--navy);opacity:.85"></div>
+            </div>
+            <div class="chips" style="margin-top:8px"><span class="chip">图片压缩</span><span class="chip">PDF 合并</span><span class="chip">闽南语</span></div>
+            <div class="swipe">← 横向滑动 →</div>
+          </div>
+          <!-- 4 -->
+          <div class="p-sec" style="background:#fafbfd">
+            <span class="num">4</span>
+            <div class="p-h" style="width:50%"></div>
+            <div class="grid2" style="margin-top:10px">
+              <div class="box solid" style="padding:11px"><div class="ic" style="width:20px;height:20px;border-radius:6px;background:#eaf0f6;margin-bottom:7px"></div><div class="ln" style="width:64%"></div><div class="ln s" style="width:88%"></div></div>
+              <div class="box solid" style="padding:11px"><div class="ic" style="width:20px;height:20px;border-radius:6px;background:var(--green-soft);margin-bottom:7px"></div><div class="ln" style="width:58%"></div><div class="ln s" style="width:80%"></div></div>
+              <div class="box solid" style="padding:11px"><div class="ic" style="width:20px;height:20px;border-radius:6px;background:var(--warm-soft);margin-bottom:7px"></div><div class="ln" style="width:68%"></div><div class="ln s" style="width:84%"></div></div>
+              <div class="box solid" style="padding:11px"><div class="ic" style="width:20px;height:20px;border-radius:6px;background:#eaf0f6;margin-bottom:7px"></div><div class="ln" style="width:52%"></div><div class="ln s" style="width:76%"></div></div>
+              <div class="box solid" style="padding:11px"><div class="ic" style="width:20px;height:20px;border-radius:6px;background:var(--green-soft);margin-bottom:7px"></div><div class="ln" style="width:62%"></div><div class="ln s" style="width:82%"></div></div>
+              <div class="box solid" style="padding:11px"><div class="ic" style="width:20px;height:20px;border-radius:6px;background:var(--warm-soft);margin-bottom:7px"></div><div class="ln" style="width:56%"></div><div class="ln s" style="width:78%"></div></div>
+            </div>
+          </div>
+          <!-- 5 -->
+          <div class="p-sec">
+            <span class="num">5</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px"><div class="p-h" style="width:40%;margin:0"></div><span style="font-size:8.5px;color:#8b9aab">全部 →</span></div>
+            <div class="grid2">
+              <div class="box solid" style="padding:10px"><div class="ln" style="width:72%"></div><div class="ln s" style="width:90%"></div></div>
+              <div class="box solid" style="padding:10px"><div class="ln" style="width:64%"></div><div class="ln s" style="width:84%"></div></div>
+              <div class="box solid" style="padding:10px"><div class="ln" style="width:78%"></div><div class="ln s" style="width:80%"></div></div>
+              <div class="box solid" style="padding:10px"><div class="ln" style="width:60%"></div><div class="ln s" style="width:88%"></div></div>
+            </div>
+          </div>
+          <!-- 6 -->
+          <div class="p-sec" style="background:#fafbfd">
+            <span class="num">6</span>
+            <div class="p-h" style="width:34%"></div>
+            <div style="display:flex;gap:9px;overflow:hidden;margin-top:10px">
+              <div class="box solid" style="width:132px;flex:none;padding:0;overflow:hidden"><div class="fill" style="height:52px;border-radius:0"></div><div style="padding:8px"><div class="ln" style="width:80%"></div></div></div>
+              <div class="box solid" style="width:132px;flex:none;padding:0;overflow:hidden"><div class="fill" style="height:52px;border-radius:0"></div><div style="padding:8px"><div class="ln" style="width:66%"></div></div></div>
+            </div>
+            <div class="swipe">← 横向滑动 →</div>
+          </div>
+          <!-- 7 -->
+          <div class="p-sec">
+            <span class="num">7</span>
+            <div class="p-h" style="width:38%"></div>
+            <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px">
+              <div class="box solid" style="padding:9px;display:flex;gap:9px"><div class="thumb" style="width:46px;height:46px"></div><div style="flex:1"><div style="font-size:7.5px;color:#9aa8b6">科学</div><div class="ln" style="width:88%"></div><div class="ln s" style="width:60%"></div></div></div>
+              <div class="box solid" style="padding:9px;display:flex;gap:9px"><div class="thumb" style="width:46px;height:46px"></div><div style="flex:1"><div style="font-size:7.5px;color:#9aa8b6">历史</div><div class="ln" style="width:80%"></div><div class="ln s" style="width:54%"></div></div></div>
+            </div>
+          </div>
+          <!-- 8 -->
+          <div class="p-sec" style="background:#fafbfd">
+            <span class="num">8</span>
+            <div class="p-h" style="width:44%"></div>
+            <div class="box solid" style="padding:10px;display:flex;gap:10px;margin-top:10px">
+              <div style="width:52px;height:68px;border-radius:4px;background:linear-gradient(150deg,#e8eff6,#dbe6f0);flex:none"></div>
+              <div style="flex:1"><div style="font-size:7.5px;color:#9aa8b6">可打印 · PDF</div><div class="ln" style="width:82%"></div><div class="ln s" style="width:92%"></div><div style="margin-top:7px;height:20px;width:62px;border-radius:4px;background:var(--green);opacity:.75"></div></div>
+            </div>
+          </div>
+          <!-- 9 -->
+          <div class="p-sec">
+            <span class="num">9</span>
+            <div class="p-h" style="width:34%"></div>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <div class="box solid" style="flex:1;padding:9px;text-align:center"><div style="width:28px;height:28px;border-radius:50%;background:#eef2f6;margin:0 auto 6px"></div><div class="ln" style="width:70%;margin:0 auto 5px"></div><div class="ln s" style="width:50%;margin:0 auto"></div></div>
+              <div class="box solid" style="flex:1;padding:9px;text-align:center"><div style="width:28px;height:28px;border-radius:50%;background:#eef2f6;margin:0 auto 6px"></div><div class="ln" style="width:64%;margin:0 auto 5px"></div><div class="ln s" style="width:46%;margin:0 auto"></div></div>
+              <div class="box solid" style="flex:1;padding:9px;text-align:center"><div style="width:28px;height:28px;border-radius:50%;background:#eef2f6;margin:0 auto 6px"></div><div class="ln" style="width:76%;margin:0 auto 5px"></div><div class="ln s" style="width:54%;margin:0 auto"></div></div>
+            </div>
+          </div>
+          <!-- 10 -->
+          <div class="p-sec" style="background:#fbfcfd">
+            <span class="num">10</span>
+            <div style="border-radius:9px;background:#f4f7fa;border:1px solid #e6ecf2;padding:11px">
+              <div style="font-size:8px;color:#9a5714;font-weight:600">11 月 30 日 · 每日探索</div>
+              <div class="ln d" style="width:80%;margin-top:6px"></div>
+              <div class="ln s" style="width:92%"></div>
+              <div style="margin-top:9px;height:26px;border-radius:5px;background:var(--warm);opacity:.8"></div>
+            </div>
+          </div>
+          <!-- 11 -->
+          <div class="p-sec" style="background:#f9fbfc">
+            <span class="num">11</span>
+            <div style="font-size:9.5px;font-weight:700;color:#3d5165;margin-bottom:7px">ToolWild</div>
+            <div class="ln s" style="width:88%"></div><div class="ln s" style="width:72%"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px">
+              <div><div style="font-size:8px;font-weight:600;color:#5e7285;margin-bottom:5px">工具</div><div class="ln s" style="width:70%"></div><div class="ln s" style="width:58%"></div></div>
+              <div><div style="font-size:8px;font-weight:600;color:#5e7285;margin-bottom:5px">内容</div><div class="ln s" style="width:64%"></div><div class="ln s" style="width:52%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="hint">390 × 844 逻辑分辨率 · 完整长页预览，非真实滚动高度</p>
+    </div>
+
+    <div style="flex:1;min-width:280px;max-width:420px">
+      <div class="card">
+        <h2>移动端关键约束</h2>
+        <table class="tb" style="border:0">
+          <tr><td style="border:0;padding-left:0">左右安全边距</td><td style="border:0"><b>16px</b></td></tr>
+          <tr><td style="border:0;padding-left:0">区块垂直间距</td><td style="border:0"><b>上下各 16px</b>，不加分割线</td></tr>
+          <tr><td style="border:0;padding-left:0">六大入口</td><td style="border:0"><b>2 列</b>（3 列会挤压标题）</td></tr>
+          <tr><td style="border:0;padding-left:0">热门工具</td><td style="border:0"><b>2 列</b>，仅显示前 4 个</td></tr>
+          <tr><td style="border:0;padding-left:0">游戏 / 音乐</td><td style="border:0">横向滑动，露出第 2 张的 40%</td></tr>
+          <tr><td style="border:0;padding-left:0">触控目标</td><td style="border:0">最小 <b>44×44px</b></td></tr>
+          <tr><td style="border:0;padding-left:0">正文字号</td><td style="border:0">≥ <b>15px</b>，行高 1.7</td></tr>
+          <tr><td style="border:0;padding-left:0">禁用效果</td><td style="border:0">视差、自动轮播、hover 位移</td></tr>
+        </table>
+        <div class="tip" style="margin-top:12px">交接前用 360px 宽（安卓小屏）再验一遍，390px 不溢出不代表 360px 不溢出。</div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>配色与字体</h2>
+        <div style="display:flex;gap:10px;margin-bottom:12px">
+          <div style="flex:1;text-align:center"><div style="height:34px;border-radius:6px;background:#0f2a4a"></div><div style="font-size:10.5px;color:#5e7285;margin-top:4px">深蓝 #0F2A4A</div></div>
+          <div style="flex:1;text-align:center"><div style="height:34px;border-radius:6px;background:#1f7a5c"></div><div style="font-size:10.5px;color:#5e7285;margin-top:4px">自然绿 #1F7A5C</div></div>
+          <div style="flex:1;text-align:center"><div style="height:34px;border-radius:6px;background:#d9812f"></div><div style="font-size:10.5px;color:#5e7285;margin-top:4px">暖橙 #D9812F</div></div>
+        </div>
+        <p style="font-size:12.5px;color:#4a5a6a">正文用系统字体（<code style="font-size:11px">system-ui</code> 栈），标题同栈加粗。中文回退到苹方 / 微软雅黑，不加载网络字体——保证首屏零字体阻塞。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="pg">ToolWild · 信息架构与首页改版方案 v1 · 设计稿，未修改生产代码 · 2026-11-30</footer>
+
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const panels = { ia:'p-ia', d:'p-d', m:'p-m' };
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    Object.values(panels).forEach(id => document.getElementById(id).classList.remove('on'));
+    document.getElementById(panels[t.dataset.tab]).classList.add('on');
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }));
+</script>
+</body>
+</html>
