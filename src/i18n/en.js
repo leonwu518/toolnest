@@ -6,7 +6,7 @@ export default {
   ogLocale: 'en_US',
   siteName: 'ToolWild',
   tagline: 'A Smart Toolbox for Everyday Work',
-  siteDescription: 'ToolWild offers free online tools: word counter, image compressor, PDF merge, unit converter, QR code generator and more. Everything runs locally in your browser, with no sign-up.',
+  siteDescription: 'Free online tools for everyday work: word counter, image compressor, PDF merge, unit converter, QR codes and more. Everything runs in your browser.',
 
   nav: {
     home: 'Home',
@@ -199,7 +199,7 @@ export default {
       'The only network requests are for this site\u2019s static assets and, on the production site only, an anonymous Google Analytics script. Neither receives your input or files.',
     ],
     title: 'Local Data & Privacy | ToolWild',
-    desc: 'ToolWild has no accounts. Favorites, recent tools, usage counts with timestamps, theme and language preferences live in your browser localStorage — export a backup or clear them anytime.',
+    desc: 'ToolWild has no accounts. Favorites, recent tools, usage counts, theme and language preferences stay in your browser. Export a backup or clear them anytime.',
     h1: 'Local Data & Privacy',
     lead: 'ToolWild has no account system and stores nothing about you on a server. The data below lives only in this browser localStorage.',
     storedTitle: 'What is stored on this device',
@@ -299,7 +299,7 @@ export default {
     },
     privacy: {
       title: 'Privacy Policy | ToolWild',
-      desc: 'ToolWild privacy policy: tools run locally in your browser with no file uploads; we only receive content you send when you contact us, and use no tracking cookies.',
+      desc: 'ToolWild privacy policy: tools run locally in your browser with no file uploads. We only receive what you send us, and use no tracking cookies.',
       h1: 'Privacy Policy',
       lead: 'Last updated: March 2025. This policy explains how ToolWild handles — and does not handle — your data.',
       sections: [
@@ -378,12 +378,12 @@ export default {
   },
 
   categories: {
-    text: { name: 'Text Tools', desc: 'Word counter, duplicate line remover, case converter, text diff and JSON formatter', seoTitle: 'Text Tools — Free Online Text Utilities | ToolWild', seoDesc: 'Free online text tools: word counter, remove duplicate lines, case converter, text diff and JSON formatter/validator. All run locally in your browser, no sign-up.', intro: 'Five practical tools for everyday writing work — from counting words to comparing two blocks of text.' },
+    text: { name: 'Text Tools', desc: 'Word counter, duplicate line remover, case converter, text diff and JSON formatter', seoTitle: 'Text Tools — Free Online Text Utilities | ToolWild', seoDesc: 'Free online text tools: word counter, duplicate line remover, case converter, text diff and JSON formatter. All run locally in your browser, no sign-up.', intro: 'Five practical tools for everyday writing work — from counting words to comparing two blocks of text.' },
     image: { name: 'Image Tools', desc: 'Compress images, resize dimensions and convert between JPG, PNG and WEBP', seoTitle: 'Image Tools — Compress, Resize & Convert Online | ToolWild', seoDesc: 'Free online image tools: compress image size, resize pixel dimensions, convert JPG / PNG / WEBP. Powered by browser Canvas, images never leave your device.', intro: 'Images are handled with the browser Canvas API — no uploads, no server-side storage.' },
     files: { name: 'PDF & Files', desc: 'Merge PDF, split PDF, images to PDF and Excel to CSV', seoTitle: 'PDF & File Tools — Merge, Split, Convert Online | ToolWild', seoDesc: 'Free online file tools: merge PDFs, split PDF by page range, convert images to PDF, convert Excel to CSV. Files are processed locally in your browser.', intro: 'PDF and spreadsheet handling happens entirely on your device — suitable for contracts, quotes and other sensitive files.' },
     calculators: { name: 'Calculators', desc: 'Percentage, profit margin, unit conversion and date calculators', seoTitle: 'Online Calculators — Percentage, Margin, Units & Dates | ToolWild', seoDesc: 'Free online calculators: percentage, profit margin and markup, unit conversions, date difference and weekdays. Instant results, no sign-up.', intro: 'Common formulas turned into clear forms, with results and the calculation steps shown as you type.' },
     developer: { name: 'Developer Tools', desc: 'URL encode/decode, Base64 encode/decode and color conversion', seoTitle: 'Developer Tools — URL, Base64 & Color Converters | ToolWild', seoDesc: 'Free online developer tools: URL encoder/decoder, Base64 encoder/decoder for text and files, HEX / RGB / HSL color converter. Runs locally, no sign-up.', intro: 'Small utilities for debugging, with correct handling of Chinese and other Unicode text.' },
-    productivity: { name: 'Productivity', desc: 'QR codes, Excel formula helper, CSV cleaner and batch text processing', seoTitle: 'Productivity Tools — QR Codes, Excel Formulas & CSV Cleaning | ToolWild', seoDesc: 'Free online productivity tools: QR code generator, Excel formula helper, CSV data cleaner and batch text processor. Everything runs locally in your browser with no sign-up or uploads.', intro: 'Turning small repetitive tasks into a single page you can just open and finish — from QR codes to cleaning spreadsheets and batch-processing text.' },
+    productivity: { name: 'Productivity', desc: 'QR codes, Excel formula helper, CSV cleaner and batch text processing', seoTitle: 'Productivity Tools — QR Codes, Excel Formulas & CSV Cleaning | ToolWild', seoDesc: 'Free online productivity tools: QR code generator, Excel formula helper, CSV cleaner and batch text processing. Runs locally, no sign-up or uploads.', intro: 'Turning small repetitive tasks into a single page you can just open and finish — from QR codes to cleaning spreadsheets and batch-processing text.' },
     business: { name: 'Business Tools', desc: 'FOB quotes, CBM volume, carton quantities and factory tools (planned)', seoTitle: 'Factory & Trade Tools — Quotes, Volume, Cartons | ToolWild', seoDesc: 'Planned ToolWild business tools: FOB quote, trade profit, MOQ quote, CBM volume, carton quantity, gross/net weight, product cost and lead time calculators.', intro: 'A toolset for trade and factory quoting workflows, currently in development by priority.' },
   },
 

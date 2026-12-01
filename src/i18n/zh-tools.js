@@ -46,7 +46,7 @@ export default {
     desc: '在大写、小写、标题式、驼峰、下划线等常见命名格式间即时转换。',
     short: '大写、小写、驼峰、下划线等格式一键互转',
     seoTitle: '在线大小写转换工具 - 驼峰、下划线、标题格式 | ToolWild',
-    seoDesc: '免费在线大小写转换工具：支持全部大写、全部小写、首字母大写、句首大写、camelCase、PascalCase、snake_case、kebab-case、大小写反转与字符反转。即时转换，可复制下载。',
+    seoDesc: '一键转换大小写：全大写、全小写、首字母大写、驼峰、下划线、短横线等，支持复制下载。',
     keywords: ['大小写转换', '驼峰命名', '下划线命名', 'case converter'],
     howto: { steps: ['在输入框粘贴需要转换的文字或变量名。', '点击任意转换按钮，输出框会立即显示对应格式的结果。', '使用「复制」取走结果，或用「清空」重新输入。'] },
     faqs: [
@@ -87,7 +87,7 @@ export default {
     desc: '格式化、压缩与校验 JSON，支持缩进设置与按键名排序。',
     short: 'JSON 格式化、压缩、校验与语法错误定位',
     seoTitle: '在线 JSON 格式化工具 - 美化、压缩、校验 | ToolWild',
-    seoDesc: '免费在线 JSON 格式化工具：美化缩进、压缩成单行、语法校验与错误定位，支持 2/4 空格或 Tab 缩进及按键名排序。浏览器本地处理，JSON 不上传服务器。',
+    seoDesc: '在线格式化、压缩与校验 JSON，支持 2/4 空格缩进与键排序，出错时给出具体位置提示。',
     keywords: ['JSON 格式化', 'JSON 校验', 'JSON 压缩', 'json formatter', 'json validator'],
     howto: { steps: ['把 JSON 粘贴到输入框，或从文件复制进来。', '选择缩进方式，点击「格式化」「压缩」或「校验」。', '格式化结果可一键复制或下载为 .json 文件；若 JSON 非法，会显示具体错误信息。'] },
     faqs: [
@@ -107,7 +107,7 @@ export default {
     desc: '调整质量与格式，在浏览器本地压缩图片体积并预览对比。',
     short: '本地压缩 JPG / PNG / WEBP，实时查看体积变化',
     seoTitle: '在线图片压缩工具 - 不上传服务器 | ToolWild',
-    seoDesc: '免费在线图片压缩工具：拖动质量滑块即可压缩 JPG / PNG / WEBP 图片，实时对比压缩前后体积并预览效果。使用浏览器 Canvas 本地处理，图片不上传，保护隐私。',
+    seoDesc: '在线压缩 JPG、PNG、WebP 图片，可调质量并预览压缩前后大小，图片不上传服务器。',
     keywords: ['图片压缩', '压缩图片', '图片太大', '缩小体积', 'kb', '瘦身', '减小图片体积', 'image compressor', 'optimize image', 'reduce image size'],
     howto: { steps: ['点击选择或拖入一张 JPG / PNG / WEBP 图片（不超过 20MB）。', '拖动质量滑块，选择输出格式（建议照片用 JPEG 或 WEBP）。', '点击「压缩」查看体积对比与预览，确认后下载压缩后的图片。'] },
     faqs: [
@@ -147,7 +147,7 @@ export default {
     desc: '在 JPG、PNG、WEBP 之间互转，可调节有损格式质量。',
     short: 'JPG / PNG / WEBP 互转，可调质量',
     seoTitle: '在线图片格式转换 - JPG、PNG、WEBP 互转 | ToolWild',
-    seoDesc: '免费在线图片格式转换工具：JPG 转 PNG、PNG 转 JPG、WEBP 转 JPG/PNG，支持质量调节与透明背景处理。基于 Canvas 本地转换，不上传图片。',
+    seoDesc: '在 JPG、PNG、WebP、BMP 之间互转图片，支持批量转换与打包下载，全程本地处理。',
     keywords: ['图片格式转换', 'JPG 转 PNG', 'PNG 转 WEBP', 'image converter'],
     howto: { steps: ['选择一张需要转换的图片。', '选择目标格式（JPG / PNG / WEBP），如选 JPG 或 WEBP 可调整质量。', '点击「转换」预览结果并下载。'] },
     faqs: [
@@ -207,7 +207,7 @@ export default {
     desc: '把多张图片按顺序合成一个 PDF，可设置页面尺寸与方向。',
     short: '多张图片合成 PDF，可设 A4 / 方向 / 页边距',
     seoTitle: '在线图片转 PDF - 多张图片合成一个 PDF | ToolWild',
-    seoDesc: '免费在线图片转 PDF 工具：一次选择多张 JPG / PNG / WEBP 图片，自动按比例排版为 A4、Letter 或自适应页面，可设置方向与页边距，导出一个 PDF。本地处理，不上传图片。',
+    seoDesc: '把多张 JPG、PNG 图片合成一个 PDF，可设置纸张大小、方向与页边距，并调整图片顺序。',
     keywords: ['图片转 PDF', '多张图片合成 PDF', 'JPG 转 PDF', 'image to pdf'],
     howto: { steps: ['选择一张或多张图片，列表会按选择顺序显示，可继续追加。', '设置页面尺寸（A4 / Letter / 适应图片）、方向与页边距。', '点击「生成 PDF」，浏览器会下载合成的 PDF 文件。'] },
     faqs: [
@@ -227,7 +227,7 @@ export default {
     desc: '读取 xlsx / xls 工作表，选择分隔符并导出 CSV 文件。',
     short: 'xlsx / xls 转 CSV，可选工作表与分隔符',
     seoTitle: '在线 Excel 转 CSV 工具 - xlsx 转 csv | ToolWild',
-    seoDesc: '免费在线 Excel 转 CSV：读取 .xlsx / .xls 文件，可切换工作表、选择分隔符、添加 UTF-8 BOM 以兼容 Excel，提供预览并下载 CSV。使用 SheetJS 在浏览器本地解析，文件不上传。',
+    seoDesc: '在线把 XLSX 或 XLS 表格转成 CSV，可选择工作表与分隔符，文件不上传，本地完成转换。',
     keywords: ['Excel 转 CSV', 'xlsx 转 csv', '表格转换', 'excel to csv'],
     howto: { steps: ['选择一个 .xlsx 或 .xls 文件，工具会列出所有工作表。', '选择需要导出的工作表、分隔符，以及是否添加 UTF-8 BOM。', '查看前 10 行预览，确认后点击「下载 CSV」。'] },
     faqs: [
@@ -288,7 +288,7 @@ export default {
     desc: '长度、重量、力、能量、温度、面积、体积、速度、数据与时间换算。',
     short: '长度、重量、力、能量、温度等 10 类换算',
     seoTitle: '在线单位换算器 - 长度、重量、力、能量、温度 | ToolWild',
-    seoDesc: '免费在线单位换算工具：支持长度、重量、力、能量、温度、面积、体积、速度、数据存储与时间共 10 类常用单位互转，涵盖 cm 转 mm、cm 转英寸、牛顿转磅力 (N to lbf)、千焦转焦耳 (kJ to J)、字节转 GB 等常见换算，输入即时显示结果，支持交换单位。浏览器本地计算。',
+    seoDesc: '在线换算长度、重量、力、能量、温度、面积、体积、速度与数据单位，公制英制对照并显示公式。',
     keywords: ['单位换算', '长度换算', '重量换算', '温度换算', 'cm to mm', 'cm to inches', 'newton to lbf', 'kj to j', 'bytes to gb', 'unit converter'],
     howto: { steps: ['先选择换算类型，例如「长度」「力」或「能量」。', '选择源单位与目标单位，输入数值，结果即时显示。', '点击「交换」可快速反向换算；在「精度」中可选择自动或固定小数位数。', '页面下方「同类单位换算」会同时显示本类别所有单位的结果，点击任一单位即可将其设为目标单位。'] },
     faqs: [
@@ -333,7 +333,7 @@ export default {
     desc: '对 URL 或参数进行百分号编码与解码，正确处理中文。',
     short: 'URL 百分号编码 / 解码，支持中文与 Unicode',
     seoTitle: '在线 URL 编码解码工具 - 百分号编码 | ToolWild',
-    seoDesc: '免费在线 URL 编码解码工具：对网址、查询参数进行 encodeURIComponent 编码与解码，正确处理中文、空格与特殊字符，可切换完整 URL 模式。浏览器本地运行。',
+    seoDesc: '在线 URL 编码与解码，支持整条链接或单个参数，中文与 emoji 均可正确处理。',
     keywords: ['URL 编码', 'URL 解码', '百分号编码', 'url encode decode'],
     howto: { steps: ['把需要处理的网址或参数粘贴到输入框。', '点击「编码」或「解码」；默认按组件方式处理，可切换「仅编码组件」选项。', '结果可一键复制，解码失败时会给出明确提示。'] },
     faqs: [
@@ -353,7 +353,7 @@ export default {
     desc: '文本与文件的 Base64 编解码，完整支持中文与 Unicode。',
     short: '文本 / 文件 Base64 编解码，正确处理中文',
     seoTitle: '在线 Base64 编码解码工具 - 文本与文件 | ToolWild',
-    seoDesc: '免费在线 Base64 编码解码：支持文本与任意文件的 Base64 / Data URL 生成，解码时可导出原文件，完整正确处理中文与 Unicode 字符。浏览器本地运行，文件不上传。',
+    seoDesc: '在线文本与 Base64 互转，支持中文与 emoji，可选择标准或 URL 安全字符集。',
     keywords: ['Base64 编码', 'Base64 解码', '图片转 Base64', 'base64 encoder decoder'],
     howto: { steps: ['选择「文本模式」并输入文字，或选择「文件模式」并选择一个文件。', '点击「编码」生成 Base64（文件模式同时生成 Data URL），或粘贴 Base64 后点击「解码」。', '文本结果可复制，文件模式解码后可下载还原的文件。'] },
     faqs: [
@@ -374,7 +374,7 @@ export default {
     desc: '在 HEX、RGB、HSL 之间互转，含取色器与配色参考。',
     short: 'HEX / RGB / HSL 互转，取色与明暗变体',
     seoTitle: '在线颜色转换工具 - HEX、RGB、HSL 互转 | ToolWild',
-    seoDesc: '免费在线颜色转换器：输入 HEX、RGB 或 HSL 即时互转，提供取色器、颜色预览、明暗变体与互补色，一键复制 CSS 颜色值。适合前端设计与配色，浏览器本地运行。',
+    seoDesc: '在 HEX、RGB、HSL、HSV 之间转换颜色，可从色轮取色并检查与黑白文字的对比度。',
     keywords: ['颜色转换', 'HEX 转 RGB', 'RGB 转 HSL', 'color converter'],
     howto: { steps: ['在任意输入框（HEX / RGB / HSL）填写颜色值，或使用取色器选色。', '其余格式会自动换算，预览区实时显示颜色。', '点击「变亮 / 变暗 / 互补色」获取配色参考，点击色值即可复制。'] },
     faqs: [
@@ -394,7 +394,7 @@ export default {
     desc: '把网址或文字生成二维码，可设尺寸、容错级别与颜色。',
     short: '生成二维码，导出 PNG 或 SVG',
     seoTitle: '在线二维码生成器 - 自定义颜色与容错级别 | ToolWild',
-    seoDesc: '免费在线二维码生成器：输入网址或文字即可生成二维码，可自定义尺寸、容错级别、前景色、背景色与留白，支持下载 PNG 与 SVG。内容在浏览器本地编码，不上传服务器。',
+    seoDesc: '在线生成二维码，支持链接、文本、Wi-Fi 与邮箱，可选尺寸与容错级别，导出 PNG 或 SVG。',
     keywords: ['二维码生成器', '生成二维码', '网址转二维码', 'qr code generator'],
     howto: { steps: ['在输入框填写网址或任意文字内容。', '按需设置尺寸、容错级别、前景/背景色与留白。', '点击「生成二维码」查看预览，再下载 PNG 或 SVG。'] },
     faqs: [
@@ -415,7 +415,7 @@ export default {
     desc: '选择函数、填写参数，即时生成可直接粘贴到 Excel 或 Google Sheets 的公式，并可在本地试算结果。',
     short: '生成常用 Excel 公式并本地试算',
     seoTitle: 'Excel 公式助手 - 在线公式生成与试算 | ToolWild',
-    seoDesc: '免费在线 Excel 公式助手：选择 SUM、IF、VLOOKUP、SUMIF 等常用函数，填写参数即可生成公式，还能用示例数据在本地试算结果。浏览器本地运行，无需注册。',
+    seoDesc: '不用记语法也能写 Excel 公式：选函数、填参数，自动生成可复制的完整公式。',
     keywords: ['Excel 公式', '公式生成器', 'VLOOKUP', 'Google Sheets 公式', 'Excel formula helper'],
     howto: { steps: ['在「公式类型」中选择需要的函数，例如 SUM、IF 或 VLOOKUP。', '按提示填写参数：单元格区域、条件、列序号等；默认参数就是一个可直接使用的示例。', '公式会即时生成，点击「复制公式」粘贴到 Excel，或用「下载」保存为文本文件。', '在「本地试算数据」中每行填一个值，可对 SUM、AVERAGE、COUNTIF 等公式模拟计算结果。'] },
     faqs: [
@@ -468,7 +468,7 @@ export default {
     desc: '清理 CSV 中的空行、重复行与多余空白，支持列筛选、查找替换、行过滤、排序与中文安全的导出。',
     short: '去空行、去重、列筛选与查找替换',
     seoTitle: '在线 CSV 数据清洗工具 - 去重、去空行、列筛选 | ToolWild',
-    seoDesc: '免费在线 CSV 清洗工具：移除空行与重复行、去除首尾空白、保留或删除指定列、批量查找替换、按关键字过滤与按列排序，支持逗号/分号/制表符分隔，导出可带 UTF-8 BOM。',
+    seoDesc: '在线清洗 CSV：去重、去空格、删空行、筛选列，处理完直接导出，数据不上传。',
     keywords: ['CSV 清洗', 'CSV 去重', 'CSV 空行', 'csv cleaner', 'CSV 列筛选', 'clean csv', 'csv tidy'],
     howto: { steps: ['粘贴 CSV 文本，或点击上传区选择本地 .csv / .txt 文件；文件只在浏览器中读取。', '选择输入分隔符（默认自动识别），勾选需要的清洗项，按需填写列处理、查找替换、过滤与排序条件。', '点击「开始清洗」，右侧输出结果与统计；预览区显示前 8 行。', '点击「复制」或「下载 CSV」保存结果；需要 Excel 正确显示中文时勾选 UTF-8 BOM。'] },
     faqs: [

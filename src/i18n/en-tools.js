@@ -6,7 +6,7 @@ export default {
     desc: 'Count characters, words, CJK characters, lines, paragraphs and reading time in real time.',
     short: 'Live counts for characters, words, lines and reading time',
     seoTitle: 'Word Counter — Count Characters, Words & Lines Online | ToolWild',
-    seoDesc: 'Free online word counter: live character count (with and without spaces), English word count, CJK character count, lines, paragraphs, sentences, UTF-8 bytes and estimated reading time. Runs locally in your browser.',
+    seoDesc: 'Count characters, words, lines and reading time as you type. Handles English and Chinese text, and runs entirely in your browser.',
     keywords: ['word counter', 'character count', 'count words online', '字数统计'],
     howto: { steps: ['Paste or type the text you want to measure into the input box.', 'The stat cards below update as you type — no button to press.', 'Use Copy to copy the full report, or Clear to start over.'] },
     faqs: [
@@ -26,7 +26,7 @@ export default {
     desc: 'Delete repeated lines, with options to ignore case, trim whitespace and sort the result.',
     short: 'Remove repeated lines; ignore case or whitespace',
     seoTitle: 'Remove Duplicate Lines — Free Online Text Deduper | ToolWild',
-    seoDesc: 'Free online tool to remove duplicate lines: paste text, deduplicate line by line, optionally ignore case, trim whitespace, drop empty lines and sort the output. Shows how many lines were removed. Copy or download the result.',
+    seoDesc: 'Remove duplicate lines from any text list. Optional case-insensitive matching, space trimming and empty-line removal. Copy or download.',
     keywords: ['remove duplicate lines', '去掉重复行', 'deduplicate text', 'line deduplication', 'dedupe lines', '文本去重'],
     howto: { steps: ['Paste your text into the input box, one item per line.', 'Choose whether to ignore case, ignore leading/trailing whitespace, drop empty lines or sort the result.', 'Click Process. The result appears in the output box, ready to copy or download as TXT.'] },
     faqs: [
@@ -46,7 +46,7 @@ export default {
     desc: 'Instantly switch between uppercase, lowercase, title case, camelCase, snake_case and more.',
     short: 'Upper, lower, camelCase, snake_case and more',
     seoTitle: 'Case Converter — camelCase, snake_case, Title Case | ToolWild',
-    seoDesc: 'Free online case converter: UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, toggle case and reversed text. Instant conversion with copy and download.',
+    seoDesc: 'Convert text to UPPER, lower, Title, Sentence, camelCase, snake_case or kebab-case instantly. Copy or download the result.',
     keywords: ['case converter', 'camelCase converter', 'snake_case converter', '大小写转换'],
     howto: { steps: ['Paste text or a variable name into the input box.', 'Click any conversion button — the output updates immediately.', 'Use Copy to take the result, or Clear to start again.'] },
     faqs: [
@@ -66,7 +66,7 @@ export default {
     desc: 'Compare two blocks of text line by line and highlight additions, deletions and unchanged lines.',
     short: 'Line-by-line diff with added and removed lines',
     seoTitle: 'Text Diff — Compare Two Texts Online | ToolWild',
-    seoDesc: 'Free online text diff tool: compare two blocks of text line by line, highlight added, removed and unchanged lines, optionally ignore case and whitespace. Uses an LCS algorithm locally in your browser; nothing is uploaded.',
+    seoDesc: 'Compare two texts line by line and highlight what was added, removed or unchanged. Ignores case and whitespace on request. Runs locally.',
     keywords: ['text diff', 'compare two texts', 'online diff tool', '文本对比'],
     howto: { steps: ['Paste the original text into "Original A" and the modified text into "Compare B".', 'Optionally enable "Ignore case" or "Ignore whitespace", then click Compare.', 'The result shows green added lines, red removed lines and grey unchanged lines, with a summary on top.'] },
     faqs: [
@@ -87,7 +87,7 @@ export default {
     desc: 'Beautify, minify and validate JSON, with configurable indentation and key sorting.',
     short: 'Format, minify, validate JSON and locate syntax errors',
     seoTitle: 'JSON Formatter — Beautify, Minify & Validate Online | ToolWild',
-    seoDesc: 'Free online JSON formatter: pretty-print with 2/4 spaces or tabs, minify to a single line, validate syntax with clear error messages, and optionally sort object keys. Runs locally in your browser; JSON is never uploaded.',
+    seoDesc: 'Format, minify and validate JSON in your browser. Choose 2 or 4 spaces, sort keys, and get clear error messages for invalid input.',
     keywords: ['json formatter', 'json validator', 'json beautifier', 'JSON 格式化'],
     howto: { steps: ['Paste JSON into the input box (or copy it in from a file).', 'Choose an indentation style, then click Format, Minify or Validate.', 'Copy or download the result as a .json file; invalid JSON shows a specific error message.'] },
     faqs: [
@@ -107,7 +107,7 @@ export default {
     desc: 'Reduce image file size locally by adjusting quality and output format, with a live before/after comparison.',
     short: 'Compress JPG / PNG / WEBP locally and compare sizes',
     seoTitle: 'Image Compressor — Reduce Image Size Online, No Upload | ToolWild',
-    seoDesc: 'Free online image compressor: adjust quality and output format for JPG, PNG and WEBP, see the file size drop in real time and preview the result. Uses the browser Canvas API — images never leave your device.',
+    seoDesc: 'Compress JPG, PNG and WebP images in your browser. Adjust quality and see the size saved before downloading. Files never leave your device.',
     keywords: ['image compressor', 'compress image online', '图片太大', 'optimize image', 'reduce image size', 'shrink image', 'kb', '图片压缩'],
     howto: { steps: ['Choose or drop a JPG, PNG or WEBP image (up to 20 MB).', 'Drag the quality slider and pick an output format (JPEG or WEBP is best for photos).', 'Click Compress to see the size comparison and preview, then download the result.'] },
     faqs: [
@@ -127,7 +127,7 @@ export default {
     desc: 'Resize images by exact pixels or common presets, with an optional aspect ratio lock.',
     short: 'Resize by pixels or presets; lock the aspect ratio',
     seoTitle: 'Image Resizer — Change Image Dimensions Online | ToolWild',
-    seoDesc: 'Free online image resizer: set width and height in pixels, lock the aspect ratio, use common size presets, preview and download. Powered by the browser Canvas API, with no uploads.',
+    seoDesc: 'Resize images to exact pixel dimensions or by percentage. Keep the aspect ratio, preview the result and download in the original format.',
     keywords: ['image resizer', 'resize image online', 'change image dimensions', '图片尺寸调整'],
     howto: { steps: ['Choose a JPG, PNG or WEBP image — its original dimensions are shown.', 'Enter a target width and height; with "Keep aspect ratio" enabled, filling one field calculates the other.', 'Click Resize to preview, then download the image.'] },
     faqs: [
@@ -147,7 +147,7 @@ export default {
     desc: 'Convert between JPG, PNG and WEBP, with adjustable quality for lossy formats.',
     short: 'Convert JPG / PNG / WEBP with quality control',
     seoTitle: 'Image Converter — JPG, PNG & WEBP Online | ToolWild',
-    seoDesc: 'Free online image format converter: JPG to PNG, PNG to JPG, WEBP to JPG or PNG, with quality control and proper transparency handling. Uses the browser Canvas API; images are never uploaded.',
+    seoDesc: 'Convert images between JPG, PNG, WebP and BMP in your browser. Batch convert, adjust quality and download as a ZIP. No upload needed.',
     keywords: ['image converter', 'jpg to png', 'png to webp', '图片格式转换'],
     howto: { steps: ['Choose the image you want to convert.', 'Pick a target format (JPG / PNG / WEBP) and adjust quality for JPG or WEBP.', 'Click Convert to preview the result and download it.'] },
     faqs: [
@@ -167,7 +167,7 @@ export default {
     desc: 'Combine several PDF files into one in the order you choose.',
     short: 'Combine multiple PDFs in your chosen order',
     seoTitle: 'Merge PDF Files Online — Free, No Upload | ToolWild',
-    seoDesc: 'Free online PDF merger: select multiple PDFs, reorder them and combine them into one file, with a total page count. Powered by pdf-lib in your browser — files are never uploaded.',
+    seoDesc: 'Combine several PDF files into one. Drag to set the order, then download the merged document. Everything is processed on your device.',
     keywords: ['merge pdf', 'pdf合并', 'combine pdf files', 'join pdf online', '合并pdf', 'PDF 合并'],
     howto: { steps: ['Click "Choose PDF files" to select several files, or add more in several rounds.', 'Reorder the list with Move up / Move down, or remove files you do not need.', 'Click "Merge PDF" — the combined file downloads automatically.'] },
     faqs: [
@@ -187,7 +187,7 @@ export default {
     desc: 'Extract a page range from a PDF, or split every page into its own file.',
     short: 'Extract page ranges or split every page',
     seoTitle: 'Split PDF Online — Extract Pages by Page Range | ToolWild',
-    seoDesc: 'Free online PDF splitter: extract a page range such as 1-3,5,8-10 into a new PDF, or split every page into a separate file downloaded as a ZIP. Processed locally in your browser.',
+    seoDesc: 'Split a PDF into separate pages or extract a page range. Preview the result and download each file. No upload and no sign-up.',
     keywords: ['split pdf', 'extract pdf pages', 'pdf page extractor', 'PDF 拆分'],
     howto: { steps: ['Choose a PDF file — the total page count is displayed.', 'Select "Extract a page range" and enter pages like 1-3,5,8-10, or choose "Split every page".', 'Click Split to download. The every-page mode packs all files into one ZIP.'] },
     faqs: [
@@ -207,7 +207,7 @@ export default {
     desc: 'Combine several images into one PDF with configurable page size and orientation.',
     short: 'Combine images into a PDF with page size options',
     seoTitle: 'Image to PDF — Combine Images into One PDF | ToolWild',
-    seoDesc: 'Free online image to PDF converter: select multiple JPG / PNG / WEBP images and lay them out proportionally on A4, Letter or image-sized pages, with orientation and margin control. Runs locally; images are not uploaded.',
+    seoDesc: 'Turn JPG and PNG images into a single PDF. Set page size, orientation and margins, reorder the pages and download the file locally.',
     keywords: ['image to pdf', 'jpg to pdf', 'combine images into pdf', '图片转 PDF'],
     howto: { steps: ['Choose one or more images — the list shows your selection order, and you can add more.', 'Set the page size (A4 / Letter / Fit image), orientation and margin.', 'Click "Generate PDF" to download the combined PDF.'] },
     faqs: [
@@ -227,7 +227,7 @@ export default {
     desc: 'Read xlsx / xls worksheets, choose a delimiter and export a CSV file.',
     short: 'Convert xlsx / xls to CSV with sheet selection',
     seoTitle: 'Excel to CSV — Convert xlsx / xls Online | ToolWild',
-    seoDesc: 'Free online Excel to CSV converter: read .xlsx / .xls files, switch worksheets, choose a delimiter, add a UTF-8 BOM for Excel compatibility, preview and download CSV. Parsed locally with SheetJS; files are never uploaded.',
+    seoDesc: 'Convert XLSX or XLS spreadsheets to CSV in your browser. Pick the sheet, choose the delimiter and download the result. No upload required.',
     keywords: ['excel to csv', 'xlsx to csv', 'spreadsheet converter', 'Excel 转 CSV'],
     howto: { steps: ['Choose a .xlsx or .xls file — all worksheets are listed.', 'Pick the worksheet to export, a delimiter, and whether to add a UTF-8 BOM.', 'Check the 10-row preview, then click "Download CSV".'] },
     faqs: [
@@ -247,7 +247,7 @@ export default {
     desc: 'Four everyday percentage scenarios: find a percentage, a ratio, an increase and a change rate.',
     short: 'Four percentage scenarios with the working shown',
     seoTitle: 'Percentage Calculator — Percent, Increase & Change | ToolWild',
-    seoDesc: 'Free online percentage calculator: find Y% of X, calculate what percent X is of Y, add or subtract a percentage, and compute the percentage change between two values. Shows the full calculation, with instant results.',
+    seoDesc: 'Work out percentages, increases, decreases and percentage-point changes. Every answer shows its formula. Free, instant and offline-capable.',
     keywords: ['percentage calculator', 'percent change calculator', 'calculate percentage', '百分比计算器'],
     howto: { steps: ['Choose a calculation mode, for example "What is Y% of X?".', 'Enter the values shown — results update as you type.', 'Check the calculation steps below the result to verify or reuse the formula.'] },
     faqs: [
@@ -267,7 +267,7 @@ export default {
     desc: 'Compute gross margin, markup, profit and revenue from cost and selling price.',
     short: 'Margin, markup and profit from cost and price',
     seoTitle: 'Profit Margin Calculator — Margin & Markup Online | ToolWild',
-    seoDesc: 'Free online profit margin calculator: enter cost, selling price and quantity to get gross profit, margin, markup, revenue and total cost, including optional extra costs like freight. Instant results for pricing and quoting.',
+    seoDesc: 'Calculate gross margin, markup, profit and break-even price from cost and selling price. Percentages update as you type.',
     keywords: ['profit margin calculator', 'gross margin', 'markup calculator', '利润率计算器'],
     howto: { steps: ['Enter the unit cost and unit selling price; quantity defaults to 1.', 'Add any extra costs such as freight or packaging in "Extra costs".', 'The result area shows gross profit, margin, markup, revenue and total cost in real time.'] },
     faqs: [
@@ -288,7 +288,7 @@ export default {
     desc: 'Convert length, weight, force, energy, temperature, area, volume, speed, data and time units.',
     short: '10 unit categories including length, weight, force and energy',
     seoTitle: 'Unit Converter — cm to mm, cm to Inches, N to lbf, kJ to J | ToolWild',
-    seoDesc: 'Free online unit converter for 10 categories: length, weight, force, energy, temperature, area, volume, speed, digital storage and time. Includes cm to mm, cm to inches, newton to lbf, kJ to J and bytes to GB. Instant results, one-click swap, calculated locally in your browser.',
+    seoDesc: 'Convert length, weight, force, energy, temperature, area, volume, speed and data units. Metric and imperial side by side, formula shown.',
     keywords: ['unit converter', 'cm to mm', 'cm to inches', 'newton to lbf', 'kj to j', 'bytes to gb', 'length converter', 'weight converter', 'temperature converter', '单位换算'],
     howto: { steps: ['Pick a conversion category, for example Length, Force or Energy.', 'Choose the source and target units, then enter a value — the result updates instantly.', 'Click Swap to convert in the opposite direction; pick a fixed decimal precision (0-10) or leave it on Auto.', 'The "All units" panel below converts your value into every unit in the category at once; click any unit to set it as the target.'] },
     faqs: [
@@ -311,7 +311,7 @@ export default {
     desc: 'Find the interval between two dates, or add and subtract days from a date.',
     short: 'Date intervals, weekdays and date arithmetic',
     seoTitle: 'Date Calculator — Days Between Dates & Add Days | ToolWild',
-    seoDesc: 'Free online date calculator: find the number of days, weeks, months, years and weekdays between two dates, or add/subtract days from a date to get the resulting date and weekday. Instant results.',
+    seoDesc: 'Add or subtract days from a date, count the days between two dates, and skip weekends or holidays. Results update as you type.',
     keywords: ['date calculator', 'days between dates', 'add days to date', '日期计算器'],
     howto: { steps: ['Choose "Difference between two dates" or "Add or subtract days".', 'Fill in the start/end dates, or a base date and a number of days.', 'The result area shows the difference, weekday count, or the calculated date and weekday.'] },
     faqs: [
@@ -333,7 +333,7 @@ export default {
     desc: 'Percent-encode and decode URLs or parameters, with correct handling of Chinese text.',
     short: 'Percent-encode / decode URLs with Unicode support',
     seoTitle: 'URL Encoder & Decoder — Percent Encoding Online | ToolWild',
-    seoDesc: 'Free online URL encoder and decoder: encodeURIComponent encoding and decoding for URLs and query parameters, with correct handling of Chinese, spaces and special characters. Switch to whole-URL mode when needed. Runs locally.',
+    seoDesc: 'Encode and decode URLs and query strings. Handles a full link or a single parameter, with UTF-8 support for Chinese and emoji.',
     keywords: ['url encoder decoder', 'percent encoding', 'encode uri component', 'URL 编码解码'],
     howto: { steps: ['Paste a URL or a query parameter into the input box.', 'Click Encode or Decode; component mode is on by default and can be switched off.', 'Copy the result with one click — failed decoding shows a clear error.'] },
     faqs: [
@@ -353,7 +353,7 @@ export default {
     desc: 'Encode and decode Base64 for text and files, with full Chinese and Unicode support.',
     short: 'Base64 for text and files with proper UTF-8 handling',
     seoTitle: 'Base64 Encoder & Decoder — Text & Files Online | ToolWild',
-    seoDesc: 'Free online Base64 encoder and decoder: generate Base64 and Data URLs from text or any file, decode back to text or a downloadable file, with correct UTF-8 handling for Chinese and emoji. Runs locally; files are not uploaded.',
+    seoDesc: 'Encode text to Base64 and decode it back, including Chinese characters and emoji. Choose the standard or URL-safe alphabet.',
     keywords: ['base64 encoder decoder', 'base64 encode', 'image to base64', 'Base64 编码解码'],
     howto: { steps: ['Choose Text mode and enter text, or File mode and pick a file.', 'Click Encode to produce Base64 (File mode also creates a Data URL), or paste Base64 and click Decode.', 'Copy text results, or in File mode download the decoded original file.'] },
     faqs: [
@@ -374,7 +374,7 @@ export default {
     desc: 'Convert between HEX, RGB and HSL, with a color picker and palette references.',
     short: 'HEX / RGB / HSL conversion, picker and variants',
     seoTitle: 'Color Converter — HEX, RGB & HSL Online | ToolWild',
-    seoDesc: 'Free online color converter: enter HEX, RGB or HSL and get the other formats instantly, with a color picker, live preview, lighter/darker variants and a complementary color. Click any value to copy the CSS color.',
+    seoDesc: 'Convert colors between HEX, RGB, HSL and HSV. Pick from a color wheel, check contrast against white and black, and copy any format.',
     keywords: ['color converter', 'hex to rgb', 'rgb to hsl', '颜色转换'],
     howto: { steps: ['Enter a value in any field (HEX / RGB / HSL), or use the color picker.', 'The other formats update automatically and the preview shows the color.', 'Use Lighter / Darker / Complementary for palette ideas, and click a value to copy it.'] },
     faqs: [
@@ -394,7 +394,7 @@ export default {
     desc: 'Turn a URL or text into a QR code with custom size, error correction and colors.',
     short: 'Generate QR codes, export PNG or SVG',
     seoTitle: 'QR Code Generator — Custom Colors & Error Correction | ToolWild',
-    seoDesc: 'Free online QR code generator: encode a URL or any text, customize size, error correction level, foreground and background colors and quiet zone, then download PNG or SVG. Content is encoded locally, never uploaded.',
+    seoDesc: 'Generate QR codes for links, text, Wi-Fi and email. Choose size and error correction, then download as PNG or SVG. No tracking.',
     keywords: ['qr code generator', 'create qr code', 'url to qr code', '二维码生成器'],
     howto: { steps: ['Enter a URL or any text you want to encode.', 'Set the size, error correction level, colors and quiet zone as needed.', 'Click Generate to see the preview, then download a PNG or SVG.'] },
     faqs: [
@@ -415,7 +415,7 @@ export default {
     desc: 'Pick a function, fill in its arguments, and get a formula ready to paste into Excel or Google Sheets — with a local preview calculation.',
     short: 'Build common Excel formulas and preview the result',
     seoTitle: 'Excel Formula Helper — Build & Preview Formulas | ToolWild',
-    seoDesc: 'Free online Excel formula helper: pick SUM, IF, VLOOKUP, SUMIF and other common functions, fill in the arguments, and get a ready-to-paste formula. Preview the result with sample values, all calculated locally in your browser.',
+    seoDesc: 'Build Excel formulas without memorising the syntax. Pick a function, fill in the arguments and copy the finished formula.',
     keywords: ['Excel formula', 'formula builder', 'VLOOKUP', 'Google Sheets formula', 'Excel formula helper'],
     howto: { steps: ['Choose a function in the Formula dropdown, such as SUM, IF or VLOOKUP.', 'Fill in the arguments — ranges, criteria and column numbers. The default values are a working example.', 'The formula appears instantly. Copy it into Excel with the Copy button, or download it as a text file.', 'Enter one value per line under Preview data to simulate SUM, AVERAGE, COUNTIF and similar formulas locally.'] },
     faqs: [
@@ -468,7 +468,7 @@ export default {
     desc: 'Remove blank and duplicate rows, trim stray whitespace, pick columns, find and replace, filter rows, sort, and export Excel-safe CSV.',
     short: 'Remove blank/duplicate rows, filter columns and replace text',
     seoTitle: 'Online CSV Cleaner — Dedupe, Trim & Filter Columns | ToolWild',
-    seoDesc: 'Free online CSV cleaner: remove blank and duplicate rows, trim whitespace, keep or drop columns, batch find-and-replace, filter rows by keyword and sort by any column. Handles comma, semicolon and tab delimiters, with optional UTF-8 BOM export.',
+    seoDesc: 'Clean CSV files in your browser: remove duplicates, trim spaces, drop empty rows, filter columns and export the result. No upload.',
     keywords: ['CSV cleaner', 'remove duplicate CSV rows', 'CSV blank rows', 'CSV column filter', 'CSV 数据清洗'],
     howto: { steps: ['Paste CSV text or choose a local .csv / .txt file — the file is read only inside your browser.', 'Pick the input delimiter (auto-detected by default), tick the cleanup options, and fill in column, replace, filter and sort settings as needed.', 'Click Clean CSV to see the result, row statistics and a preview of the first 8 rows.', 'Copy the result or download a CSV file; tick UTF-8 BOM if Excel needs help displaying non-English characters.'] },
     faqs: [
@@ -503,7 +503,7 @@ export default {
     desc: 'Chain operations like removing blank lines, deduplication, replace, affixes, numbering and sorting into an ordered pipeline for hundreds of lines at once.',
     short: 'Chain multiple operations across text lines',
     seoTitle: 'Batch Text Processor — Multi-step Line Processing | ToolWild',
-    seoDesc: 'Free online batch text processor: combine trimming, deduplication, case conversion, find-and-replace, regex extraction, prefixes, numbering and sorting in an ordered pipeline. See live results and copy or download them, all processed locally in your browser.',
+    seoDesc: 'Apply a chain of text operations in one pass: trim, replace, change case, add prefixes, sort and deduplicate. Download the result.',
     keywords: ['batch text processing', 'process text lines', 'bulk find and replace', 'regex extraction', '批量文本处理'],
     howto: { steps: ['Paste your text on the left, one record per line.', 'Pick a step type and click Add step. Add as many as you like, reorder them with the arrow buttons, or delete one.', 'Results update instantly when you change any option; the right side shows the output and line counts.', 'Copy the result or download it as TXT; Reset all clears both the input and the steps.'] },
     faqs: [
@@ -571,7 +571,7 @@ export default {
     desc: 'Estimate how many units fit by volume, with an adjustable allowance and full working.',
     short: 'Estimate packing quantity with allowance',
     seoTitle: 'Online Carton Quantity Calculator - Volume-based Estimate | ToolWild',
-    seoDesc: 'Free online carton quantity calculator: enter container and product dimensions in centimeters, set an allowance, and see an estimated packing quantity with full working. All calculations stay in your browser.',
+    seoDesc: 'Estimate how many units fit in a container from the carton size and container volume. Set a wastage rate and see the calculation steps.',
     keywords: ['carton quantity', 'packing calculator', 'container loading', '装箱数量', '体积估算'],
     howto: { steps: ['Enter container length, width and height in centimeters, then unit dimensions.', 'Set an allowance for wasted space (default 10%).', 'Review the estimate and working before planning shipment.'] },
     faqs: [
@@ -592,7 +592,7 @@ export default {
     desc: 'Convert cost, local fees, margin and your exchange rate into an FOB USD quote, with full working.',
     short: 'Cost, fees, margin and your rate to FOB',
     seoTitle: 'Online FOB Calculator - Cost to FOB USD | ToolWild',
-    seoDesc: 'Free online FOB quote calculator: enter product cost, local fees, margin and your own CNY/USD exchange rate to get an FOB USD quote with full working. No exchange-rate API or network request.',
+    seoDesc: 'Build an FOB price from product cost, packaging, inland freight and fees. See the cost breakdown and the margin at each step.',
     keywords: ['FOB calculator', 'FOB quote', 'export pricing', '外贸报价', '汇率换算'],
     howto: { steps: ['Enter product cost and local fees in CNY.', 'Add your margin and the exchange rate you confirm.', 'Review the FOB USD quote and full working before using it in a quotation.'] },
     faqs: [
