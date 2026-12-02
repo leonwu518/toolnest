@@ -13,6 +13,8 @@
     "check:project": "node scripts/check-project.mjs",
     "gen:icons": "node scripts/gen-icons.mjs",
     "smoke": "node scripts/smoke-test.mjs",
+    "seo:audit": "node scripts/seo-audit.mjs",
+    "seo:monthly": "node scripts/seo-audit.mjs --monthly",
     "verify:analytics": "node scripts/verify-analytics.mjs"
   },
   "dependencies": {

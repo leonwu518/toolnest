@@ -8,3 +8,10 @@ dist/
 *.log
 coverage/
 .cache/
+
+# SEO 检查产物（每日/每月自动生成，不纳入版本库；说明文件除外）
+reports/seo/weekly-*.md
+reports/seo/monthly-*.md
+reports/seo/snapshot.json
+reports/seo/history.jsonl
+reports/seo/gsc-credentials.json
