@@ -156,7 +156,7 @@ async function checkSitemap() {
   if (!res.ok || res.status !== 200) return { urls: [], error: `sitemap 无法访问（${res.error || res.status}）` };
   const ct = res.headers.get('content-type') || '';
   if (!/xml/.test(ct)) warn(`sitemap Content-Type 异常：${ct}`);
-  else pass(`sitemap 可访问，200，${ct}，${res.ms}ms`);
+  else pass(`sitemap 可访问（${lnk(sitemapUrl)}），200，${ct}，${res.ms}ms`);
 
   const locs = [...res.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
   const lastmods = [...res.body.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1].trim());
@@ -226,7 +226,7 @@ async function checkRobots() {
   const sm = body.match(/sitemap:\s*(\S+)/i)?.[1];
   if (!sm) fail('robots.txt 未声明 Sitemap');
   else if (!sm.startsWith(SITE)) warn(`robots.txt 的 Sitemap 指向 ${sm}，与站点域名不一致`);
-  else pass(`robots.txt 正常（Allow: /，Sitemap: ${sm}）`);
+  else pass(`robots.txt 正常（${lnk(`${SITE}/robots.txt`, 'Allow: /')}，Sitemap: ${sm}）`);
   if (/noindex/i.test(body)) fail('robots.txt 中出现 noindex（该写法不被支持且会干扰判断）');
 }
 
@@ -243,13 +243,13 @@ async function checkReachability() {
   const httpUrl = `http://${HOST}/`;
   const h = await get(httpUrl, { redirect: 'manual' });
   if ([301, 308].includes(h.status) && (h.headers.get('location') || '').startsWith('https://')) pass('http → https 301 正常');
-  else warn(`http 入口未按预期跳转 https（状态 ${h.status}）`);
+  else warn(`http 入口未按预期跳转 https：${lnk(httpUrl)} 返回 ${h.status}`);
 
   // 裸域 → www
   const apex = HOST.replace(/^www\./, '');
   const a = await get(`https://${apex}/`, { redirect: 'manual' });
   if ([301, 308].includes(a.status)) pass(`裸域 https://${apex} 301 → ${a.headers.get('location')}`);
-  else fail(`裸域 https://${apex} 异常（状态 ${a.status || a.error}），会让域名级资源抓取失败`);
+  else fail(`裸域 ${lnk(`https://${apex}/`, apex)} 异常（状态 ${a.status || a.error}），会让域名级资源抓取失败`);
 }
 
 /* ---------------------------------------------------------------- 4/5/6/7/8/9 页面级 */
@@ -266,7 +266,7 @@ async function crawlPages(urls) {
 function checkPages(pages, previous) {
   const live = pages.filter((p) => p.status === 200);
   const broken = pages.filter((p) => p.status !== 200);
-  if (broken.length) fail(`${broken.length} 条 sitemap URL 访问异常：${broken.slice(0, 5).map((b) => `${b.url}(${b.status || b.error})`).join(' , ')}`);
+  if (broken.length) fail(`${broken.length} 条 sitemap URL 访问异常：${broken.slice(0, 5).map((b) => `${lnk(b.url)}（${b.status || b.error}）`).join(' , ')}`);
   else pass(`${pages.length} 条 sitemap URL 全部 200`);
 
   /* 4. Title / Description */
@@ -284,14 +284,14 @@ function checkPages(pages, previous) {
 
   const noTitle = live.filter((p) => !p.title);
   const noDesc = live.filter((p) => !p.desc);
-  if (noTitle.length) fail(`${noTitle.length} 页缺 Title：${noTitle.slice(0, 3).map((p) => p.url).join(' , ')}`);
-  if (noDesc.length) fail(`${noDesc.length} 页缺 Description：${noDesc.slice(0, 3).map((p) => p.url).join(' , ')}`);
+  if (noTitle.length) fail(`${noTitle.length} 页缺 Title：${noTitle.slice(0, 3).map((p) => lnk(p.url)).join(' , ')}`);
+  if (noDesc.length) fail(`${noDesc.length} 页缺 Description：${noDesc.slice(0, 3).map((p) => lnk(p.url)).join(' , ')}`);
   const longTitle = live.filter((p) => width(p.title) > 60);
   const longDesc = live.filter((p) => width(p.desc) > 160);
-  if (longTitle.length) warn(`${longTitle.length} 页 Title 超 60 显示宽度（搜索结果会被截断）：\n` + longTitle.map((p) => `  - ${width(p.title)}｜${p.title}｜${p.url}`).join('\n'));
-  if (longDesc.length) warn(`${longDesc.length} 页 Description 超 160 显示宽度：\n` + longDesc.map((p) => `  - ${width(p.desc)}｜${p.url}`).join('\n'));
+  if (longTitle.length) warn(`${longTitle.length} 页 Title 超 60 显示宽度（搜索结果会被截断）：\n` + longTitle.map((p) => `  - ${width(p.title)}｜${p.title}｜${lnk(p.url)}`).join('\n'));
+  if (longDesc.length) warn(`${longDesc.length} 页 Description 超 160 显示宽度：\n` + longDesc.map((p) => `  - ${width(p.desc)}｜${lnk(p.url)}`).join('\n'));
   const thinDesc = live.filter((p) => p.desc && width(p.desc) < 50);
-  if (thinDesc.length) warn(`${thinDesc.length} 页 Description 过短（<50 显示宽度）：${thinDesc.slice(0, 3).map((p) => p.url).join(' , ')}`);
+  if (thinDesc.length) warn(`${thinDesc.length} 页 Description 过短（<50 显示宽度）：${thinDesc.slice(0, 3).map((p) => lnk(p.url)).join(' , ')}`);
   if (!longTitle.length && !longDesc.length && !thinDesc.length) pass('Title / Description 长度全部在合理区间');
 
   /* 6. Canonical */
@@ -302,7 +302,7 @@ function checkPages(pages, previous) {
     if (c !== p.url) canonBad.push(`${p.url} → ${c}`);
     canonDup.set(p.canonical, (canonDup.get(p.canonical) || 0) + 1);
   }
-  if (canonMissing.length) fail(`${canonMissing.length} 页缺 canonical：${canonMissing.slice(0, 3).join(' , ')}`);
+  if (canonMissing.length) fail(`${canonMissing.length} 页缺 canonical：${canonMissing.slice(0, 3).map((u) => lnk(u)).join(' , ')}`);
   if (canonBad.length) fail(`${canonBad.length} 页 canonical 未指向自身：${canonBad.slice(0, 5).join(' , ')}`);
   const shared = [...canonDup].filter(([, n]) => n > 1);
   if (shared.length) fail(`${shared.length} 个 canonical 被多页共用（会把页面合并掉）：${shared.slice(0, 3).map(([c, n]) => `${c}×${n}`).join(' , ')}`);
@@ -310,7 +310,7 @@ function checkPages(pages, previous) {
 
   /* 7. noindex */
   const noindexed = live.filter((p) => /noindex|none/.test(p.robots) || /noindex/.test(p.xRobots));
-  if (noindexed.length) fail(`${noindexed.length} 页被 noindex 却仍在 sitemap：${noindexed.slice(0, 5).map((p) => p.url).join(' , ')}`);
+  if (noindexed.length) fail(`${noindexed.length} 页被 noindex 却仍在 sitemap：${noindexed.slice(0, 5).map((p) => lnk(p.url)).join(' , ')}`);
   else pass('无 noindex 页面混入 sitemap');
 
   /* 8. 内链 */
@@ -323,14 +323,14 @@ function checkPages(pages, previous) {
   }
   const orphans = [...inlinks].filter(([, s]) => s.size === 0).map(([u]) => u);
   const weak = [...inlinks].filter(([, s]) => s.size === 1).map(([u]) => u);
-  if (orphans.length) fail(`${orphans.length} 页无任何站内入链（孤岛页）：${orphans.slice(0, 5).join(' , ')}`);
-  if (weak.length) warn(`${weak.length} 页只有 1 个入链：${weak.slice(0, 5).join(' , ')}`);
+  if (orphans.length) fail(`${orphans.length} 页无任何站内入链（孤岛页）：${orphans.slice(0, 5).map((u) => lnk(u)).join(' , ')}`);
+  if (weak.length) warn(`${weak.length} 页只有 1 个入链：${weak.slice(0, 5).map((u) => lnk(u)).join(' , ')}`);
   if (!orphans.length && !weak.length) pass(`内链健康：${live.length} 页均 ≥2 个入链，中位 ${median([...inlinks.values()].map((s) => s.size))}`);
 
   /* 9. 重复 / 低质 */
   const texts = live.map((p) => ({ url: p.url, len: p.text.length, sh: shingles(p.text) }));
   const thin = texts.filter((t) => t.len < 600);
-  if (thin.length) warn(`${thin.length} 页可见文本过少（<600 字符，可能被判低质）：${thin.slice(0, 5).map((t) => `${t.url}(${t.len})`).join(' , ')}`);
+  if (thin.length) warn(`${thin.length} 页可见文本过少（<600 字符，可能被判低质）：${thin.slice(0, 5).map((t) => `${lnk(t.url)}（${t.len} 字符）`).join(' , ')}`);
   const dups = [];
   for (let i = 0; i < texts.length; i++) {
     for (let j = i + 1; j < texts.length; j++) {
@@ -338,7 +338,7 @@ function checkPages(pages, previous) {
       if (s > 0.9) dups.push({ a: texts[i].url, b: texts[j].url, s: +s.toFixed(3) });
     }
   }
-  if (dups.length) warn(`${dups.length} 对页面正文相似度 >90%（近似重复）：${dups.slice(0, 3).map((d) => `${d.a} ≈ ${d.b} ${d.s}`).join(' , ')}`);
+  if (dups.length) warn(`${dups.length} 对页面正文相似度 >90%（近似重复）：${dups.slice(0, 3).map((d) => `${lnk(d.a)} ≈ ${lnk(d.b)}（${d.s}）`).join(' , ')}`);
   else pass('未发现正文相似度 >90% 的重复页面');
 
   /* 新增页面（对比上次快照） */
@@ -356,6 +356,10 @@ function checkPages(pages, previous) {
 }
 
 const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
+/* 报告里出现的 URL 一律写成 Markdown 链接，方便直接点开核对 */
+const pathOf = (u) => { try { return new URL(u).pathname; } catch { return u; } };
+const lnk = (u, label) => `[${label || pathOf(u)}](${u})`;
 
 /* ---------------------------------------------------------------- 额外：软 404 */
 
@@ -422,7 +426,7 @@ function renderReport(ctx, gsc, previous) {
   const L = [];
   const title = MONTHLY ? `ToolWild SEO 月报 · ${REPORT_MONTH}` : `ToolWild SEO 周检 · ${TODAY}`;
   L.push(`# ${title}`, '');
-  L.push(`站点：${SITE} ｜ 执行时间：${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC ｜ 方式：只读抓取`, '');
+  L.push(`站点：${lnk(SITE, SITE)} ｜ 执行时间：${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC ｜ 方式：只读抓取`, '');
 
   const status = R.fail.length ? '❌ 发现需处理问题' : R.warn.length ? '⚠️ 有告警，无阻断问题' : '✅ 全部通过';
   L.push(`**结论：${status}** ｜ 通过 ${R.pass.length} · 告警 ${R.warn.length} · 失败 ${R.fail.length}`, '');
@@ -430,8 +434,8 @@ function renderReport(ctx, gsc, previous) {
   L.push('## 一、检查结果总览', '');
   L.push('| # | 检查项 | 结果 | 说明 |', '|---|---|---|---|');
   const row = (n, name, ok, note) => L.push(`| ${n} | ${name} | ${ok === 'fail' ? '❌ 失败' : ok === 'warn' ? '⚠️ 告警' : '✅ 通过'} | ${note} |`);
-  row(1, 'Sitemap', sitemap.error ? 'fail' : R.fail.some((m) => /sitemap/i.test(m)) ? 'fail' : R.warn.some((m) => /sitemap|lastmod/i.test(m)) ? 'warn' : 'pass', `${sitemap.count || 0} 条 URL`);
-  row(2, 'Robots.txt', R.fail.some((m) => /robots/i.test(m)) ? 'fail' : R.warn.some((m) => /robots/i.test(m)) ? 'warn' : 'pass', 'Allow + Sitemap 声明');
+  row(1, 'Sitemap', sitemap.error ? 'fail' : R.fail.some((m) => /sitemap/i.test(m)) ? 'fail' : R.warn.some((m) => /sitemap|lastmod/i.test(m)) ? 'warn' : 'pass', `${lnk(`${SITE}/sitemap.xml`, `${sitemap.count || 0} 条 URL`)}`);
+  row(2, 'Robots.txt', R.fail.some((m) => /robots/i.test(m)) ? 'fail' : R.warn.some((m) => /robots/i.test(m)) ? 'warn' : 'pass', lnk(`${SITE}/robots.txt`, 'Allow + Sitemap 声明'));
   row(3, '站点可访问', R.fail.some((m) => /首页|裸域/.test(m)) ? 'fail' : 'pass', R.fail.find((m) => /裸域|首页/.test(m)) || '首页 / 跳转链正常');
   row(4, 'Title / Description', R.fail.some((m) => /Title|Description/.test(m)) ? 'fail' : R.warn.some((m) => /Title|Description/.test(m)) ? 'warn' : 'pass', `${pageChecks.live.length} 页`);
   row(5, '4xx / 5xx', R.fail.some((m) => /访问异常|软 404/.test(m)) ? 'fail' : 'pass', '全量 URL + 软 404 探测');
@@ -479,7 +483,7 @@ function renderReport(ctx, gsc, previous) {
     L.push('| URL | Title | Description | 入链数 |', '|---|---|---|---|');
     for (const u of pageChecks.newPages) {
       const p = pageChecks.live.find((x) => x.url === u);
-      L.push(`| ${u} | ${p?.title || '—'} | ${(p?.desc || '—').slice(0, 40)}… | ${pageChecks.inlinks.get(u)?.size ?? 0} |`);
+      L.push(`| ${lnk(u)} | ${p?.title || '—'} | ${(p?.desc || '—').slice(0, 40)}… | ${pageChecks.inlinks.get(u)?.size ?? 0} |`);
     }
   }
   L.push('');
@@ -489,7 +493,7 @@ function renderReport(ctx, gsc, previous) {
     const h = ctx.history || [];
     const NA = '**无数据（GSC 未连接）**';
     L.push('| # | 指标 | 数值 | 来源 |', '|---|---|---|---|');
-    L.push(`| 1 | 已发现页面数量 | sitemap ${sitemap.count || 0} 条；GSC 侧 ${gsc.connected ? '见 GSC 段' : NA} | 站点 sitemap / GSC |`);
+    L.push(`| 1 | 已发现页面数量 | ${lnk(`${SITE}/sitemap.xml`, `sitemap ${sitemap.count || 0} 条`)}；GSC 侧 ${gsc.connected ? '见 GSC 段' : NA} | 站点 sitemap / GSC |`);
     L.push(`| 2 | 已抓取页面数量 | ${gsc.connected ? '见 GSC 段' : NA} | GSC |`);
     L.push(`| 3 | 已收录页面数量 | ${gsc.connected ? '见 GSC 段' : NA} | GSC |`);
     L.push(`| 4 | 未收录页面及原因 | ${gsc.connected ? '见 GSC 段' : NA} | GSC |`);
