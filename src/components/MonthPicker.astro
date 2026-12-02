@@ -1,0 +1,34 @@
+---
+/* 年月选择器：年（number）+ 月（select）
+ *
+ * 不用 <input type="month">：Safari 桌面版与部分安卓浏览器会退化成文本框，
+ * 用户输入什么格式都有可能，校验反而更麻烦。
+ */
+const {
+  label = '',
+  yearRole,
+  monthRole,
+  year = 2026,
+  month = 1,
+  min = 1940,
+  max = 2065,
+  unitYear = '年',
+  unitMonth = '月',
+} = Astro.props;
+const months = Array.from({ length: 12 }, (_, i) => i + 1);
+---
+
+<div class="fin-row">
+  <label class="fin-field">
+    <span class="fin-label">{label || '\u00a0'}</span>
+    <input class="input" type="number" inputmode="numeric" data-role={yearRole} value={year} min={min} max={max} step="1" />
+    <span class="fin-unit-inline">{unitYear}</span>
+  </label>
+  <label class="fin-field">
+    <span class="fin-label">&nbsp;</span>
+    <select class="select" data-role={monthRole}>
+      {months.map((m) => <option value={m} selected={m === month}>{m}</option>)}
+    </select>
+    <span class="fin-unit-inline">{unitMonth}</span>
+  </label>
+</div>

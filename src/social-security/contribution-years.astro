@@ -1,0 +1,141 @@
+---
+/* 缴费年限计算器 UI */
+import MonthPicker from '../components/MonthPicker.astro';
+
+const { ui, lang } = Astro.props;
+---
+
+<div class="fin-layout">
+  <form class="fin-panel" data-role="form" novalidate>
+    <MonthPicker label={ui.birthLabel} yearRole="birthYear" monthRole="birthMonth" year={1985} month={6} min={1940} max={2015} unitYear={ui.year} unitMonth={ui.month} />
+
+    <fieldset class="fin-field" style="border:0;padding:0;margin:0 0 14px">
+      <legend class="fin-label" style="margin-bottom:6px">{ui.genderLabel}</legend>
+      <div class="fin-seg" data-role="gender-seg">
+        <label><input type="radio" name="gender" value="male" checked /><span>{ui.male}</span></label>
+        <label><input type="radio" name="gender" value="female" /><span>{ui.female}</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="fin-field" style="border:0;padding:0;margin:0 0 14px">
+      <legend class="fin-label" style="margin-bottom:6px">{ui.categoryLabel}</legend>
+      <div class="fin-seg" data-role="cat-seg">
+        <label><input type="radio" name="cat" value="employee" checked /><span>{ui.catEmployee}</span></label>
+        <label><input type="radio" name="cat" value="flexible" /><span>{ui.catFlexible}</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="fin-field" data-role="original-block" style="border:0;padding:0;margin:0 0 14px" hidden>
+      <legend class="fin-label" style="margin-bottom:6px">{ui.originalLabel}</legend>
+      <div class="fin-seg" data-role="orig-seg">
+        <label><input type="radio" name="orig" value="55" checked /><span>{ui.original55}</span></label>
+        <label><input type="radio" name="orig" value="50" /><span>{ui.original50}</span></label>
+      </div>
+    </fieldset>
+
+    <p class="fin-panel-title" style="margin:18px 0 10px">{ui.paidTitle}</p>
+
+    <div class="fin-row">
+      <label class="fin-field">
+        <span class="fin-label">{ui.paidActual}</span>
+        <input class="input" type="number" inputmode="numeric" data-role="actualYear" value="8" min="0" max="45" step="1" />
+        <span class="fin-unit-inline">{ui.unitYear}</span>
+      </label>
+      <label class="fin-field">
+        <span class="fin-label">&nbsp;</span>
+        <input class="input" type="number" inputmode="numeric" data-role="actualMonth" value="0" min="0" max="11" step="1" />
+        <span class="fin-unit-inline">{ui.unitMonth}</span>
+      </label>
+    </div>
+
+    <div class="fin-row">
+      <label class="fin-field">
+        <span class="fin-label">{ui.paidDeemed}</span>
+        <input class="input" type="number" inputmode="numeric" data-role="deemedYear" value="0" min="0" max="45" step="1" />
+        <span class="fin-unit-inline">{ui.unitYear}</span>
+      </label>
+      <label class="fin-field">
+        <span class="fin-label">&nbsp;</span>
+        <input class="input" type="number" inputmode="numeric" data-role="deemedMonth" value="0" min="0" max="11" step="1" />
+        <span class="fin-unit-inline">{ui.unitMonth}</span>
+      </label>
+    </div>
+    <p class="field-hint" style="margin-top:-8px;margin-bottom:14px">{ui.deemedHint}</p>
+
+    <MonthPicker label={ui.resumeLabel} yearRole="resumeYear" monthRole="resumeMonth" year={2026} month={1} min={2025} max={2060} unitYear={ui.year} unitMonth={ui.month} />
+    <p class="field-hint" style="margin-top:-8px;margin-bottom:14px">{ui.resumeHint}</p>
+
+    <p class="fin-error" data-role="error" hidden></p>
+
+    <div class="fin-actions">
+      <button type="button" class="btn btn-outline btn-sm" data-role="reset">{ui.reset}</button>
+      <button type="button" class="btn btn-sm" data-role="copy">
+        <span data-role="copy-label">{ui.copy}</span>
+      </button>
+    </div>
+  </form>
+
+  <div>
+    <div class="fin-hero">
+      <span class="fin-hero-label" data-role="hero-label">{ui.heroLabel}</span>
+      <span class="fin-hero-value"><span data-role="hero-value">—</span></span>
+      <span class="fin-hero-sub" data-role="hero-sub"></span>
+    </div>
+
+    <div class="fin-panel">
+      <dl class="fin-kv">
+        <div><dt>{ui.kRetire}</dt><dd><span data-role="kv-retire">—</span></dd></div>
+        <div><dt>{ui.kMin}</dt><dd><span data-role="kv-min">—</span></dd></div>
+        <div><dt>{ui.kGap}</dt><dd class="is-accent"><span data-role="kv-gap">—</span></dd></div>
+        <div><dt>{ui.kReach}</dt><dd><span data-role="kv-reach">—</span></dd></div>
+      </dl>
+      <dl class="fin-kv" style="margin-top:10px">
+        <div><dt>{ui.kActual}</dt><dd><span data-role="kv-actual">—</span></dd></div>
+        <div><dt>{ui.kDeemed}</dt><dd><span data-role="kv-deemed">—</span></dd></div>
+        <div><dt>{ui.kTotal}</dt><dd><span data-role="kv-total">—</span></dd></div>
+      </dl>
+    </div>
+
+    <div class="ss-callout" data-role="status-card" style="margin-top:14px" hidden>
+      <h3 data-role="status-title"></h3>
+      <p data-role="status-text"></p>
+    </div>
+  </div>
+</div>
+
+<section class="fin-section">
+  <h2>{ui.planTitle}</h2>
+  <p class="fin-sub">{ui.planIntro}</p>
+  <div class="fin-table-wrap">
+    <table class="fin-table" data-role="plan-table">
+      <thead>
+        <tr>
+          <th style="min-width:104px">{ui.planCol}</th>
+          <th style="min-width:112px">{ui.planStartCol}</th>
+          <th style="min-width:112px">{ui.planReachCol}</th>
+          <th>{ui.planDeltaCol}</th>
+        </tr>
+      </thead>
+      <tbody data-role="plan-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="fin-section">
+  <h2>{ui.tableTitle}</h2>
+  <div class="fin-table-wrap">
+    <table class="fin-table">
+      <thead>
+        <tr><th>{ui.tableYear}</th><th>{ui.tableMin}</th></tr>
+      </thead>
+      <tbody data-role="year-body"></tbody>
+    </table>
+  </div>
+  <p class="fin-sub" style="margin-top:10px">{ui.tableNote}</p>
+</section>
+
+<script type="application/json" id="ss-ui-contribution-years" set:html={JSON.stringify(ui).replace(/</g, '\\u003c')}></script>
+
+<script>
+  import '../scripts/social-security/years.js';
+</script>

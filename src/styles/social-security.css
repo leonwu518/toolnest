@@ -1,0 +1,148 @@
+/* 社保与退休模块样式
+ *
+ * 布局、表单、结果卡、表格、FAQ、公式这些骨架直接复用财务模块的 .fin-* 类
+ * （见下方 @import），不重复写一遍。这里只加社保特有的部分：
+ * 政策来源卡、核实清单、章节标题、地区提示、高亮行。
+ *
+ * 之所以不把 finance.css 拆成 base + 专属两块，是因为 finance.css 已经上线、
+ * 被 8 个页面引用，动它的 import 结构属于「为了整洁去改能正常工作的东西」。
+ * 类名是通用的，复用它没有语义负担。
+ */
+@import './finance.css';
+
+/* 输入框右侧的单位文字（不占输入框内边距，用于「年 / 月」这种短单位） */
+.fin-unit-inline {
+  display: block;
+  margin-top: 4px;
+  font-size: .76rem;
+  color: var(--text-muted);
+}
+
+/* 当前退休年份在逐年表里高亮，绿底不用红蓝，避免和涨跌色混淆 */
+.fin-table tr.is-accent-row td {
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  font-weight: 650;
+}
+
+/* ---- 政策来源卡 ---- */
+.ss-source {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius-sm, 8px);
+  padding: 12px 14px;
+  margin: 0 0 10px;
+  background: var(--surface-2, rgba(0, 0, 0, .02));
+}
+.ss-source-title {
+  margin: 0 0 6px;
+  font-size: .86rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.ss-source-quote {
+  margin: 0 0 8px;
+  font-size: .84rem;
+  line-height: 1.7;
+  color: var(--text-soft);
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+.ss-source-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: .74rem;
+  color: var(--text-muted);
+}
+.ss-source-meta a { color: var(--blue); }
+
+/* ---- 提示卡：用于「需核实」「不承诺」这类内容 ---- */
+.ss-callout {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 8px);
+  padding: 14px 16px;
+  margin: 0 0 14px;
+}
+.ss-callout h3 {
+  margin: 0 0 8px;
+  font-size: .95rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ss-callout p { margin: 0 0 8px; font-size: .88rem; line-height: 1.75; color: var(--text-soft); }
+.ss-callout p:last-child { margin-bottom: 0; }
+.ss-callout.is-warn { border-color: color-mix(in srgb, #d97706 40%, var(--border)); }
+.ss-callout.is-warn h3 { color: #b45309; }
+.ss-callout.is-plain { background: var(--surface-2, rgba(0, 0, 0, .02)); }
+
+/* ---- 核实清单 ---- */
+.ss-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.ss-checklist li {
+  position: relative;
+  padding-left: 26px;
+  font-size: .88rem;
+  line-height: 1.7;
+  color: var(--text-soft);
+}
+.ss-checklist li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .45em;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--border-strong, var(--border));
+  border-radius: 4px;
+}
+
+/* ---- 对比两栏（养老 vs 医保） ---- */
+.ss-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .ss-two-col { grid-template-columns: 1fr; }
+}
+
+/* ---- 指南正文 ---- */
+.ss-guide h2 {
+  font-size: 1.12rem;
+  margin: 30px 0 12px;
+}
+.ss-guide h2:first-of-type { margin-top: 8px; }
+.ss-guide p {
+  margin: 0 0 12px;
+  line-height: 1.85;
+  color: var(--text-soft);
+  font-size: .94rem;
+}
+.ss-guide p:last-child { margin-bottom: 0; }
+
+/* ---- 参数基准日徽标 ---- */
+.ss-asof {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .76rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 14px;
+}
+.ss-asof strong { color: var(--text-soft); font-weight: 600; }
+
+/* ---- 地区选择器里的「待核实」标记 ---- */
+.ss-region-todo {
+  font-size: .72rem;
+  color: var(--text-muted);
+  margin-left: 6px;
+}

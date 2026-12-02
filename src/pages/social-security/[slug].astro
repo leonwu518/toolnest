@@ -1,0 +1,12 @@
+---
+/* 英文：/social-security/<slug>/ 社保计算器详情 */
+import SocialSecurityPage from '../../templates/SocialSecurityPage.astro';
+import { liveCalculators } from '../../data/social-security/calculators.js';
+
+export function getStaticPaths() {
+  return liveCalculators.map((c) => ({ params: { slug: c.slug } }));
+}
+
+const { slug } = Astro.params;
+---
+<SocialSecurityPage lang="en" slug={slug} />

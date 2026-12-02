@@ -1,0 +1,195 @@
+---
+/* 社保与退休计算器共享外壳
+ *
+ * 与 FinancePage.astro 的分工：这个模板多了「政策依据」区块，
+ * 因为社保类页面的可信度全靠出处，不能像财务页面那样只在公式里提一句。
+ *
+ * 结构化数据用 WebApplication + ReferenceApplication：
+ * 这些页面查的是政策规则，不是金融计算，用 FinanceApplication 会误导。
+ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/social-security.css';
+import { getDict, getSocialSecurityI18n } from '../i18n/index.js';
+import { calculatorBySlug, relatedCalculators } from '../data/social-security/calculators.js';
+import { ALL_POLICY, POLICY_AS_OF, effectiveLabel } from '../data/social-security/policy/index.js';
+import { langPath, socialSecurityUrl, socialSecurityCalculatorUrl, financeUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang, slug } = Astro.props;
+const dict = getDict(lang);
+const si = dict.socialSecurityIndex;
+const meta = calculatorBySlug[slug];
+if (!meta) throw new Error(`未知社保计算器: ${slug}`);
+if (meta.status !== 'live') throw new Error(`社保计算器未发布，不应生成页面: ${slug}`);
+
+const t = getSocialSecurityI18n(lang, slug);
+const ui = t.ui || {};
+const path = socialSecurityCalculatorUrl(lang, slug);
+const related = relatedCalculators(slug, 2);
+
+const uiModules = import.meta.glob('../social-security/*.astro', { eager: true });
+const CalculatorUI = uiModules[`../social-security/${slug}.astro`]?.default;
+if (!CalculatorUI) throw new Error(`计算器 UI 缺失: src/social-security/${slug}.astro`);
+
+/* 政策依据：取本页依赖的政策类型，按文件名去重，最多列 4 条。
+ * unverified 的条目没有原文，不列出来充当依据。 */
+const sources = (() => {
+  const seen = new Set();
+  const out = [];
+  for (const e of ALL_POLICY) {
+    if (!meta.needs?.includes(e.policy_type)) continue;
+    if (e.verification_status === 'unverified') continue;
+    const key = e.official_source.title;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...e.official_source, effective: effectiveLabel(e), status: e.verification_status });
+    if (out.length >= 4) break;
+  }
+  return out;
+})();
+
+const breadcrumbItems = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: si.name, href: socialSecurityUrl(lang) },
+  { label: t.name },
+];
+
+const L = (zh, en) => (lang === 'zh' ? zh : en);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: `${t.name} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.seoDesc,
+      applicationCategory: 'ReferenceApplication',
+      applicationSubCategory: 'Calculator',
+      operatingSystem: 'Any (web browser)',
+      browserRequirements: 'Requires JavaScript',
+      isAccessibleForFree: true,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      featureList: (t.formulas || []).map((f) => `${f.name}: ${f.expr}`),
+      publisher: { '@type': 'Organization', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: (t.faqs || []).map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems.map((item, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: item.label,
+        item: item.href ? absoluteUrl(item.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.seoTitle} description={t.seoDesc} path={path} active="socialSecurity">
+  <div class="fin-shell">
+    <Breadcrumb items={breadcrumbItems} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="fin-tagline">{t.tagline}</p>
+      <p class="fin-lead">{t.lead}</p>
+    </header>
+
+    <CalculatorUI dict={dict} t={t} ui={ui} lang={lang} />
+
+    <section class="fin-section">
+      <h2>{L('计算方式说明', 'How the numbers are calculated')}</h2>
+      <p class="fin-sub">
+        {L(
+          '下面列出的就是页面里实际使用的公式。自己按一遍，能和结果对上，就不用相信我们，相信算式。',
+          'These are the exact formulas the page runs. Work one through by hand and you can check the output without trusting us.',
+        )}
+      </p>
+      <dl class="fin-formulas">
+        {(t.formulas || []).map((f) => (
+          <div class="fin-formula">
+            <dt>{f.name}</dt>
+            <code>{f.expr}</code>
+            {f.note && <p>{f.note}</p>}
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="fin-section" id="policy-sources">
+      <h2>{L('政策依据', 'Policy basis')}</h2>
+      <p class="fin-sub">
+        {L(
+          '本页每个政策数值都能追到下面某一份文件。没有原文的项不会出现在这里，页面上也不会给数字。',
+          'Every policy figure on this page traces back to one of the documents below. Anything without an official text is absent here and produces no number on the page.',
+        )}
+      </p>
+      {sources.map((s) => (
+        <div class="ss-source">
+          <p class="ss-source-title">{s.title}</p>
+          {s.quoted && <p class="ss-source-quote">「{s.quoted}」</p>}
+          <div class="ss-source-meta">
+            <span>{L('生效年份', 'Effective')}: {s.effective}</span>
+            <span>{L(s.status === 'official' ? '官方原文' : '官方转述', s.status === 'official' ? 'Official text' : 'Secondary source')}</span>
+            <a href={s.url} target="_blank" rel="noopener nofollow">{L('查看原文', 'View source')}</a>
+          </div>
+        </div>
+      ))}
+      <span class="ss-asof">{si.policyAsOf}：<strong>{POLICY_AS_OF}</strong></span>
+    </section>
+
+    <section class="fin-section">
+      <h2>{L('常见问题', 'Frequently asked')}</h2>
+      <div class="fin-faq">
+        {(t.faqs || []).map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <p class="fin-disclaimer">{t.disclaimer}</p>
+
+    {related.length > 0 && (
+      <section class="fin-section">
+        <h2>{L('其他计算器', 'Other calculators')}</h2>
+        <div class="fin-related">
+          {related.map((r) => {
+            const rt = getSocialSecurityI18n(lang, r.slug);
+            return (
+              <a class="fin-card" href={socialSecurityCalculatorUrl(lang, r.slug)}>
+                <span class="fin-card-icon"><Icon name={r.icon} size={22} /></span>
+                <h3>{rt.name}</h3>
+                <p>{rt.tagline}</p>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <section class="fin-section">
+      <div class="ss-callout is-plain">
+        <h3><Icon name="circle-dollar-sign" size={18} /> {si.crossTitle}</h3>
+        <p>{si.crossNote}</p>
+        <p><a href={financeUrl(lang)}>{si.crossCta} →</a></p>
+      </div>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

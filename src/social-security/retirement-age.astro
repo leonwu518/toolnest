@@ -1,0 +1,115 @@
+---
+/* 法定退休年龄计算器 UI
+ *
+ * 年月拆成「年 + 月」两个控件，不用 <input type="month">：
+ * 后者在部分浏览器会退化成文本框，用户输入格式不受控，反而更难校验。
+ */
+const { ui, lang } = Astro.props;
+const months = Array.from({ length: 12 }, (_, i) => i + 1);
+---
+
+<div class="fin-layout">
+  <form class="fin-panel" data-role="form" novalidate>
+    <div class="fin-row">
+      <label class="fin-field">
+        <span class="fin-label">{ui.birthLabel}</span>
+        <input class="input" type="number" inputmode="numeric" data-role="birthYear" value="1985" min="1940" max="2015" step="1" />
+        <span class="fin-unit-inline">{ui.year}</span>
+      </label>
+      <label class="fin-field">
+        <span class="fin-label">&nbsp;</span>
+        <select class="select" data-role="birthMonth">
+          {months.map((m) => <option value={m} selected={m === 6}>{m}</option>)}
+        </select>
+        <span class="fin-unit-inline">{ui.month}</span>
+      </label>
+    </div>
+
+    <fieldset class="fin-field" style="border:0;padding:0;margin:0 0 14px">
+      <legend class="fin-label" style="margin-bottom:6px">{ui.genderLabel}</legend>
+      <div class="fin-seg" data-role="gender-seg">
+        <label><input type="radio" name="gender" value="male" checked /><span>{ui.male}</span></label>
+        <label><input type="radio" name="gender" value="female" /><span>{ui.female}</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="fin-field" style="border:0;padding:0;margin:0 0 14px">
+      <legend class="fin-label" style="margin-bottom:6px">{ui.categoryLabel}</legend>
+      <div class="fin-seg" data-role="cat-seg">
+        <label><input type="radio" name="cat" value="employee" checked /><span>{ui.catEmployee}</span></label>
+        <label><input type="radio" name="cat" value="flexible" /><span>{ui.catFlexible}</span></label>
+        <label><input type="radio" name="cat" value="resident" /><span>{ui.catResident}</span></label>
+      </div>
+      <p class="field-hint" data-role="cat-hint" hidden>{ui.categoryHint}</p>
+    </fieldset>
+
+    <fieldset class="fin-field" data-role="original-block" style="border:0;padding:0;margin:0 0 14px" hidden>
+      <legend class="fin-label" style="margin-bottom:6px">{ui.originalLabel}</legend>
+      <div class="fin-seg" data-role="orig-seg">
+        <label><input type="radio" name="orig" value="55" checked /><span>{ui.original55}</span></label>
+        <label><input type="radio" name="orig" value="50" /><span>{ui.original50}</span></label>
+      </div>
+      <p class="field-hint">{ui.originalHint}</p>
+    </fieldset>
+
+    <p class="fin-error" data-role="error" hidden></p>
+
+    <div class="fin-actions">
+      <button type="button" class="btn btn-outline btn-sm" data-role="reset">{ui.reset}</button>
+      <button type="button" class="btn btn-sm" data-role="copy">
+        <span data-role="copy-label">{ui.copy}</span>
+      </button>
+    </div>
+  </form>
+
+  <div>
+    <div class="fin-hero">
+      <span class="fin-hero-label" data-role="hero-label">{ui.heroLabel}</span>
+      <span class="fin-hero-value"><span data-role="hero-value">—</span></span>
+      <span class="fin-hero-sub" data-role="hero-sub"></span>
+    </div>
+
+    <div class="fin-panel">
+      <dl class="fin-kv">
+        <div><dt>{ui.kDate}</dt><dd class="is-accent"><span data-role="kv-date">—</span></dd></div>
+        <div><dt>{ui.kDelay}</dt><dd><span data-role="kv-delay">—</span></dd></div>
+        <div><dt>{ui.kOriginal}</dt><dd><span data-role="kv-original">—</span></dd></div>
+        <div><dt>{ui.minTitle}</dt><dd><span data-role="kv-min">—</span></dd></div>
+      </dl>
+      <p class="field-hint" data-role="min-note" style="margin:10px 0 0">{ui.minNote}</p>
+    </div>
+
+    <div class="fin-panel" data-role="flex-panel" style="margin-top:14px">
+      <p class="fin-panel-title">{ui.flexTitle}</p>
+      <dl class="fin-kv">
+        <div><dt>{ui.flexEarly}</dt><dd><span data-role="flex-early">—</span></dd></div>
+        <div><dt>{ui.flexLate}</dt><dd><span data-role="flex-late">—</span></dd></div>
+      </dl>
+      <p class="field-hint" data-role="flex-note" style="margin:10px 0 0"></p>
+    </div>
+  </div>
+</div>
+
+<section class="fin-section">
+  <h2>{ui.tableTitle}</h2>
+  <div class="fin-table-wrap">
+    <table class="fin-table">
+      <thead>
+        <tr><th>{ui.tableYear}</th><th>{ui.tableMin}</th></tr>
+      </thead>
+      <tbody data-role="year-body"></tbody>
+    </table>
+  </div>
+  <p class="fin-sub" style="margin-top:10px">{ui.tableNote}</p>
+</section>
+
+<section class="fin-section">
+  <h2>{ui.specialTitle}</h2>
+  <p class="fin-sub">{ui.specialNote}</p>
+</section>
+
+<script type="application/json" id="ss-ui-retirement-age" set:html={JSON.stringify(ui).replace(/</g, '\\u003c')}></script>
+
+<script>
+  import '../scripts/social-security/age.js';
+</script>

@@ -1,0 +1,104 @@
+---
+/* 办事指南页 /social-security/guides/
+ *
+ * 正文来自 i18n 的段落数组，不走 markdown：项目没有 content collections，
+ * 为三节内容加一套 collection 配置不划算，而且段落数组可以直接断言「每节非空」。
+ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/social-security.css';
+import { getDict } from '../i18n/index.js';
+import { GUIDES } from '../data/social-security/calculators.js';
+import { langPath, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.guidesPage;
+const si = dict.socialSecurityIndex;
+const path = socialSecurityGuidesUrl(lang);
+const L = (zh, en) => (lang === 'zh' ? zh : en);
+
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: si.name, href: socialSecurityUrl(lang) },
+  { label: t.name },
+];
+
+/* 每节挂一个相关计算器，指南与工具互相带流量 */
+const relatedTool = {
+  'retire-process': 'retirement-age',
+  'medical-transfer': 'medical-insurance',
+  'flexible-employment': 'contribution-years',
+};
+
+const iconById = Object.fromEntries(GUIDES.map((g) => [g.id, g.icon]));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      name: `${t.h1} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.seoDesc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+      publisher: { '@type': 'Organization', name: 'ToolWild', url: absoluteUrl('/') },
+      about: { '@type': 'Thing', name: L('中国社保与退休办理', 'Social security and retirement in China') },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.seoTitle} description={t.seoDesc} path={path} active="socialSecurity">
+  <div class="fin-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="fin-tagline">{t.tagline}</p>
+      <p class="fin-lead">{t.lead}</p>
+    </header>
+
+    <article class="ss-guide">
+      {t.sections.map((sec) => (
+        <section id={sec.id}>
+          <h2>{sec.title}</h2>
+          {sec.paras.map((p) => <p>{p}</p>)}
+          {relatedTool[sec.id] && (
+            <p>
+              <a class="btn btn-outline btn-sm" href={socialSecurityCalculatorUrl(lang, relatedTool[sec.id])}>
+                <Icon name={iconById[sec.id] || 'badge-check'} size={16} />
+                {dict.socialSecurity[relatedTool[sec.id]].name} →
+              </a>
+            </p>
+          )}
+        </section>
+      ))}
+    </article>
+
+    <section class="fin-section">
+      <h2>{t.checkTitle}</h2>
+      <ul class="ss-checklist">
+        {t.checklist.map((c) => <li>{c}</li>)}
+      </ul>
+    </section>
+
+    <p class="fin-disclaimer">{t.disclaimer}</p>
+
+    <p><a href={socialSecurityUrl(lang)}>← {si.name}</a></p>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

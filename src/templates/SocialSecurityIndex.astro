@@ -1,0 +1,156 @@
+---
+/* 社保与退休栏目页 /social-security/ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/social-security.css';
+import { getDict, getSocialSecurityI18n } from '../i18n/index.js';
+import { liveCalculators, plannedCalculators, GUIDES } from '../data/social-security/calculators.js';
+import { ALL_POLICY, POLICY_AS_OF, REGIONS } from '../data/social-security/policy/index.js';
+import { langPath, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, financeUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.socialSecurityIndex;
+const path = socialSecurityUrl(lang);
+const L = (zh, en) => (lang === 'zh' ? zh : en);
+
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: t.name },
+];
+
+const items = liveCalculators.map((c) => {
+  const ct = getSocialSecurityI18n(lang, c.slug);
+  return { ...c, name: ct.name, tagline: ct.tagline, href: socialSecurityCalculatorUrl(lang, c.slug) };
+});
+
+const planned = plannedCalculators.map((c) => ({
+  ...c,
+  name: (getSocialSecurityI18n(lang, c.slug) || {}).name || c.slug,
+}));
+
+/* 页面上直接报出「核实到几条、涉及几个地区」，比一句「数据持续更新」有用 */
+const officialCount = ALL_POLICY.filter((e) => e.verification_status === 'official').length;
+const verifiableRegions = REGIONS.filter((r) => r.medicalReady);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.h1} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.seoDesc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.listTitle,
+      itemListElement: items.map((it, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: it.name,
+        url: absoluteUrl(it.href),
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.seoTitle} description={t.seoDesc} path={path} active="socialSecurity">
+  <div class="fin-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="fin-tagline">{t.tagline}</p>
+      <p class="fin-lead">{t.lead}</p>
+    </header>
+
+    <section class="fin-section">
+      <h2>{t.listTitle}</h2>
+      <p class="fin-sub">{t.listNote}</p>
+      <div class="fin-grid">
+        {items.map((it) => (
+          <a class="fin-card" href={it.href}>
+            <span class="fin-card-icon"><Icon name={it.icon} size={22} /></span>
+            <h3>{it.name}</h3>
+            <p>{it.tagline}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    {planned.length > 0 && (
+      <section class="fin-section">
+        <h2>{t.plannedTitle}</h2>
+        <p class="fin-sub">{t.plannedNote}</p>
+        <div class="fin-grid">
+          {planned.map((it) => (
+            <div class="fin-card is-planned" aria-disabled="true">
+              <span class="fin-card-icon"><Icon name={it.icon} size={22} /></span>
+              <h3>
+                {it.name}
+                <span class="fin-card-status">{L('准备中', 'Planned')}</span>
+              </h3>
+              <p>{it.note || ''}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="fin-section">
+      <h2>{t.guidesTitle}</h2>
+      <p class="fin-sub">{t.guidesNote}</p>
+      <a class="fin-card" href={socialSecurityGuidesUrl(lang)}>
+        <span class="fin-card-icon"><Icon name="badge-check" size={22} /></span>
+        <h3>{dict.guidesPage.name}</h3>
+        <p>{dict.guidesPage.tagline}</p>
+      </a>
+    </section>
+
+    <section class="fin-section">
+      <h2>{t.policyTitle}</h2>
+      <p class="fin-sub">{t.policyNote}</p>
+      <dl class="fin-kv" style="max-width:520px">
+        <div>
+          <dt>{L('已核实到官方原文的参数', 'Parameters verified against official text')}</dt>
+          <dd>{officialCount}</dd>
+        </div>
+        <div>
+          <dt>{L('已完成参数核实的地区', 'Regions fully verified')}</dt>
+          <dd>{verifiableRegions.map((r) => r.name[lang === 'zh' ? 'zh' : 'en']).join('、') || '—'}</dd>
+        </div>
+        <div>
+          <dt>{t.policyAsOf}</dt>
+          <dd>{POLICY_AS_OF}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="fin-section">
+      <div class="ss-callout is-plain">
+        <h3><Icon name="circle-dollar-sign" size={18} /> {t.crossTitle}</h3>
+        <p>{t.crossNote}</p>
+        <p><a href={financeUrl(lang)}>{t.crossCta} →</a></p>
+      </div>
+    </section>
+
+    <p class="fin-disclaimer">{t.disclaimer}</p>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>
