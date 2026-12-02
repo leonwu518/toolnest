@@ -640,6 +640,17 @@ await check('房贷计算器：默认结果、还款方式切换、明细与图�
   const visible = await page.$$eval('#fin-schedule tr:not(.is-hidden)', (r) => r.length);
   assert(visible === 16, `折叠后应显示 16 行（含省略提示），实际 ${visible}`);
 
+  /* 展开再收起必须回到 16 行。省略提示行 is-gap 在展开后也会被隐藏，
+   * 早期实现把它算进「还有隐藏行」，导致收起永久失效，这条用例锁死该回归 */
+  await page.click('[data-role="schedule-toggle"]');
+  await sleep(300);
+  const expanded = await page.$$eval('#fin-schedule tr:not(.is-hidden)', (r) => r.length);
+  assert(expanded === 360, `展开后应显示 360 行数据，实际 ${expanded}`);
+  await page.click('[data-role="schedule-toggle"]');
+  await sleep(300);
+  const collapsed = await page.$$eval('#fin-schedule tr:not(.is-hidden)', (r) => r.length);
+  assert(collapsed === 16, `再次点击应收起回 16 行，实际 ${collapsed}`);
+
   assert(await page.$('.fin-chart rect'), '缺少还款构成图表');
 
   await page.click('input[name="method"][value="equal-principal"]');

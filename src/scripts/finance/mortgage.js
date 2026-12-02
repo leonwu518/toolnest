@@ -35,7 +35,9 @@ function init() {
 
   const toggle = el('schedule-toggle');
   toggle?.addEventListener('click', () => {
-    const hidden = document.querySelectorAll('#fin-schedule tr.is-hidden');
+    /* 只数数据行：省略提示行（is-gap）在展开后也会被加上 is-hidden，
+     * 若把它算进去，之后每次点击都判定为「还有隐藏行」，收起永远不生效 */
+    const hidden = document.querySelectorAll('#fin-schedule tr.is-hidden:not(.is-gap)');
     if (hidden.length) {
       hidden.forEach((tr) => tr.classList.remove('is-hidden'));
       /* 全部展开时「省略 N 期」这一行就没意义了 */
