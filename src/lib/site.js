@@ -32,6 +32,12 @@ export const pageUrl = (lang, slug) => langPath(lang, slug);
 export const softwareUrl = (lang, slug) => langPath(lang, `software/${slug}`);
 export const softwareCategoryUrl = (lang, id) => langPath(lang, `software/${id}`);
 
+/* 社保与退休模块：/social-security/、/social-security/<slug>/、/social-security/guides/
+ * 中文沿用语站既有的 /zh/ 前缀，不改全站语言路径——那需要 59 条 301 且换不来排名。 */
+export const socialSecurityUrl = (lang) => langPath(lang, 'social-security');
+export const socialSecurityCalculatorUrl = (lang, slug) => langPath(lang, `social-security/${slug}`);
+export const socialSecurityGuidesUrl = (lang) => langPath(lang, 'social-security/guides');
+
 export function absoluteUrl(path) {
   return new URL(path, SITE).href;
 }

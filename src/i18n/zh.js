@@ -1,3 +1,4 @@
+import { nav as ssNavZh, socialSecurityIndex as ssIndexZh, socialSecurity as ssZhDict, guidesPage as ssGuidesZh } from './social-security-zh.js';
 import zhTools from './zh-tools.js';
 import financeZh, { nav as financeNavZh } from './finance-zh.js';
 
@@ -22,6 +23,7 @@ export default {
     business: '外贸工厂',
     more: '更多',
     ...financeNavZh,
+    ...ssNavZh,
   },
 
   common: {
@@ -495,4 +497,7 @@ export default {
 
   financeIndex: financeZh.financeIndex,
   finance: financeZh.finance,
+  socialSecurityIndex: ssIndexZh,
+  socialSecurity: ssZhDict,
+  guidesPage: ssGuidesZh,
 };

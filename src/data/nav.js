@@ -14,19 +14,20 @@ import { isEnabled } from '../config/features.js';
  *   primary   true = 桌面顶栏；false = 收进「更多」菜单（移动端一律全列）
  *   order     显示顺序
  */
-const MODULES = [
+export const MODULES = [
   { id: 'tools',     path: 'tools',     labelKey: 'allTools',  activeKey: 'allTools',  primary: true,  order: 1 },
   /* 有内容的三条线排在前面：工具 → 软件 → 财务。
    * 其余模块仍未开发，order 顺延但保持 primary 标记不变，启用时按此顺序落位。 */
   { id: 'software',  path: 'software',  labelKey: 'software',  activeKey: 'software',  primary: true,  order: 2 },
   { id: 'finance',   path: 'finance',   labelKey: 'finance',   activeKey: 'finance',   primary: true,  order: 3 },
-  { id: 'knowledge', path: 'knowledge', labelKey: 'knowledge', activeKey: 'knowledge', primary: true,  order: 4 },
-  { id: 'family',    path: 'family',    labelKey: 'family',    activeKey: 'family',    primary: true,  order: 5 },
-  { id: 'games',     path: 'games',     labelKey: 'games',     activeKey: 'games',     primary: true,  order: 6 },
-  { id: 'music',     path: 'music',     labelKey: 'music',     activeKey: 'music',     primary: true,  order: 7 },
-  { id: 'resources', path: 'resources', labelKey: 'resources', activeKey: 'resources', primary: false, order: 8 },
-  { id: 'learning',  path: 'learning',  labelKey: 'learning',  activeKey: 'learning',  primary: false, order: 9 },
-  { id: 'minnan',    path: 'minnan',    labelKey: 'minnan',    activeKey: 'minnan',    primary: false, order: 10 },
+  { id: 'socialSecurity', path: 'social-security', labelKey: 'socialSecurity', activeKey: 'socialSecurity', primary: true, order: 4 },
+  { id: 'knowledge', path: 'knowledge', labelKey: 'knowledge', activeKey: 'knowledge', primary: true,  order: 5 },
+  { id: 'family',    path: 'family',    labelKey: 'family',    activeKey: 'family',    primary: true,  order: 6 },
+  { id: 'games',     path: 'games',     labelKey: 'games',     activeKey: 'games',     primary: true,  order: 7 },
+  { id: 'music',     path: 'music',     labelKey: 'music',     activeKey: 'music',     primary: true,  order: 8 },
+  { id: 'resources', path: 'resources', labelKey: 'resources', activeKey: 'resources', primary: false, order: 9 },
+  { id: 'learning',  path: 'learning',  labelKey: 'learning',  activeKey: 'learning',  primary: false, order: 10 },
+  { id: 'minnan',    path: 'minnan',    labelKey: 'minnan',    activeKey: 'minnan',    primary: false, order: 11 },
 ];
 
 /** 已启用的模块，按 order 排序 */

@@ -795,6 +795,53 @@ await check('软件详情页：面包屑 / 官方入口 / 相关推荐', async (
   assert(html.includes('SoftwareApplication') && html.includes('BreadcrumbList'), '结构化数据缺失');
 });
 
+await check('社保退休：退休年龄四种身份各算各的，不串档', async () => {
+  await go('/zh/social-security/retirement-age/');
+  const hero = () => page.$eval('[data-role="hero-value"]', (el) => el.textContent.trim());
+  assert((await hero()) === '63 岁', `默认男职工应为 63 岁，实际 ${await hero()}`);
+
+  await page.$eval('input[name="gender"][value="female"]', (el) => el.click());
+  await page.$eval('input[name="orig"][value="50"]', (el) => el.click());
+  await new Promise((r) => setTimeout(r, 250));
+  assert((await hero()) === '55 岁', `原 50 岁女职工应为 55 岁，实际 ${await hero()}`);
+
+  await page.$eval('input[name="cat"][value="resident"]', (el) => el.click());
+  await new Promise((r) => setTimeout(r, 250));
+  assert((await hero()) === '60 岁', `城乡居民不延迟，应为 60 岁，实际 ${await hero()}`);
+});
+
+await check('社保退休：医保只对已核实地区计算，切走就清空', async () => {
+  await go('/zh/social-security/medical-insurance/');
+  const hero = () => page.$eval('[data-role="hero-value"]', (el) => el.textContent.trim());
+  const req = await page.$eval('[data-role="kv-req-total"]', (el) => el.textContent.trim());
+  assert(req === '25 年', `厦门男应为 25 年，实际 ${req}`);
+
+  await page.select('[data-role="region"]', 'CN-FJ');
+  await new Promise((r) => setTimeout(r, 300));
+  assert((await hero()) === '—', '未核实地区不应给出缺口数字');
+  const title = await page.$eval('[data-role="missing-title"]', (el) => el.textContent.trim());
+  assert(/待核实/.test(title), `未核实地区应提示待核实，实际「${title}」`);
+});
+
+await check('社保退休：断缴推迟量等于断缴月数，且页面不承诺可补缴', async () => {
+  await go('/zh/social-security/contribution-gap/');
+  const len = await page.$eval('[data-role="kv-gap-len"]', (el) => el.textContent.trim());
+  const delay = await page.$eval('[data-role="kv-delay"]', (el) => el.textContent.trim());
+  assert(len === delay, `推迟应与断缴月数一致：断缴 ${len}，推迟 ${delay}`);
+  const body = await page.$eval('body', (b) => b.textContent);
+  assert(body.includes('不承诺'), '页面必须明示不承诺可补缴');
+});
+
+await check('社保退休：政策依据区块带政府原文链接', async () => {
+  await go('/zh/social-security/retirement-age/');
+  const sources = await page.$$eval('#policy-sources .ss-source', (els) => els.length);
+  assert(sources >= 2, `政策依据少于 2 条：${sources}`);
+  const hrefs = await page.$$eval('#policy-sources a', (as) => as.map((a) => a.href));
+  assert(hrefs.every((h) => /gov\.cn/.test(h)), `政策来源必须指向政府域名：${hrefs.join(', ')}`);
+  const rels = await page.$$eval('#policy-sources a', (as) => as.map((a) => a.rel));
+  assert(rels.every((r) => r.includes('noopener')), '外链缺少 rel=noopener');
+});
+
 await browser.close();
 server.close();
 

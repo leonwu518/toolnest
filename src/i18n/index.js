@@ -52,6 +52,21 @@ export function getFinanceI18n(lang, slug) {
   };
 }
 
+/** 社保与退休计算器文案：英文兜底，目标语言覆盖，ui 做浅合并 */
+export function getSocialSecurityI18n(lang, slug) {
+  const dict = getDict(lang);
+  const base = (en.socialSecurity && en.socialSecurity[slug]) || {};
+  const own = (dict.socialSecurity && dict.socialSecurity[slug]) || {};
+  return {
+    ...base,
+    ...own,
+    ui: { ...(base.ui || {}), ...(own.ui || {}) },
+    faqs: own.faqs || base.faqs || [],
+    formulas: own.formulas || base.formulas || [],
+    disclaimer: own.disclaimer || base.disclaimer || '',
+  };
+}
+
 /** 分类文案 */
 export function getCategoryI18n(lang, id) {
   const dict = getDict(lang);

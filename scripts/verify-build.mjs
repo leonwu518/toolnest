@@ -17,6 +17,7 @@ if (!fs.existsSync(DIST)) {
 const { tools } = await import('../src/data/tools.js');
 const { activeCategories } = await import('../src/data/categories.js');
 const { liveCalculators, plannedCalculators } = await import('../src/data/finance.js');
+const { liveCalculators: ssCalculators } = await import('../src/data/social-security/calculators.js');
 const { SOFTWARE, SOFTWARE_CATEGORIES, activeSoftwareCategories } = await import('../src/data/software.js');
 const { isEnabled } = await import('../src/config/features.js');
 const { toolCount, softwareCount } = await import('../src/lib/counts.js');
@@ -45,6 +46,10 @@ for (const file of htmlFiles) {
   const swSlug = /^\/software\/([^/]+)\/$/.exec(url)?.[1] || '';
   const isSoftwareDetail = SOFTWARE.some((x) => x.slug === swSlug);
   const isSoftwareCategory = activeSoftwareCategories.some((x) => x.id === swSlug);
+  const ssSlug = /^\/social-security\/([^/]+)\/$/.exec(url)?.[1] || '';
+  const isSsCalc = ssCalculators.some((c) => c.slug === ssSlug);
+  const isSsIndex = /^\/social-security\/$/.test(url);
+  const isSsGuides = /^\/social-security\/guides\/$/.test(url);
   const tag = url;
 
   const has = (re) => re.test(html);
@@ -102,6 +107,35 @@ for (const file of htmlFiles) {
     if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 财务栏目页 H1 数量应为 1`);
     if (!html.includes('CollectionPage')) errors.push(`${tag} 缺少 CollectionPage 结构化数据`);
     if (!html.includes('"@type":"ItemList"')) errors.push(`${tag} 缺少 ItemList 结构化数据`);
+  }
+  if (isSsCalc) {
+    if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 社保计算器 H1 数量应为 1`);
+    if (!html.includes('"@type":"WebApplication"')) errors.push(`${tag} 缺少 WebApplication 结构化数据`);
+    /* 政策规则查询工具用 ReferenceApplication，不是 FinanceApplication：
+     * 这些页面不算钱，算年限和年龄，标成金融应用会让结构化数据类型失真 */
+    if (!html.includes('"applicationCategory":"ReferenceApplication"')) errors.push(`${tag} 结构化数据类别应为 ReferenceApplication`);
+    if (!html.includes('FAQPage')) errors.push(`${tag} 缺少 FAQPage 结构化数据`);
+    if (!html.includes('BreadcrumbList')) errors.push(`${tag} 缺少 BreadcrumbList 结构化数据`);
+    const faqCount = (html.match(/"@type":"Question"/g) || []).length;
+    if (faqCount < 3) errors.push(`${tag} FAQ 少于 3 条（${faqCount}）`);
+    if (!html.includes('fin-disclaimer')) errors.push(`${tag} 缺少免责说明`);
+    if (!html.includes('fin-formula')) errors.push(`${tag} 缺少公式说明`);
+    /* 社保页面的可信度全在出处：必须渲染出政策依据区与原文链接 */
+    if (!html.includes('id="policy-sources"')) errors.push(`${tag} 缺少政策依据区块`);
+    if (!html.includes('gov.cn')) errors.push(`${tag} 政策依据里没有任何政府域名来源`);
+    if (/<form[^>]+action=/.test(html)) errors.push(`${tag} 计算器表单不应有 action（输入不得外发）`);
+    /* 输入绝不外发：页面不得引用任何 fetch / XHR 到外部域名 */
+    if (/fetch\(\s*['"]https?:/.test(html)) errors.push(`${tag} 页面脚本里有外发请求`);
+  }
+  if (isSsIndex) {
+    if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 社保栏目页 H1 数量应为 1`);
+    if (!html.includes('CollectionPage')) errors.push(`${tag} 缺少 CollectionPage 结构化数据`);
+    if (!html.includes('"@type":"ItemList"')) errors.push(`${tag} 缺少 ItemList 结构化数据`);
+  }
+  if (isSsGuides) {
+    if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 指南页 H1 数量应为 1`);
+    if (!html.includes('BreadcrumbList')) errors.push(`${tag} 指南页缺少 BreadcrumbList`);
+    if ((html.match(/<h2[ >]/g) || []).length < 3) errors.push(`${tag} 指南页正文少于 3 节`);
   }
   if (isSoftwareDetail) {
     if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 软件详情页 H1 数量应为 1`);
@@ -162,6 +196,10 @@ for (const lang of ['zh', 'en']) {
   for (const p of STATIC_PAGES) required.push(`${pre}${p}/index.html`);
   required.push(`${pre}finance/index.html`);
   for (const c of liveCalculators) required.push(`${pre}finance/${c.slug}/index.html`);
+  if (isEnabled('socialSecurity')) {
+    required.push(`${pre}social-security/index.html`, `${pre}social-security/guides/index.html`);
+    for (const c of ssCalculators) required.push(`${pre}social-security/${c.slug}/index.html`);
+  }
   if (isEnabled('software')) {
     required.push(`${pre}software/index.html`);
     for (const s of SOFTWARE) required.push(`${pre}software/${s.slug}/index.html`);
@@ -175,7 +213,8 @@ const sitemap = read('sitemap.xml');
 const sitemapUrls = (sitemap.match(/<loc>/g) || []).length;
 const finPageCount = isEnabled('finance') ? 1 + liveCalculators.length : 0;
 const swPageCount = isEnabled('software') ? 1 + SOFTWARE.length + activeSoftwareCategories.length : 0;
-const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount);
+const ssPageCount = isEnabled('socialSecurity') ? 2 + ssCalculators.length : 0;
+const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount);
 if (sitemapUrls !== expectedUrls) errors.push(`sitemap URL 数应为 ${expectedUrls}，实际 ${sitemapUrls}`);
 if (sitemap.includes('/en/')) errors.push('sitemap 仍包含 /en/ URL');
 const loc = (u) => `<loc>https://www.toolwild.com${u}</loc>`;
@@ -191,6 +230,13 @@ for (const l of ['', 'zh/']) {
   if (!sitemap.includes(loc(`/${l}finance/`))) errors.push(`sitemap 缺少 /${l}finance/`);
   for (const c of liveCalculators) {
     if (!sitemap.includes(loc(`/${l}finance/${c.slug}/`))) errors.push(`sitemap 缺少 /${l}finance/${c.slug}/`);
+  }
+}
+for (const l of ['', 'zh/']) {
+  if (!sitemap.includes(loc(`/${l}social-security/`))) errors.push(`sitemap 缺少 /${l}social-security/`);
+  if (!sitemap.includes(loc(`/${l}social-security/guides/`))) errors.push(`sitemap 缺少 /${l}social-security/guides/`);
+  for (const c of ssCalculators) {
+    if (!sitemap.includes(loc(`/${l}social-security/${c.slug}/`))) errors.push(`sitemap 缺少 /${l}social-security/${c.slug}/`);
   }
 }
 /* planned 的计算器不得出现在 sitemap，也不得生成页面 */
@@ -278,7 +324,7 @@ for (const t of tools) {
   if (!chunks.some((f) => f.startsWith(t.slug + '.'))) errors.push(`缺少工具脚本 chunk: ${t.slug}`);
 }
 
-console.log(`校验 HTML 页面 ${checked} 个 | 工具 ${tools.length} 个 | 财务计算器 ${liveCalculators.length} 个 | 软件 ${SOFTWARE.length} 款（${activeSoftwareCategories.length} 个分类）| sitemap ${sitemapUrls} 条 URL | JS chunks ${chunks.length} 个`);
+console.log(`校验 HTML 页面 ${checked} 个 | 工具 ${tools.length} 个 | 财务计算器 ${liveCalculators.length} 个 | 软件 ${SOFTWARE.length} 款（${activeSoftwareCategories.length} 个分类）| 社保 ${ssCalculators.length} 个| sitemap ${sitemapUrls} 条 URL | JS chunks ${chunks.length} 个`);
 if (errors.length) {
   console.log(`\n发现 ${errors.length} 个问题:`);
   [...new Set(errors)].slice(0, 40).forEach((e) => console.log('  - ' + e));

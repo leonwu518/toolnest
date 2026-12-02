@@ -29,6 +29,8 @@ const ICONS = [
   'house', 'landmark', 'piggy-bank', 'chart-line', 'circle-dollar-sign', 'receipt-text',
   // 免费软件模块
   'shield', 'monitor', 'graduation-cap',
+  // 社保与退休模块
+  'calendar-clock', 'hourglass', 'badge-check', 'stethoscope', 'user-round',
 ];
 
 const base = path.resolve('node_modules/lucide-static/icons');

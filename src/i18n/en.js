@@ -1,3 +1,4 @@
+import { nav as ssNavEn, socialSecurityIndex as ssIndexEn, socialSecurity as ssEnDict, guidesPage as ssGuidesEn } from './social-security-en.js';
 import enTools from './en-tools.js';
 import financeEn, { nav as financeNavEn } from './finance-en.js';
 
@@ -22,6 +23,7 @@ export default {
     business: 'Business Tools',
     more: 'More',
     ...financeNavEn,
+    ...ssNavEn,
   },
 
   common: {
@@ -495,4 +497,7 @@ export default {
 
   financeIndex: financeEn.financeIndex,
   finance: financeEn.finance,
+  socialSecurityIndex: ssIndexEn,
+  socialSecurity: ssEnDict,
+  guidesPage: ssGuidesEn,
 };

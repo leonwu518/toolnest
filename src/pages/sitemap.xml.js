@@ -2,8 +2,9 @@ import { tools } from '../data/tools.js';
 import { activeCategories } from '../data/categories.js';
 import { liveCalculators } from '../data/finance.js';
 import { SOFTWARE, activeSoftwareCategories } from '../data/software.js';
+import { liveCalculators as ssCalculators } from '../data/social-security/calculators.js';
 import { isEnabled } from '../config/features.js';
-import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
+import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
 
 export const prerender = true;
 
@@ -42,6 +43,12 @@ export function GET() {
       urls.push(entry(langPath(lang, 'software'), { priority: '0.8', changefreq: 'weekly' }));
       for (const s of SOFTWARE) urls.push(entry(softwareUrl(lang, s.slug), { priority: '0.7', lastmod: s.verifiedAt || SITE_UPDATED }));
       for (const c of activeSoftwareCategories) urls.push(entry(softwareCategoryUrl(lang, c.id), { priority: '0.6' }));
+    }
+    /* 社保与退休：栏目 + 4 个计算器 + 办事指南。开关关闭时整段不输出。 */
+    if (isEnabled('socialSecurity')) {
+      urls.push(entry(socialSecurityUrl(lang), { priority: '0.8', changefreq: 'weekly' }));
+      for (const c of ssCalculators) urls.push(entry(socialSecurityCalculatorUrl(lang, c.slug), { priority: '0.8' }));
+      urls.push(entry(socialSecurityGuidesUrl(lang), { priority: '0.6' }));
     }
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }

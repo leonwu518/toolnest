@@ -2,14 +2,17 @@
 import Icon from './Icon.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import ThemeToggle from './ThemeToggle.astro';
-import { activeCategories } from '../data/categories.js';
 import { primaryNav } from '../data/nav.js';
-import { langPath, categoryUrl, pageUrl } from '../lib/site.js';
+import { langPath, pageUrl } from '../lib/site.js';
 
 const { lang, dict, path, active = '' } = Astro.props;
 /* 导航项由 src/data/nav.js + src/config/features.js 决定：
  * 只渲染已启用的模块，未启用的模块不会出现在任何位置。
- * primaryNav 超过 6 项时，需要在这里加「更多」下拉（见《模块接入规范.md》）。 */
+ *
+ * 曾经这里还把 7 个工具分类循环平铺进顶栏，加上模块共 11 项，
+ * 1440px 下右边界已到 1291px（容器 1400px），再加一个模块就溢出。
+ * 现在分类入口保留在 /tools/ 页、页脚「产品」列与分类页面包屑里，
+ * 顶栏只留模块级入口，给后续 Learn / Games / Music 留位置。 */
 ---
 <header class="site-header">
   <div class="container-wide header-inner">
@@ -24,9 +27,6 @@ const { lang, dict, path, active = '' } = Astro.props;
       {primaryNav.map((m) => (
         <Fragment>
           <a href={langPath(lang, m.path)} class:list={[active === m.activeKey && 'active']}>{dict.nav[m.labelKey]}</a>
-          {m.id === 'tools' && activeCategories.map((c) => (
-            <a href={categoryUrl(lang, c.id)} class:list={[active === c.id && 'active']}>{dict.nav[c.id]}</a>
-          ))}
         </Fragment>
       ))}
       <a class:list={['only-mobile', active === 'about' && 'active']} href={pageUrl(lang, 'about')}>{dict.footer.links.about}</a>

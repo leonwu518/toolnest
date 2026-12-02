@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import { activeCategories } from '../data/categories.js';
+import { primaryNav } from '../data/nav.js';
 import { langPath, categoryUrl, pageUrl } from '../lib/site.js';
 const { lang, dict } = Astro.props;
 const year = new Date().getFullYear();
@@ -19,6 +20,12 @@ const suggestUrl = `${feedbackUrl}?type=suggest`;
     </div>
     <div class="footer-col">
       <h4>{dict.footer.productTitle}</h4>
+      {/* 模块级入口：页脚原来只列 7 个工具分类，软件、财务、社保在这里完全缺席，
+          新模块在页脚拿不到任何权重。模块在前、分类在后，层级关系才看得出来。 */}
+      {primaryNav.filter((m) => m.id !== 'tools').map((m) => (
+        <a href={langPath(lang, m.path)}>{dict.nav[m.labelKey]}</a>
+      ))}
+      <a href={langPath(lang, 'tools')}>{dict.nav.allTools}</a>
       {activeCategories.map((c) => <a href={categoryUrl(lang, c.id)}>{dict.categories[c.id].name}</a>)}
     </div>
     <div class="footer-col">

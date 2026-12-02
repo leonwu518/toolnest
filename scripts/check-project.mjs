@@ -74,13 +74,17 @@ const { enabledModules } = await import('../src/data/nav.js');
 const zhDict = (await import('../src/i18n/zh.js')).default;
 const enDict = (await import('../src/i18n/en.js')).default;
 
-for (const [id, on] of Object.entries(features)) {
-  const pages = [`src/pages/${id}`, `src/pages/zh/${id}`];
-  for (const dir of pages) {
-    if (on && !exists(dir)) errors.push(`模块 ${id} 已启用，但缺少页面目录 ${dir}`);
-    if (!on && exists(dir)) errors.push(`模块 ${id} 未启用，却存在页面目录 ${dir}（会被构建并可能被收录）`);
+/* 目录名跟 nav.js 的 path 走，不跟 features 的键走：
+ * 键可以用驼峰（socialSecurity），路径必须是连字符（social-security），
+ * 两者恰好相同的模块（tools/finance/software）掩盖了这个区别。 */
+const { MODULES } = await import('../src/data/nav.js');
+for (const m of MODULES) {
+  const on = features[m.id] === true;
+  for (const dir of [`src/pages/${m.path}`, `src/pages/zh/${m.path}`]) {
+    if (on && !exists(dir)) errors.push(`模块 ${m.id} 已启用，但缺少页面目录 ${dir}`);
+    if (!on && exists(dir)) errors.push(`模块 ${m.id} 未启用，却存在页面目录 ${dir}（会被构建并可能被收录）`);
   }
-  if (!on && exists(`dist/${id}`)) errors.push(`模块 ${id} 未启用，但产物中存在 dist/${id}`);
+  if (!on && exists(`dist/${m.path}`)) errors.push(`模块 ${m.id} 未启用，但产物中存在 dist/${m.path}`);
 }
 
 // 已启用模块必须有导航文案，否则导航会出现空链接
@@ -234,6 +238,114 @@ if (!isEnabled('software')) {
       for (const key of ['name', 'h1', 'title', 'desc', 'lead']) {
         if (!t[key]) errors.push(`${name}.softwareCategories.${c.id} 缺少字段 ${key}`);
       }
+    }
+  }
+}
+
+// 7. 社保与退休：参数、文案、组件、地区声明四者必须自洽
+if (isEnabled('socialSecurity')) {
+  const { SS_CALCULATORS, liveCalculators: ssLive, GUIDES } = await import('../src/data/social-security/calculators.js');
+  const { REGIONS, policyErrors, paramValue, POLICY_AS_OF } = await import('../src/data/social-security/policy/index.js');
+  const { validatePolicyEntry } = await import('../src/data/social-security/policy/schema.js');
+
+  /* 7.1 政策参数：9 个必需字段、official 必须有政府原文、unverified 不许带数字 */
+  for (const msg of policyErrors()) errors.push(`社保政策参数：${msg}`);
+
+  /* 7.2 地区就绪声明必须与参数一致，防止「声明可用但查不到数」'
+   *     以及反过来的「参数挂了但页面不认」 */
+  const MEDICAL_NEEDED = ['retire_min_years.total_male', 'retire_min_years.total_female', 'retire_min_years.local_actual'];
+  for (const r of REGIONS) {
+    const got = MEDICAL_NEEDED.filter((n) => paramValue({ region: r.id, policyType: 'medical_insurance', name: n, asOf: POLICY_AS_OF }) !== null);
+    if (r.medicalReady && got.length !== MEDICAL_NEEDED.length) {
+      errors.push(`地区 ${r.id} 声明医保可用，但只取到 ${got.length}/${MEDICAL_NEEDED.length} 个必需参数`);
+    }
+    if (!r.medicalReady && got.length > 0) {
+      errors.push(`地区 ${r.id} 声明医保不可用，却挂了 ${got.join('、')} 参数`);
+    }
+  }
+
+  /* 7.3 计算器注册表 */
+  if (ssLive.length < 3) errors.push(`社保模块已启用，但只发布了 ${ssLive.length} 个计算器（少于 3 个不要开栏目）`);
+  const seen = new Set();
+  const orders = new Set();
+  for (const c of SS_CALCULATORS) {
+    if (seen.has(c.slug)) errors.push(`社保计算器 slug 重复：${c.slug}`);
+    seen.add(c.slug);
+    if (orders.has(c.order)) errors.push(`社保计算器 order 重复：${c.order}`);
+    orders.add(c.order);
+    if (!['live', 'planned'].includes(c.status)) errors.push(`社保计算器 ${c.slug} 的 status 非法：${c.status}`);
+    if (!icons[c.icon]) errors.push(`社保计算器 ${c.slug} 的图标不存在：${c.icon}`);
+    if (!Array.isArray(c.needs) || c.needs.length === 0) errors.push(`社保计算器 ${c.slug} 未声明依赖的政策类型 needs`);
+    const hasPage = exists(`src/social-security/${c.slug}.astro`);
+    const hasScript = exists(`src/scripts/social-security/${c.slug.replace(/-calculator$/, '')}.js`);
+    if (c.status === 'live' && !hasPage) errors.push(`社保计算器 ${c.slug} 已发布，但缺少组件 src/social-security/${c.slug}.astro`);
+    if (c.status === 'planned') {
+      if (!c.note) errors.push(`社保计算器 ${c.slug} 未发布，必须写 note 说明原因`);
+      if (hasPage) errors.push(`社保计算器 ${c.slug} 未发布，却存在组件文件（会被误挂载）`);
+    }
+    /* 地区限定的计算器：声明的地区必须真的就绪，否则页面会空转 */
+    for (const rid of c.regions || []) {
+      const r = REGIONS.find((x) => x.id === rid);
+      if (!r) errors.push(`社保计算器 ${c.slug} 引用了未注册地区 ${rid}`);
+      else if (c.slug === 'medical-insurance' && !r.medicalReady) {
+        errors.push(`社保计算器 ${c.slug} 声明支持 ${rid}，但该地区医保参数未就绪`);
+      }
+    }
+  }
+
+  /* 7.4 双语文案：字段齐全 + 宽度 + FAQ + 公式 + ui 键数 */
+  for (const [name, dict] of [['zh', zhDict], ['en', enDict]]) {
+    const ss = dict.socialSecurity;
+    if (!ss) { errors.push(`${name} 缺少 socialSecurity 文案`); continue; }
+    if (!dict.nav?.socialSecurity) errors.push(`${name} 缺少导航文案 nav.socialSecurity`);
+    const idx = dict.socialSecurityIndex;
+    if (!idx) errors.push(`${name} 缺少 socialSecurityIndex 文案`);
+    else {
+      for (const key of ['name', 'h1', 'tagline', 'seoTitle', 'seoDesc', 'lead', 'listTitle', 'listNote', 'policyTitle', 'policyNote', 'guidesTitle', 'disclaimer']) {
+        if (!idx[key]) errors.push(`${name}.socialSecurityIndex 缺少字段 ${key}`);
+      }
+      if (width(idx.seoTitle) > 60) errors.push(`${name}.socialSecurityIndex 的 seoTitle 超 60 显示宽度（${width(idx.seoTitle)}）`);
+      if (width(idx.seoDesc) > 160) errors.push(`${name}.socialSecurityIndex 的 seoDesc 超 160 显示宽度（${width(idx.seoDesc)}）`);
+    }
+    for (const c of ssLive) {
+      const t = ss[c.slug];
+      if (!t) { errors.push(`${name}.socialSecurity 缺少 ${c.slug} 文案`); continue; }
+      for (const key of ['name', 'h1', 'tagline', 'seoTitle', 'seoDesc', 'lead', 'disclaimer']) {
+        if (!t[key]) errors.push(`${name}.socialSecurity.${c.slug} 缺少字段 ${key}`);
+      }
+      if (width(t.seoTitle) > 60) errors.push(`${name}.socialSecurity.${c.slug} 的 seoTitle 超 60 显示宽度（${width(t.seoTitle)}）`);
+      if (width(t.seoDesc) > 160) errors.push(`${name}.socialSecurity.${c.slug} 的 seoDesc 超 160 显示宽度（${width(t.seoDesc)}）`);
+      if (!Array.isArray(t.faqs) || t.faqs.length < 3) errors.push(`${name}.socialSecurity.${c.slug} 的 FAQ 少于 3 条`);
+      else if (t.faqs.some((f) => !f.q || !f.a)) errors.push(`${name}.socialSecurity.${c.slug} 的 FAQ 有空问题或空答案`);
+      if (!Array.isArray(t.formulas) || t.formulas.length < 1) errors.push(`${name}.socialSecurity.${c.slug} 缺少公式说明`);
+      else if (t.formulas.some((f) => !f.expr)) errors.push(`${name}.socialSecurity.${c.slug} 的公式缺少表达式`);
+      const uiKeys = Object.keys(t.ui || {});
+      if (uiKeys.length < 20) errors.push(`${name}.socialSecurity.${c.slug} 的 ui 文案只有 ${uiKeys.length} 个键，页面会出现空白标签`);
+      /* 中文页不能只译标题：正文长度要够，否则就是「英文标题 + 机翻」 */
+      if (name === 'zh' && (t.lead || '').length < 60) errors.push(`zh.socialSecurity.${c.slug} 的 lead 只有 ${t.lead.length} 字，中文页正文不足`);
+    }
+    const g = dict.guidesPage;
+    if (!g) errors.push(`${name} 缺少 guidesPage 文案`);
+    else {
+      if (!Array.isArray(g.sections) || g.sections.length < 3) errors.push(`${name}.guidesPage 少于 3 节`);
+      else {
+        for (const sec of g.sections) {
+          if (!sec.title) errors.push(`${name}.guidesPage 有章节缺少标题`);
+          if (!Array.isArray(sec.paras) || sec.paras.length < 3) errors.push(`${name}.guidesPage 章节「${sec.id}」段落少于 3 段`);
+          const len = (sec.paras || []).join('').length;
+          if (len < 600) errors.push(`${name}.guidesPage 章节「${sec.id}」正文只有 ${len} 字，太薄`);
+        }
+      }
+      if (width(g.seoTitle) > 60) errors.push(`${name}.guidesPage 的 seoTitle 超 60 显示宽度（${width(g.seoTitle)}）`);
+      if (width(g.seoDesc) > 160) errors.push(`${name}.guidesPage 的 seoDesc 超 160 显示宽度（${width(g.seoDesc)}）`);
+    }
+  }
+
+  /* 7.5 指南目录与文案必须一一对应 */
+  for (const g of GUIDES) {
+    if (!icons[g.icon]) errors.push(`指南 ${g.id} 的图标不存在：${g.icon}`);
+    for (const [name, dict] of [['zh', zhDict], ['en', enDict]]) {
+      if (!dict.guidesPage?.sections?.some((s) => s.id === g.id)) errors.push(`${name}.guidesPage 缺少章节 ${g.id}`);
     }
   }
 }
