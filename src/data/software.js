@@ -42,7 +42,11 @@ export const SOFTWARE = [
     official: 'https://www.7-zip.org/',
     download: 'https://www.7-zip.org/download.html',
     verifiedAt: '2026-12-02',
-    logo: { mark: '7z', color: '#2563eb' },
+    logo: {
+      mark: '7z', color: '#2563eb',
+      src: '/software-logos/7-zip.png',
+      source: 'https://www.7-zip.org/',
+    },
     tagline: {
       en: 'Small, fast archiver for Windows',
       zh: '轻量、够用的压缩解压工具',
@@ -87,7 +91,11 @@ export const SOFTWARE = [
     official: 'https://getsharex.com/',
     download: 'https://getsharex.com/#download',
     verifiedAt: '2026-12-02',
-    logo: { mark: 'SX', color: '#7c3aed' },
+    logo: {
+      mark: 'SX', color: '#7c3aed',
+      src: '/software-logos/sharex.png',
+      source: 'https://getsharex.com/',
+    },
     tagline: {
       en: 'Screenshot and screen recording, automated',
       zh: '截图、录屏、自动上传一条龙',
@@ -132,7 +140,10 @@ export const SOFTWARE = [
     official: 'https://www.voidtools.com/',
     download: 'https://www.voidtools.com/downloads/',
     verifiedAt: '2026-12-02',
-    logo: { mark: 'Ev', color: '#0ea5e9' },
+    logo: {
+      mark: 'Ev', color: '#0ea5e9',
+      note: '官网只提供 32×32 的 favicon，放大后发虚，故用字母标',
+    },
     tagline: {
       en: 'Search your whole drive as you type',
       zh: '输入即出结果的全盘文件搜索',
@@ -177,7 +188,10 @@ export const SOFTWARE = [
     official: 'https://www.libreoffice.org/',
     download: 'https://www.libreoffice.org/download/download-libreoffice/',
     verifiedAt: '2026-12-02',
-    logo: { mark: 'LO', color: '#16a34a' },
+    logo: {
+      mark: 'LO', color: '#16a34a',
+      note: 'TDF 商标政策：带 The Document Foundation 字样的图形标保留给 TDF 自用',
+    },
     tagline: {
       en: 'Full office suite, no subscription',
       zh: '不需要订阅的完整办公套件',
@@ -222,7 +236,11 @@ export const SOFTWARE = [
     official: 'https://www.gimp.org/',
     download: 'https://www.gimp.org/downloads/',
     verifiedAt: '2026-12-02',
-    logo: { mark: 'Gi', color: '#f59e0b' },
+    logo: {
+      mark: 'Gi', color: '#f59e0b',
+      src: '/software-logos/gimp.png',
+      source: 'https://www.gimp.org/',
+    },
     tagline: {
       en: 'Photo editing with layers and masks',
       zh: '图层与蒙版俱全的图像编辑',
@@ -267,7 +285,11 @@ export const SOFTWARE = [
     official: 'https://obsproject.com/',
     download: 'https://obsproject.com/download',
     verifiedAt: '2026-12-02',
-    logo: { mark: 'OB', color: '#0f172a' },
+    logo: {
+      mark: 'OB', color: '#0f172a',
+      src: '/software-logos/obs-studio.png',
+      source: 'https://obsproject.com/',
+    },
     tagline: {
       en: 'Record and stream with scenes and filters',
       zh: '场景与滤镜俱全的录屏直播',
@@ -312,7 +334,11 @@ export const SOFTWARE = [
     official: 'https://www.videolan.org/vlc/',
     download: 'https://www.videolan.org/vlc/',
     verifiedAt: '2026-12-02',
-    logo: { mark: 'VL', color: '#f97316' },
+    logo: {
+      mark: 'VL', color: '#f97316',
+      src: '/software-logos/vlc-media-player.png',
+      source: 'https://www.videolan.org/',
+    },
     tagline: {
       en: 'Plays nearly every format',
       zh: '几乎什么格式都能播',
@@ -357,7 +383,11 @@ export const SOFTWARE = [
     official: 'https://www.audacityteam.org/',
     download: 'https://www.audacityteam.org/download/',
     verifiedAt: '2026-12-02',
-    logo: { mark: 'Au', color: '#dc2626' },
+    logo: {
+      mark: 'Au', color: '#dc2626',
+      src: '/software-logos/audacity.svg',
+      source: 'https://github.com/audacity/audacity/tree/master/brand',
+    },
     tagline: {
       en: 'Multi-track audio recording and cleanup',
       zh: '多轨录音与音频修整',

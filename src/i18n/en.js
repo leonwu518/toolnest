@@ -243,6 +243,7 @@ export default {
     backToCategory: 'All {category} software',
     allSoftware: 'Back to the directory',
     licenseNote: 'Licence and free-use terms are as published by the developer. Check the official site before commercial use.',
+    logoNotice: 'ToolWild is not affiliated with any listed project. Names, logos and trademarks belong to their respective developers and are shown for identification only, taken unmodified from each project\'s official site or code repository.',
   },
 
   softwareCategories: {

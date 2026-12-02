@@ -64,7 +64,11 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': [appLd, 
   ]} />
 
   <header class="sw-head">
-    <span class="sw-mark-lg" style={`--mark:${item.logo.color}`} aria-hidden="true">{item.logo.mark}</span>
+    <span class={`sw-mark-lg${item.logo.src ? ' sw-mark-lg-img' : ''}`} style={`--mark:${item.logo.color}`} aria-hidden="true">
+      {item.logo.src
+        ? <img src={item.logo.src} alt="" width="62" height="62" decoding="async" />
+        : item.logo.mark}
+    </span>
     <div class="sw-head-body">
       <h1>{item.name}</h1>
       <p class="sw-head-tag">{item.tagline[lang]}</p>
@@ -129,6 +133,8 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': [appLd, 
     </div>
   </section>
 
+  <p class="sw-logo-notice">{t.logoNotice}</p>
+
   <script type="application/ld+json" set:html={ld}></script>
 </MainLayout>
 
@@ -140,6 +146,8 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': [appLd, 
     font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em;
     box-shadow: var(--shadow-sm);
   }
+  .sw-mark-lg-img { background: #fff; border: 1px solid var(--border); padding: 5px; }
+  .sw-mark-lg-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .sw-head-body { min-width: 0; }
   .sw-head-tag { margin: 6px 0 10px; color: var(--text-soft); font-size: .96rem; }
   .sw-head-badges { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -172,6 +180,7 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': [appLd, 
   .sw-related { margin: 12px 0 8px; }
   .sw-related h2 { font-size: 1.1rem; margin-bottom: 14px; }
   .sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 16px; }
+  .sw-logo-notice { margin: 4px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: .76rem; line-height: 1.7; color: var(--text-muted); }
 
   @media (max-width: 900px) {
     .sw-body { grid-template-columns: minmax(0, 1fr); }

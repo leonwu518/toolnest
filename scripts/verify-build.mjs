@@ -80,7 +80,17 @@ for (const file of htmlFiles) {
 
   if (isSoftwareDetail) {
     if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 软件详情页 H1 数量应为 1`);
-    if (!html.includes('SoftwareApplication')) errors.push(`${tag} 缺少 SoftwareApplication 结构化数据`);
+    /* 图标：用了官方图就必须本地托管、产物里真的存在、且不带滤镜（商标图形不得改色） */
+    const iconSrc = SOFTWARE.find((x) => x.slug === swSlug)?.logo?.src;
+    if (iconSrc) {
+      if (!html.includes(`src="${iconSrc}"`)) errors.push(`${tag} 未渲染官方图标 ${iconSrc}`);
+      if (!fs.existsSync(path.join(DIST, iconSrc.replace(/^\//, '')))) errors.push(`${tag} 图标未复制到产物：${iconSrc}`);
+      /* 只查图标自身的内联样式，避免误伤页面里正常的 CSS filter */
+      for (const m of html.matchAll(/<img[^>]*software-logos[^>]*>/g)) {
+        if (/filter|grayscale/.test(m[0])) errors.push(`${tag} 图标被加了滤镜，商标图形不得改色`);
+      }
+    }
+    if (!html.includes('sw-logo-notice')) errors.push(`${tag} 缺少图标归属声明`);    if (!html.includes('SoftwareApplication')) errors.push(`${tag} 缺少 SoftwareApplication 结构化数据`);
     if (!html.includes('BreadcrumbList')) errors.push(`${tag} 缺少 BreadcrumbList 结构化数据`);
     if ((html.match(/class="sw-card"/g) || []).length < 3) errors.push(`${tag} 相关软件内链少于 3 条`);
     if (!/rel="noopener nofollow"/.test(html)) errors.push(`${tag} 官方外链缺少 rel="noopener nofollow"`);

@@ -126,6 +126,28 @@ if (!isEnabled('software')) {
       if (/\.(exe|msi|dmg|pkg|zip|7z|deb|rpm)(\?|$)/i.test(url)) errors.push(`软件 ${s.slug} 的 ${key} 指向安装包文件，应改为官方页面`);
     }
     if (!s.logo?.mark || !s.logo?.color) errors.push(`软件 ${s.slug} 缺少字母标（logo.mark / logo.color）`);
+    /* 图标：只允许本地托管的官方原件，禁止热链官方站点（会被当盗链，也随时失效） */
+    if (s.logo?.src) {
+      const src = s.logo.src;
+      if (!src.startsWith('/software-logos/')) errors.push(`软件 ${s.slug} 的图标必须放在 /software-logos/ 下（当前 ${src}）`);
+      if (/^https?:/i.test(src)) errors.push(`软件 ${s.slug} 的图标不能直接引用远程地址（会被当盗链，也可能失效）`);
+      if (!/\.(svg|png|webp)$/i.test(src)) errors.push(`软件 ${s.slug} 的图标只接受 svg / png / webp`);
+      const file = path.join('public', src.replace(/^\//, ''));
+      if (/^https?:/i.test(src)) { /* 远程地址已单独报错，不再拼本地路径 */ }
+      else if (!fs.existsSync(file)) errors.push(`软件 ${s.slug} 的图标文件不存在：public${src}`);
+      else if (fs.statSync(file).size > 200 * 1024) errors.push(`软件 ${s.slug} 的图标超过 200KB（${Math.round(fs.statSync(file).size / 1024)}KB），应压缩`);
+      if (!s.logo.source) errors.push(`软件 ${s.slug} 用了官方图标，但没写来源 logo.source（无法溯源就不能用）`);
+      else {
+        if (!/^https:\/\//.test(s.logo.source)) errors.push(`软件 ${s.slug} 的图标来源必须是 https 地址`);
+        /* 来源必须是该软件的官方域名或官方代码托管地址，防止拿第三方图站顶替 */
+        const host = new URL(s.logo.source).hostname.replace(/^www\./, '');
+        const officialHost = new URL(s.official).hostname.replace(/^www\./, '');
+        const okHost = host === officialHost || /(^|\.)(github\.com|gitlab\.gnome\.org|gnome\.org)$/.test(host) || host.endsWith(officialHost) || officialHost.endsWith(host);
+        if (!okHost) errors.push(`软件 ${s.slug} 的图标来源 ${host} 与官网 ${officialHost} 不符，应取自项目官网或官方仓库`);
+      }
+    } else if (!s.logo?.note) {
+      errors.push(`软件 ${s.slug} 未使用官方图标，必须用 logo.note 写明原因（缺高清图 / 商标政策限制）`);
+    }
     if (s.verifiedAt && !/^\d{4}-\d{2}-\d{2}$/.test(s.verifiedAt)) errors.push(`软件 ${s.slug} 的 verifiedAt 格式应为 YYYY-MM-DD`);
     if (relatedSoftware(s.slug, 4).length < 3 && SOFTWARE.length >= 4) errors.push(`软件 ${s.slug} 的相关推荐不足 3 条`);
   }

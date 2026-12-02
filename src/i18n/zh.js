@@ -243,6 +243,7 @@ export default {
     backToCategory: '查看全部「{category}」软件',
     allSoftware: '返回软件目录',
     licenseNote: '许可证与免费使用条件以开发者公布为准，商用前请到官网确认当前条款。',
+    logoNotice: '本站与所列软件无隶属关系。软件名称、图标与商标归各自开发者所有，此处仅用于识别；图标取自各项目官方网站或官方代码仓库，未作修改。',
   },
 
   softwareCategories: {
