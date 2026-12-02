@@ -518,6 +518,7 @@ await check('移动端布局：无横向溢出', async () => {
   for (const url of [
     '/', '/zh/tools/merge-pdf/', '/zh/tools/percentage-calculator/',
     '/zh/tools/excel-formula-helper/', '/zh/tools/csv-cleaner/', '/zh/tools/batch-text-processor/',
+    '/software/', '/zh/software/gimp/',
   ]) {
     await go(url);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -735,6 +736,63 @@ await check('财务栏目页：入口卡片与未发布条目不生成链接', a
   assert(planned >= 1, '应展示未发布条目');
   const plannedLinks = await page.$$eval('.fin-card.is-planned a', (e) => e.length);
   assert(plannedLinks === 0, '未发布条目不应带链接');
+});
+
+await check('免费软件目录：分类 / 平台 / 标签 / 搜索筛选', async () => {
+  await go('/software/');
+  const shown = () => page.$$eval('.sw-card', (els) => els.filter((e) => !e.hidden).map((e) => e.dataset.slug).sort());
+  const countText = () => text('[data-role="sw-count"]');
+  const emptyHidden = () => page.$eval('[data-role="sw-empty"]', (e) => e.hidden);
+
+  assert((await shown()).length === 8, `初始应显示 8 款，实际 ${(await shown()).length}`);
+  assert((await countText()).includes('8'), `数量文案错误: ${await countText()}`);
+  assert(await emptyHidden(), '初始状态不应显示空状态');
+
+  await page.click('[data-role="sw-cat"][data-cat="windows"]');
+  await sleep(150);
+  assert((await shown()).join(',') === '7-zip,everything,sharex', `Windows 分类筛选错误: ${(await shown()).join(',')}`);
+  assert((await countText()).includes('3'), '分类筛选后数量应为 3');
+
+  await page.click('[data-role="sw-cat"][data-cat="all"]');
+  await setVal('[data-role="sw-os"]', 'linux');
+  await sleep(150);
+  assert((await shown()).join(',') === 'audacity,gimp,libreoffice,obs-studio,vlc-media-player', `Linux 平台筛选错误: ${(await shown()).join(',')}`);
+
+  await setVal('[data-role="sw-os"]', 'all');
+  await page.click('[data-role="sw-oss"]');
+  await sleep(150);
+  assert((await shown()).length === 7 && !(await shown()).includes('everything'), '开源筛选应排除闭源的 Everything');
+  await page.click('[data-role="sw-oss"]');
+
+  await setVal('[data-role="sw-search"]', 'gimp');
+  await sleep(300);
+  assert((await shown()).join(',') === 'gimp', `搜索 gimp 结果错误: ${(await shown()).join(',')}`);
+
+  await setVal('[data-role="sw-search"]', 'zzzz-no-hit');
+  await sleep(300);
+  assert(!(await emptyHidden()), '无结果时应显示空状态');
+  await page.click('[data-role="sw-reset"]');
+  await sleep(200);
+  assert((await shown()).length === 8, '重置后应恢复 8 款');
+});
+
+await check('软件详情页：面包屑 / 官方入口 / 相关推荐', async () => {
+  await go('/zh/software/7-zip/');
+  assert((await text('h1')).includes('7-Zip'), '中文详情页 H1 错误');
+  const crumb = await page.$eval('.breadcrumb', (e) => e.textContent.replace(/\s+/g, ''));
+  assert(crumb.includes('免费软件') && crumb.includes('Windows工具'), `面包屑不完整: ${crumb}`);
+
+  const links = await page.$$eval('[data-role="sw-official"] a', (as) => as.map((a) => ({ href: a.href, target: a.target, rel: a.rel })));
+  assert(links.length === 2, '官方入口应有官网与下载两个按钮');
+  assert(links.every((l) => l.href.startsWith('https://') && l.target === '_blank' && l.rel.includes('noopener')), '官方入口缺少 target/rel');
+  assert(links.some((l) => l.href.includes('7-zip.org')), '官网链接缺失');
+
+  const related = await page.$$eval('.sw-related .sw-card', (els) => els.length);
+  assert(related >= 3, `相关推荐不足 3 条: ${related}`);
+
+  const html = await page.content();
+  assert(!/\.(exe|msi|zip|7z)"/i.test(html), '页面出现安装包直链');
+  assert(html.includes('SoftwareApplication') && html.includes('BreadcrumbList'), '结构化数据缺失');
 });
 
 await browser.close();

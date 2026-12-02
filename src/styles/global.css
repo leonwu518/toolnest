@@ -184,7 +184,7 @@ html[data-theme="dark"] [data-action="theme-toggle"] [data-icon="moon"] { displa
 .lang-switch a:hover { background: var(--bg-subtle); text-decoration: none; }
 .lang-switch a.active { background: var(--blue); color: #fff; }
 .nav-toggle { display: none; }
-/* 英文导航 9 项压缩后仍约需 1290px：≥1440px（容器内宽 1400px）才显示完整导航；
+/* 英文导航 11 项压缩后约需 1290px：≥1440px（容器内宽 1400px）才显示完整导航；
    中文导航较短，≥1021px 即完整显示。only-mobile 链接（About/Suggest/Data）仅在汉堡菜单出现 */
 @media (min-width: 1440px) { .main-nav .only-mobile { display: none; } }
 @media (min-width: 1021px) and (max-width: 1439px) { html:lang(zh) .main-nav .only-mobile { display: none; } }

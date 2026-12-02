@@ -13,6 +13,7 @@
 export const features = {
   tools: true,
   finance: true,    // 财务计算器（2026-12-02，3 个计算器；养老金等第二批未发布）
+  software: true,   // 免费软件目录（2026-12-02 上线，8 款软件）
 
   // ---- 规划中：未开发，保持 false ----
   knowledge: false,

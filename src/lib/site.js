@@ -27,6 +27,11 @@ export const financeCalculatorUrl = (lang, slug) => langPath(lang, `finance/${sl
 export const categoryUrl = (lang, id) => langPath(lang, `category/${id}`);
 export const pageUrl = (lang, slug) => langPath(lang, slug);
 
+/* 免费软件模块：/software/、/software/<slug>/、/software/<category>/
+ * 详情页与分类页共用同一层路径，靠 getStaticPaths 保证 slug 与分类 id 不冲突。 */
+export const softwareUrl = (lang, slug) => langPath(lang, `software/${slug}`);
+export const softwareCategoryUrl = (lang, id) => langPath(lang, `software/${id}`);
+
 export function absoluteUrl(path) {
   return new URL(path, SITE).href;
 }

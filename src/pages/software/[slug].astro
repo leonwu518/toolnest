@@ -1,0 +1,20 @@
+---
+/* 英文：/software/<slug>/ 软件详情 + /software/<分类>/ 分类页
+ * 两者同在 /software/ 下一层，因此用同一个动态路由分发：
+ * getStaticPaths 同时产出软件 slug 与「有软件的分类 id」，两者不会重名（check:project 会校验）。 */
+import SoftwarePage from '../../templates/SoftwarePage.astro';
+import SoftwareCategoryPage from '../../templates/SoftwareCategoryPage.astro';
+import { SOFTWARE, activeSoftwareCategories } from '../../data/software.js';
+
+export function getStaticPaths() {
+  return [
+    ...SOFTWARE.map((s) => ({ params: { slug: s.slug }, props: { kind: 'software' } })),
+    ...activeSoftwareCategories.map((c) => ({ params: { slug: c.id }, props: { kind: 'category' } })),
+  ];
+}
+
+const { kind } = Astro.props;
+---
+{kind === 'category'
+  ? <SoftwareCategoryPage lang="en" category={Astro.params.slug} />
+  : <SoftwarePage lang="en" slug={Astro.params.slug} />}
