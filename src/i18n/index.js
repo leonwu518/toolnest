@@ -1,12 +1,12 @@
 import zh from './zh.js';
 import en from './en.js';
-import { tools } from '../data/tools.js';
+import { toolCount } from '../lib/counts.js';
 import { LANGS, DEFAULT_LANG } from '../lib/site.js';
 
-/** 构建时把文案中的 {TOOL_COUNT} 替换为 tools.js 中实际工具数量，新增工具无需手改文案 */
-const TOOL_COUNT = tools.length;
+/** 构建时把文案中的 {TOOL_COUNT} 替换为实际工具数量（工具 + 财务计算器），
+ * 新增工具或打开新模块都无需手改文案。口径定义见 src/lib/counts.js */
 const fillCount = (value) => {
-  if (typeof value === 'string') return value.replaceAll('{TOOL_COUNT}', String(TOOL_COUNT));
+  if (typeof value === 'string') return value.replaceAll('{TOOL_COUNT}', String(toolCount));
   if (Array.isArray(value)) return value.map(fillCount);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fillCount(v)]));
   return value;

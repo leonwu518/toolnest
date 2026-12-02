@@ -19,6 +19,7 @@ const { activeCategories } = await import('../src/data/categories.js');
 const { liveCalculators, plannedCalculators } = await import('../src/data/finance.js');
 const { SOFTWARE, SOFTWARE_CATEGORIES, activeSoftwareCategories } = await import('../src/data/software.js');
 const { isEnabled } = await import('../src/config/features.js');
+const { toolCount, softwareCount } = await import('../src/lib/counts.js');
 const STATIC_PAGES = ['about', 'contact', 'privacy', 'terms', 'suggest', 'changelog', 'data', 'feedback'];
 
 const htmlFiles = [];
@@ -219,6 +220,19 @@ if (isEnabled('software')) {
   }
 }
 if ((sitemap.match(/xhtml:link rel="alternate"/g) || []).length < expectedUrls * 3) errors.push('sitemap 缺少 hreflang 声明');
+
+/* 首页统计数字必须与数据一致：新模块上线后忘同步计数，访客看到的就是过时信息。
+ * 口径来自 src/lib/counts.js，与文案里的 {TOOL_COUNT} 同源。 */
+for (const pre of ['', 'zh/']) {
+  const home = read(`${pre}index.html`);
+  const statsBlock = (home.match(/<div class="hero-stats">([\s\S]*?)<\/div>/) || [])[1] || '';
+  if (!statsBlock) { errors.push(`${pre}index.html 缺少首页统计区`); continue; }
+  const nums = [...statsBlock.matchAll(/>\s*(\d+)\s/g)].map((m) => Number(m[1]));
+  if (!nums.includes(toolCount)) errors.push(`${pre}index.html 首页工具数未与数据一致（应为 ${toolCount}，实际 ${nums.join('/') || '无'}）`);
+  if (softwareCount > 0 && !nums.includes(softwareCount)) errors.push(`${pre}index.html 首页软件数未与数据一致（应为 ${softwareCount}，实际 ${nums.join('/') || '无'}）`);
+  /* 正文里的 {TOOL_COUNT} 也必须替换成同一数字，不能残留占位符或旧数字 */
+  if (home.includes('{TOOL_COUNT}')) errors.push(`${pre}index.html 残留未替换的 {TOOL_COUNT}`);
+}
 
 /* hreflang 集群自检：每条 URL 的 en/zh-CN 必须互指同一页面，x-default 必须等于该页英文版。
  * 早期版本把 x-default 统一写成首页，导致每条 URL 都对首页「单向声明」，集群回指断裂，hreflang 会被整体忽略。 */

@@ -6,17 +6,8 @@ import SearchBox from '../components/SearchBox.astro';
 import { getDict, getToolI18n } from '../i18n/index.js';
 import { tools, popularTools } from '../data/tools.js';
 import { activeCategories, categoryById } from '../data/categories.js';
-import { liveCalculators } from '../data/finance.js';
-import { SOFTWARE } from '../data/software.js';
-import { isEnabled } from '../config/features.js';
+import { toolCount, softwareCount } from '../lib/counts.js';
 import { langPath, categoryUrl, pageUrl } from '../lib/site.js';
-
-/* 首页数字必须跟着模块开关走：新模块上线后仍显示 26，访客看到的就是过时信息。
- * 工具数 = 工具 + 财务计算器（都是页面里能直接算出结果的东西）；
- * 软件目录是外部软件的推荐清单，单独计数，不混进工具数。 */
-const financeCount = isEnabled('finance') ? liveCalculators.length : 0;
-const softwareCount = isEnabled('software') ? SOFTWARE.length : 0;
-const toolCount = tools.length + financeCount;
 
 /* 共享页面模板：语言由路由包装器通过 props 传入（zh=根路径，en=/en/） */
 const { lang } = Astro.props;
