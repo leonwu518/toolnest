@@ -16,6 +16,7 @@ if (!fs.existsSync(DIST)) {
 
 const { tools } = await import('../src/data/tools.js');
 const { activeCategories } = await import('../src/data/categories.js');
+const { liveCalculators, plannedCalculators } = await import('../src/data/finance.js');
 const STATIC_PAGES = ['about', 'contact', 'privacy', 'terms', 'suggest', 'changelog', 'data', 'feedback'];
 
 const htmlFiles = [];
@@ -35,6 +36,9 @@ for (const file of htmlFiles) {
   /* 默认语言 en 在根目录，zh 在 /zh/；根首页也是完整页面，同样参与 SEO 校验 */
   const lang = url.startsWith('/zh/') ? 'zh' : 'en';
   const isTool = /\/tools\/[^/]+\/$/.test(url);
+  const finSlug = /^\/finance\/([^/]+)\/$/.exec(url)?.[1] || '';
+  const isFinanceIndex = /^\/finance\/$/.test(url);
+  const isFinanceCalc = liveCalculators.some((c) => c.slug === finSlug);
   const tag = url;
 
   const has = (re) => re.test(html);
@@ -72,6 +76,27 @@ for (const file of htmlFiles) {
     if (!html.includes('data-role="error"')) errors.push(`${tag} 缺少错误提示区`);
     if (!html.includes('data-tool="')) errors.push(`${tag} 缺少工具脚本标记`);
   }
+
+  if (isFinanceCalc) {
+    if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 财务计算器 H1 数量应为 1`);
+    /* 计算工具用 WebApplication，不是 SoftwareApplication */
+    if (!html.includes('"@type":"WebApplication"')) errors.push(`${tag} 缺少 WebApplication 结构化数据`);
+    if (!html.includes('"applicationCategory":"FinanceApplication"')) errors.push(`${tag} 结构化数据类别应为 FinanceApplication`);
+    if (!html.includes('FAQPage')) errors.push(`${tag} 缺少 FAQPage 结构化数据`);
+    if (!html.includes('BreadcrumbList')) errors.push(`${tag} 缺少 BreadcrumbList 结构化数据`);
+    const faqCount = (html.match(/"@type":"Question"/g) || []).length;
+    if (faqCount < 3) errors.push(`${tag} FAQ 少于 3 条（${faqCount}）`);
+    /* 只给数字不讲依据的页面不要上线 */
+    if (!html.includes('fin-disclaimer')) errors.push(`${tag} 缺少免责说明`);
+    if (!html.includes('fin-formula')) errors.push(`${tag} 缺少公式说明`);
+    /* 计算器不收集任何输入：表单不得有 action */
+    if (/<form[^>]+action=/.test(html)) errors.push(`${tag} 计算器表单不应有 action（输入不得外发）`);
+  }
+  if (isFinanceIndex) {
+    if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 财务栏目页 H1 数量应为 1`);
+    if (!html.includes('CollectionPage')) errors.push(`${tag} 缺少 CollectionPage 结构化数据`);
+    if (!html.includes('"@type":"ItemList"')) errors.push(`${tag} 缺少 ItemList 结构化数据`);
+  }
   checked++;
 }
 
@@ -105,13 +130,15 @@ for (const lang of ['zh', 'en']) {
   for (const t of tools) required.push(`${pre}tools/${t.slug}/index.html`);
   for (const c of activeCategories) required.push(`${pre}category/${c.id}/index.html`);
   for (const p of STATIC_PAGES) required.push(`${pre}${p}/index.html`);
+  required.push(`${pre}finance/index.html`);
+  for (const c of liveCalculators) required.push(`${pre}finance/${c.slug}/index.html`);
 }
 for (const p of required) if (!fs.existsSync(path.join(DIST, p))) errors.push(`缺少产物: ${p}`);
 
 // sitemap / robots
 const sitemap = read('sitemap.xml');
 const sitemapUrls = (sitemap.match(/<loc>/g) || []).length;
-const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length);
+const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + 1 + liveCalculators.length);
 if (sitemapUrls !== expectedUrls) errors.push(`sitemap URL 数应为 ${expectedUrls}，实际 ${sitemapUrls}`);
 if (sitemap.includes('/en/')) errors.push('sitemap 仍包含 /en/ URL');
 const loc = (u) => `<loc>https://www.toolwild.com${u}</loc>`;
@@ -122,6 +149,19 @@ if (!sitemap.includes(loc('/zh/feedback/'))) errors.push('sitemap 缺少 /zh/fee
 for (const t of tools) {
   if (!sitemap.includes(loc(`/tools/${t.slug}/`))) errors.push(`sitemap 缺少 /tools/${t.slug}/`);
   if (!sitemap.includes(loc(`/zh/tools/${t.slug}/`))) errors.push(`sitemap 缺少 /zh/tools/${t.slug}/`);
+}
+for (const l of ['', 'zh/']) {
+  if (!sitemap.includes(loc(`/${l}finance/`))) errors.push(`sitemap 缺少 /${l}finance/`);
+  for (const c of liveCalculators) {
+    if (!sitemap.includes(loc(`/${l}finance/${c.slug}/`))) errors.push(`sitemap 缺少 /${l}finance/${c.slug}/`);
+  }
+}
+/* planned 的计算器不得出现在 sitemap，也不得生成页面 */
+for (const c of plannedCalculators) {
+  if (sitemap.includes(loc(`/finance/${c.slug}/`))) errors.push(`未发布的计算器 ${c.slug} 出现在 sitemap`);
+  for (const pre of ['', 'zh/']) {
+    if (fs.existsSync(path.join(DIST, `${pre}finance/${c.slug}/index.html`))) errors.push(`未发布的计算器 ${c.slug} 生成了页面（${pre}finance/）`);
+  }
 }
 if ((sitemap.match(/xhtml:link rel="alternate"/g) || []).length < expectedUrls * 3) errors.push('sitemap 缺少 hreflang 声明');
 
@@ -169,7 +209,7 @@ for (const t of tools) {
   if (!chunks.some((f) => f.startsWith(t.slug + '.'))) errors.push(`缺少工具脚本 chunk: ${t.slug}`);
 }
 
-console.log(`校验 HTML 页面 ${checked} 个 | 工具 ${tools.length} 个 | sitemap ${sitemapUrls} 条 URL | JS chunks ${chunks.length} 个`);
+console.log(`校验 HTML 页面 ${checked} 个 | 工具 ${tools.length} 个 | 财务计算器 ${liveCalculators.length} 个 | sitemap ${sitemapUrls} 条 URL | JS chunks ${chunks.length} 个`);
 if (errors.length) {
   console.log(`\n发现 ${errors.length} 个问题:`);
   [...new Set(errors)].slice(0, 40).forEach((e) => console.log('  - ' + e));

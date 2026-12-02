@@ -25,6 +25,8 @@ const ICONS = [
   'function-square', 'list-checks', 'sigma', 'regex', 'list-ordered', 'grip-vertical',
   // 物流计算器
   'package', 'scale', 'receipt', 'ship',
+  // 财务计算模块
+  'house', 'landmark', 'piggy-bank', 'chart-line', 'circle-dollar-sign', 'receipt-text',
 ];
 
 const base = path.resolve('node_modules/lucide-static/icons');

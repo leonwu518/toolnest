@@ -1,0 +1,145 @@
+---
+/* 财务计算器共享外壳
+ *
+ * 页面骨架（面包屑、标题、公式、FAQ、免责、相关推荐）在这里统一输出；
+ * 具体的表单与结果区由 src/finance/<slug>.astro 提供，组件自己控制两栏布局。
+ *
+ * 结构化数据用 WebApplication 而不是 SoftwareApplication：
+ * 这些页面是浏览器里的计算工具，不是可安装的软件。
+ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/finance.css';
+import { getDict, getFinanceI18n } from '../i18n/index.js';
+import { calculatorBySlug, relatedCalculators } from '../data/finance.js';
+import { langPath, financeUrl, financeCalculatorUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang, slug } = Astro.props;
+const dict = getDict(lang);
+const fi = dict.financeIndex;
+const meta = calculatorBySlug[slug];
+if (!meta) throw new Error(`未知财务计算器: ${slug}`);
+if (meta.status !== 'live') throw new Error(`财务计算器未发布，不应生成页面: ${slug}`);
+
+const t = getFinanceI18n(lang, slug);
+const ui = t.ui || {};
+const path = financeCalculatorUrl(lang, slug);
+const related = relatedCalculators(slug, 2);
+
+/* 按 slug 动态取 UI 组件；缺失直接让构建失败，避免交付空页面 */
+const uiModules = import.meta.glob('../finance/*.astro', { eager: true });
+const CalculatorUI = uiModules[`../finance/${slug}.astro`]?.default;
+if (!CalculatorUI) throw new Error(`计算器 UI 缺失: src/finance/${slug}.astro`);
+
+const breadcrumbItems = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: fi.name, href: financeUrl(lang) },
+  { label: t.name },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: `${t.name} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.seoDesc,
+      applicationCategory: 'FinanceApplication',
+      applicationSubCategory: 'Calculator',
+      operatingSystem: 'Any (web browser)',
+      browserRequirements: 'Requires JavaScript',
+      isAccessibleForFree: true,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      featureList: (t.formulas || []).map((f) => `${f.name}: ${f.expr}`),
+      publisher: { '@type': 'Organization', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: (t.faqs || []).map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems.map((item, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: item.label,
+        item: item.href ? absoluteUrl(item.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.seoTitle} description={t.seoDesc} path={path} active="finance">
+  <div class="fin-shell">
+    <Breadcrumb items={breadcrumbItems} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="fin-tagline">{t.tagline}</p>
+      <p class="fin-lead">{t.lead}</p>
+    </header>
+
+    <CalculatorUI dict={dict} t={t} ui={ui} lang={lang} />
+
+    <section class="fin-section">
+      <h2>{lang === 'zh' ? '计算方式说明' : 'How the numbers are calculated'}</h2>
+      <p class="fin-sub">
+        {lang === 'zh'
+          ? '下面列出的就是页面里实际使用的公式。自己按一遍，能和结果对上，就不用相信我们，相信算式。'
+          : 'These are the exact formulas the page runs. Work one through by hand and you can check the output without trusting us.'}
+      </p>
+      <dl class="fin-formulas">
+        {(t.formulas || []).map((f) => (
+          <div class="fin-formula">
+            <dt>{f.name}</dt>
+            <code>{f.expr}</code>
+            {f.note && <p>{f.note}</p>}
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="fin-section">
+      <h2>{lang === 'zh' ? '常见问题' : 'Frequently asked'}</h2>
+      <div class="fin-faq">
+        {(t.faqs || []).map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <p class="fin-disclaimer">{t.disclaimer}</p>
+
+    {related.length > 0 && (
+      <section class="fin-section">
+        <h2>{lang === 'zh' ? '其他计算器' : 'Other calculators'}</h2>
+        <div class="fin-related">
+          {related.map((r) => {
+            const rt = getFinanceI18n(lang, r.slug);
+            return (
+              <a class="fin-card" href={financeCalculatorUrl(lang, r.slug)}>
+                <span class="fin-card-icon"><Icon name={r.icon} size={22} /></span>
+                <h3>{rt.name}</h3>
+                <p>{rt.tagline}</p>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

@@ -1,0 +1,271 @@
+/* 财务计算器共享样式
+ *
+ * 只放三个计算器共用的布局与零件；单个计算器特有的部分写在各自组件里。
+ * 表单控件复用 global.css 的 .input / .select / .btn，避免两套外观。
+ */
+
+.fin-shell {
+  --fin-gap: 22px;
+}
+
+/* ---------- 栏目页 ---------- */
+.fin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.fin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.fin-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+.fin-card h3 { display: flex; align-items: center; gap: 8px; font-size: 1.06rem; margin: 0; }
+.fin-card p { margin: 0; color: var(--text-soft); font-size: .9rem; line-height: 1.6; }
+.fin-card-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--blue-soft); color: var(--blue);
+}
+.fin-card-icon svg { width: 22px; height: 22px; }
+.fin-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
+.fin-tag {
+  font-size: .72rem; font-weight: 600; color: var(--text-soft);
+  background: var(--bg-subtle); border-radius: 999px; padding: 3px 9px;
+}
+.fin-card.is-planned { opacity: .62; cursor: default; }
+.fin-card.is-planned:hover { transform: none; box-shadow: var(--shadow-sm); border-color: var(--border); }
+.fin-card-status {
+  font-size: .7rem; font-weight: 700; color: var(--text-muted);
+  border: 1px dashed var(--border-strong); border-radius: 999px; padding: 2px 8px;
+  margin-left: auto;
+}
+
+/* ---------- 详情页骨架 ---------- */
+.fin-head { padding: 20px 0 6px; }
+.fin-head h1 { font-size: clamp(1.55rem, 3vw, 2.05rem); margin-bottom: 8px; }
+.fin-head .fin-tagline { color: var(--text-soft); margin: 0 0 10px; font-size: 1rem; }
+.fin-head .fin-lead { color: var(--text-soft); margin: 0; font-size: .94rem; line-height: 1.75; max-width: 760px; }
+
+/* 左表单右结果：桌面两栏，窄屏单列 */
+.fin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: var(--fin-gap);
+  align-items: start;
+  margin: 22px 0 0;
+}
+
+.fin-panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+.fin-panel-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: .95rem; font-weight: 700; margin: 0 0 14px;
+}
+.fin-panel-title svg { width: 16px; height: 16px; color: var(--blue); }
+
+/* ---------- 表单零件 ---------- */
+.fin-field { display: block; margin-bottom: 14px; }
+.fin-field > .fin-label {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: .82rem; font-weight: 600; color: var(--text-soft); margin-bottom: 6px;
+}
+.fin-field .input, .fin-field .select { width: 100%; }
+.fin-field .field-hint { margin: 6px 0 0; }
+
+.fin-input-unit { position: relative; display: flex; align-items: center; }
+.fin-input-unit .input { padding-right: 52px; }
+.fin-unit {
+  position: absolute; right: 12px;
+  font-size: .78rem; color: var(--text-muted); pointer-events: none;
+}
+
+.fin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* 分段选择：贷款类型 / 还款方式 */
+.fin-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.fin-seg label { flex: 1 1 0; min-width: 88px; }
+.fin-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.fin-seg span {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 36px; padding: 6px 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  font-size: .82rem; font-weight: 600; color: var(--text-soft);
+  background: var(--bg-input); cursor: pointer;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+  text-align: center;
+}
+.fin-seg input:checked + span {
+  background: var(--blue); border-color: var(--blue); color: #fff;
+}
+.fin-seg input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.fin-check { display: flex; align-items: flex-start; gap: 8px; font-size: .84rem; color: var(--text-soft); margin-bottom: 12px; }
+.fin-check input { width: 16px; height: 16px; accent-color: var(--blue); margin-top: 2px; flex-shrink: 0; }
+
+/* ---------- 结果 ---------- */
+.fin-hero {
+  display: grid; gap: 4px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--blue-soft), var(--bg-elevated) 70%);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.fin-hero-label { font-size: .8rem; color: var(--text-soft); font-weight: 600; }
+.fin-hero-value {
+  font-size: clamp(1.7rem, 4.5vw, 2.3rem);
+  font-weight: 800; letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--text);
+}
+.fin-hero-value small { font-size: .5em; font-weight: 600; color: var(--text-muted); margin-left: 4px; }
+.fin-hero-sub { font-size: .8rem; color: var(--text-muted); }
+
+.fin-kv { display: grid; gap: 0; }
+.fin-kv > div {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 9px 0; border-bottom: 1px dashed var(--border);
+  font-size: .88rem;
+}
+.fin-kv > div:last-child { border-bottom: 0; }
+.fin-kv dt { color: var(--text-soft); margin: 0; }
+.fin-kv dd {
+  margin: 0; font-weight: 700; font-variant-numeric: tabular-nums;
+  text-align: right; white-space: nowrap;
+}
+.fin-kv dd.is-accent { color: var(--green-text, #16a34a); }
+
+.fin-emph { color: var(--blue); }
+
+/* ---------- 表格 ---------- */
+.fin-table-wrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+.fin-table { width: 100%; border-collapse: collapse; font-size: .86rem; min-width: 520px; }
+.fin-table th, .fin-table td {
+  padding: 8px 10px; text-align: right; white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.fin-table th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--bg-subtle); color: var(--text-soft);
+  font-weight: 600; font-size: .78rem;
+}
+.fin-table th:first-child, .fin-table td:first-child { text-align: left; }
+.fin-table tbody tr:hover { background: var(--bg-subtle); }
+.fin-table tr.is-hidden { display: none; }
+.fin-table .is-tail { border-top: 1px solid var(--border-strong); }
+
+/* 折叠提示行：告诉用户中间跳过了多少期 */
+.fin-table tr.is-gap td {
+  text-align: center; color: var(--text-muted); font-size: .76rem;
+  background: var(--bg-subtle); padding: 6px;
+}
+.fin-table tr.is-gap.is-hidden { display: none; }
+
+/* 表格里的控件要收一点，否则一行占掉两行高度 */
+.fin-table .input, .fin-table .select {
+  min-height: 34px; padding: 5px 8px; font-size: .82rem;
+}
+.fin-table .select { padding-right: 26px; background-position: right 7px center; }
+.fin-table td:has(.input), .fin-table td:has(.select) { padding-top: 6px; padding-bottom: 6px; }
+
+/* ---------- 图表 ---------- */
+.fin-chart { width: 100%; height: auto; display: block; margin-top: 6px; }
+.fin-chart text { font-size: 10px; fill: var(--text-muted); font-family: var(--font); }
+.fin-chart .axis { stroke: var(--border); stroke-width: 1; }
+.fin-chart .grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+.fin-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: .78rem; color: var(--text-soft); }
+.fin-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+
+/* ---------- 说明 / 操作 ---------- */
+.fin-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.fin-note {
+  margin: 14px 0 0; padding: 12px 14px;
+  background: var(--bg-subtle); border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: .78rem; line-height: 1.7; color: var(--text-muted);
+}
+.fin-disclaimer {
+  margin: 26px 0 0; padding: 14px 16px;
+  border-left: 3px solid var(--amber, #d97706);
+  background: var(--bg-subtle);
+  font-size: .8rem; line-height: 1.7; color: var(--text-soft);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.fin-error {
+  margin: 10px 0 0; padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--red-soft, #fee);
+  color: var(--red-text, #b91c1c);
+  font-size: .82rem;
+}
+.fin-error[hidden] { display: none; }
+
+.fin-section { margin-top: 34px; }
+.fin-section > h2 { font-size: 1.16rem; margin-bottom: 8px; }
+.fin-section > .fin-sub { color: var(--text-soft); font-size: .9rem; margin: 0 0 10px; line-height: 1.7; }
+
+/* 公式说明 */
+.fin-formulas { display: grid; gap: 10px; margin-top: 12px; }
+.fin-formula {
+  padding: 13px 15px;
+  background: var(--bg-subtle); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.fin-formula dt { font-size: .8rem; font-weight: 700; color: var(--text-soft); margin-bottom: 4px; }
+.fin-formula code {
+  display: block; font-family: var(--mono); font-size: .84rem;
+  color: var(--text); margin-bottom: 4px; word-break: break-word;
+}
+.fin-formula p { margin: 0; font-size: .78rem; color: var(--text-muted); line-height: 1.6; }
+
+/* FAQ */
+.fin-faq { display: grid; gap: 8px; margin-top: 12px; }
+.fin-faq details {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+}
+.fin-faq summary {
+  cursor: pointer; font-weight: 650; font-size: .9rem;
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.fin-faq summary::-webkit-details-marker { display: none; }
+.fin-faq summary::after {
+  content: '+'; font-size: 1.1rem; color: var(--text-muted); font-weight: 400;
+}
+.fin-faq details[open] summary::after { content: '−'; }
+.fin-faq p { margin: 10px 0 0; font-size: .86rem; line-height: 1.75; color: var(--text-soft); }
+
+/* 相关计算器 */
+.fin-related { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 12px; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 900px) {
+  .fin-layout { grid-template-columns: minmax(0, 1fr); }
+  .fin-hero-value { font-size: clamp(1.6rem, 7vw, 2.1rem); }
+}
+@media (max-width: 520px) {
+  .fin-row { grid-template-columns: 1fr; }
+  .fin-panel { padding: 16px; }
+}

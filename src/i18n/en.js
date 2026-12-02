@@ -1,4 +1,5 @@
 import enTools from './en-tools.js';
+import financeEn, { nav as financeNavEn } from './finance-en.js';
 
 export default {
   locale: 'en',
@@ -19,6 +20,7 @@ export default {
     productivity: 'Productivity',
     business: 'Business Tools',
     more: 'More',
+    ...financeNavEn,
   },
 
   common: {
@@ -388,4 +390,7 @@ export default {
   },
 
   tools: enTools,
+
+  financeIndex: financeEn.financeIndex,
+  finance: financeEn.finance,
 };

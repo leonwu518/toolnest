@@ -1,4 +1,5 @@
 import zhTools from './zh-tools.js';
+import financeZh, { nav as financeNavZh } from './finance-zh.js';
 
 export default {
   locale: 'zh',
@@ -19,6 +20,7 @@ export default {
     productivity: '效率工具',
     business: '外贸工厂',
     more: '更多',
+    ...financeNavZh,
   },
 
   common: {
@@ -388,4 +390,7 @@ export default {
   },
 
   tools: zhTools,
+
+  financeIndex: financeZh.financeIndex,
+  finance: financeZh.finance,
 };

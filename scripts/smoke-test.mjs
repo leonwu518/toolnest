@@ -626,6 +626,106 @@ await check('隐私政策：反馈说明与口径一致', async () => {
   assert(enBody.includes('Feedback you choose to send'), '英文隐私政策缺少反馈说明');
 });
 
+
+/* ---------------- 财务计算器 ---------------- */
+await check('房贷计算器：默认结果、还款方式切换、明细与图表', async () => {
+  await go('/zh/finance/mortgage-calculator/');
+  /* 70 万 / 4.2% / 30 年 / 等额本息，与单测同一口径 */
+  assert((await text('[data-role="hero-value"]')) === '3,423.12', `默认月供错误: ${await text('[data-role="hero-value"]')}`);
+  assert((await text('[data-role="total-interest"]')).startsWith('532,323'), '总利息错误');
+  assert((await text('[data-role="interest-ratio"]')).startsWith('43'), '利息占比错误');
+
+  const rows = await page.$$eval('#fin-schedule tr:not(.is-gap)', (r) => r.length);
+  assert(rows === 360, `明细行数应为 360，实际 ${rows}`);
+  const visible = await page.$$eval('#fin-schedule tr:not(.is-hidden)', (r) => r.length);
+  assert(visible === 16, `折叠后应显示 16 行（含省略提示），实际 ${visible}`);
+
+  assert(await page.$('.fin-chart rect'), '缺少还款构成图表');
+
+  await page.click('input[name="method"][value="equal-principal"]');
+  await sleep(350);
+  const first = await text('[data-role="hero-value"]');
+  assert(first === '4,394.44', `等额本金首月应为 4394.44（70万/360 + 70万×0.35%），实际 ${first}`);
+
+  /* 提前还款：默认 60 期 / 20 万 / 缩期 */
+  const saved = await text('[data-role="pp-saved"]');
+  assert(/^[\d,]+\.\d{2}$/.test(saved) && parseFloat(saved.replace(/,/g, '')) > 10000, `提前还款节省利息异常: ${saved}`);
+});
+
+await check('房贷计算器：组合贷款与提前还款边界', async () => {
+  await go('/zh/finance/mortgage-calculator/');
+  await page.click('input[name="loantype"][value="combined"]');
+  await sleep(350);
+  const pay = await text('[data-role="hero-value"]');
+  assert(pay !== '—', '组合贷款未算出月供');
+  /* 组合贷不给提前还款测算，必须明确说明而不是留个空表 */
+  assert(await page.$eval('[data-role="pp-unsupported"]', (e) => !e.hidden), '组合贷款应提示不支持提前还款测算');
+
+  await page.click('input[name="loantype"][value="commercial"]');
+  await sleep(300);
+  assert(await page.$eval('[data-role="pp-unsupported"]', (e) => e.hidden), '单笔贷款不应显示不支持提示');
+});
+
+await check('银行利息计算器：单利复利、活期、多方案对比', async () => {
+  await go('/zh/finance/bank-interest-calculator/');
+  assert((await text('[data-role="hero-value"]')) === '6,300.00', `单利利息应为 6300，实际 ${await text('[data-role="hero-value"]')}`);
+
+  await page.click('input[name="itype"][value="compound"]');
+  await sleep(350);
+  const comp = await text('[data-role="hero-value"]');
+  assert(comp === '6,496.82', `月复利利息应为 6496.82，实际 ${comp}`);
+
+  await page.click('input[name="deptype"][value="demand"]');
+  await sleep(300);
+  await setVal('[data-role="rate"]', '0.3');
+  await sleep(350);
+  const dem = await text('[data-role="hero-value"]');
+  assert(dem === '304.52', `活期利息应为 304.52，实际 ${dem}`);
+
+  const plans = await page.$$eval('[data-role="compare-body"] tr', (t) => t.length);
+  assert(plans === 3, `对比方案默认应有 3 行，实际 ${plans}`);
+  await page.click('[data-role="add-plan"]');
+  await sleep(250);
+  assert((await page.$$eval('[data-role="compare-body"] tr', (t) => t.length)) === 4, '添加方案后应为 4 行');
+  const diff = await page.$eval('[data-role="compare-body"] tr:nth-child(2) [data-out="diff"]', (e) => e.textContent.trim());
+  assert(diff.startsWith('+') || diff.startsWith('-') || diff === '—', `差额列格式异常: ${diff}`);
+});
+
+await check('复利计算器：终值、复利频率、图表与边界', async () => {
+  await go('/zh/finance/compound-interest-calculator/');
+  /* 5 万 + 2000/月，7%，20 年，月复利 —— 与 logic 单测同一口径 */
+  assert((await text('[data-role="hero-value"]')) === '1,243,790.26', `终值错误: ${await text('[data-role="hero-value"]')}`);
+  assert((await text('[data-role="kv-invested"]')) === '530,000.00', '总投入错误');
+
+  const paths = await page.$$eval('.fin-chart path', (p) => p.length);
+  assert(paths >= 4, `面积图路径不足: ${paths}`);
+  const ms = await page.$$eval('[data-role="milestone-body"] tr', (r) => r.length);
+  assert(ms >= 5, `关键节点表行数不足: ${ms}`);
+
+  await page.select('[data-role="perYear"]', '1');
+  await sleep(350);
+  const annual = await text('[data-role="hero-value"]');
+  assert(annual === '1,208,556.98', `年复利终值应为 1208556.98，实际 ${annual}`);
+
+  await setVal('[data-role="initial"]', '0');
+  await setVal('[data-role="monthly"]', '0');
+  await sleep(350);
+  assert(await page.$eval('[data-role="error"]', (e) => !e.hidden), '本金与月投都为 0 时应提示错误');
+});
+
+await check('财务栏目页：入口卡片与未发布条目不生成链接', async () => {
+  await go('/zh/finance/');
+  const cards = await page.$$eval('.fin-grid a.fin-card', (els) => els.map((e) => e.getAttribute('href')));
+  assert(cards.length === 3, `栏目页应有 3 个计算器入口，实际 ${cards.length}`);
+  assert(cards.every((h) => h && h.startsWith('/zh/finance/')), '入口链接前缀错误');
+
+  /* 未发布的（养老金等）只展示不链接，避免把用户带到 404 */
+  const planned = await page.$$eval('.fin-card.is-planned', (els) => els.length);
+  assert(planned >= 1, '应展示未发布条目');
+  const plannedLinks = await page.$$eval('.fin-card.is-planned a', (e) => e.length);
+  assert(plannedLinks === 0, '未发布条目不应带链接');
+});
+
 await browser.close();
 server.close();
 

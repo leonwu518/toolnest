@@ -1,0 +1,12 @@
+---
+/* 中文：/zh/finance/<slug>/ 财务计算器详情 */
+import FinancePage from '../../../templates/FinancePage.astro';
+import { liveCalculators } from '../../../data/finance.js';
+
+export function getStaticPaths() {
+  return liveCalculators.map((c) => ({ params: { slug: c.slug } }));
+}
+
+const { slug } = Astro.params;
+---
+<FinancePage lang="zh" slug={slug} />

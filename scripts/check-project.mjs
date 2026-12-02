@@ -90,6 +90,78 @@ for (const m of enabledModules) {
   }
 }
 
+// 6. 财务计算器：数据、文案、组件三者齐全才允许上线
+const fin = await import('../src/data/finance.js');
+const iconData = JSON.parse(fs.readFileSync('src/data/icons.json', 'utf8'));
+const widthOf = (str) => [...String(str)].reduce(
+  (n, ch) => n + (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(ch) ? 2 : 1), 0);
+
+if (features.finance) {
+  if (fin.liveCalculators.length < 3) {
+    errors.push(`财务模块已启用，但只发布了 ${fin.liveCalculators.length} 个计算器（少于 3 个不要开栏目）`);
+  }
+
+  const seenSlug = new Set();
+  const seenOrder = new Set();
+  for (const c of fin.FINANCE_CALCULATORS) {
+    if (!/^[a-z0-9-]+$/.test(c.slug || '')) errors.push(`财务计算器 slug 只能用小写字母、数字、连字符: ${c.slug}`);
+    if (seenSlug.has(c.slug)) errors.push(`财务计算器 slug 重复: ${c.slug}`);
+    seenSlug.add(c.slug);
+    if (seenOrder.has(c.order)) errors.push(`财务计算器 order 重复: ${c.order}（${c.slug}）`);
+    seenOrder.add(c.order);
+    if (!iconData[c.icon]) errors.push(`财务计算器 ${c.slug} 的图标 ${c.icon} 不在 icons.json 里`);
+    if (!['live', 'planned'].includes(c.status)) errors.push(`财务计算器 ${c.slug} 的 status 只能是 live 或 planned`);
+
+    if (c.status === 'planned') {
+      /* 未发布的条目：必须有说明，且不得留下页面或组件，否则会被构建 */
+      if (!c.note) errors.push(`未发布的财务计算器 ${c.slug} 必须写 note 说明为什么还没上`);
+      if (exists(`src/pages/finance/${c.slug}.astro`) || exists(`src/finance/${c.slug}.astro`)) {
+        errors.push(`未发布的财务计算器 ${c.slug} 不应存在页面或组件`);
+      }
+      continue;
+    }
+
+    /* live：组件必须在位 */
+    if (!exists(`src/finance/${c.slug}.astro`)) errors.push(`财务计算器 ${c.slug} 缺少 UI 组件 src/finance/${c.slug}.astro`);
+
+    /* 相关推荐只能指向真实存在且已发布的计算器 */
+    for (const r of c.related || []) {
+      if (!fin.calculatorBySlug[r]) errors.push(`财务计算器 ${c.slug} 的相关推荐 ${r} 不存在`);
+      else if (fin.calculatorBySlug[r].status !== 'live') errors.push(`财务计算器 ${c.slug} 的相关推荐 ${r} 尚未发布`);
+    }
+
+    for (const [name, dict] of [['zh', zhDict], ['en', enDict]]) {
+      const t = dict.finance?.[c.slug];
+      if (!t) { errors.push(`${name} 缺少财务计算器文案 finance.${c.slug}`); continue; }
+      for (const key of ['name', 'h1', 'tagline', 'seoTitle', 'seoDesc', 'lead', 'disclaimer']) {
+        if (!t[key]) errors.push(`${name}.finance.${c.slug} 缺少字段 ${key}`);
+      }
+      if (widthOf(t.seoTitle) > 60) errors.push(`${name}.finance.${c.slug} 的 seoTitle 超 60 显示宽度（${widthOf(t.seoTitle)}）`);
+      if (widthOf(t.seoDesc) > 160) errors.push(`${name}.finance.${c.slug} 的 seoDesc 超 160 显示宽度（${widthOf(t.seoDesc)}）`);
+      if (!t.ui || Object.keys(t.ui).length < 20) errors.push(`${name}.finance.${c.slug} 的 ui 文案不足（${Object.keys(t.ui || {}).length} 项）`);
+      for (const key of ['reset', 'copy', 'errorInput']) {
+        if (!t.ui?.[key]) errors.push(`${name}.finance.${c.slug} 的 ui 缺少 ${key}`);
+      }
+      if (!Array.isArray(t.faqs) || t.faqs.length < 3) errors.push(`${name}.finance.${c.slug} 的 FAQ 少于 3 条`);
+      else if (t.faqs.some((f) => !f.q || !f.a)) errors.push(`${name}.finance.${c.slug} 的 FAQ 有空问题或空答案`);
+      if (!Array.isArray(t.formulas) || t.formulas.length < 1) errors.push(`${name}.finance.${c.slug} 缺少公式说明`);
+      else if (t.formulas.some((f) => !f.expr)) errors.push(`${name}.finance.${c.slug} 的公式缺少表达式`);
+    }
+  }
+
+  /* 栏目页文案 */
+  for (const [name, dict] of [['zh', zhDict], ['en', enDict]]) {
+    const idx = dict.financeIndex;
+    if (!idx) { errors.push(`${name} 缺少 financeIndex 文案`); continue; }
+    for (const key of ['name', 'h1', 'title', 'desc', 'lead', 'listTitle', 'note', 'plannedTitle', 'plannedNote']) {
+      if (!idx[key]) errors.push(`${name}.financeIndex 缺少字段 ${key}`);
+    }
+    /* 栏目页的 title / desc 也要卡宽度：英文 desc 很容易写到 200 字以上，搜索结果里会被截断 */
+    if (widthOf(idx.title) > 60) errors.push(`${name}.financeIndex 的 title 超 60 显示宽度（${widthOf(idx.title)}）`);
+    if (widthOf(idx.desc) > 160) errors.push(`${name}.financeIndex 的 desc 超 160 显示宽度（${widthOf(idx.desc)}）`);
+  }
+}
+
 // 4. 构建产物校验（可选）
 if (exists('dist')) {
   const expected = [];

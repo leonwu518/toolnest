@@ -37,6 +37,21 @@ export function getToolI18n(lang, slug) {
   };
 }
 
+/** 财务计算器文案：英文兜底，目标语言覆盖，ui 做浅合并 */
+export function getFinanceI18n(lang, slug) {
+  const dict = getDict(lang);
+  const base = (en.finance && en.finance[slug]) || {};
+  const own = (dict.finance && dict.finance[slug]) || {};
+  return {
+    ...base,
+    ...own,
+    ui: { ...(base.ui || {}), ...(own.ui || {}) },
+    faqs: own.faqs || base.faqs || [],
+    formulas: own.formulas || base.formulas || [],
+    disclaimer: own.disclaimer || base.disclaimer || '',
+  };
+}
+
 /** 分类文案 */
 export function getCategoryI18n(lang, id) {
   const dict = getDict(lang);

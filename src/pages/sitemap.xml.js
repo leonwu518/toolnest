@@ -1,6 +1,8 @@
 import { tools } from '../data/tools.js';
 import { activeCategories } from '../data/categories.js';
-import { LANGS, langPath, toolUrl, categoryUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
+import { liveCalculators } from '../data/finance.js';
+import { isEnabled } from '../config/features.js';
+import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
 
 export const prerender = true;
 
@@ -29,6 +31,11 @@ export function GET() {
     urls.push(entry(langPath(lang, 'tools'), { priority: '0.9', changefreq: 'weekly' }));
     for (const m of tools) urls.push(entry(toolUrl(lang, m.slug), { priority: '0.8', lastmod: m.updatedAt || m.addedAt }));
     for (const c of activeCategories) urls.push(entry(categoryUrl(lang, c.id), { priority: '0.6' }));
+    /* 财务计算器：只收录 live 条目；planned 的（养老金等）永远不进 sitemap */
+    if (isEnabled('finance')) {
+      urls.push(entry(financeUrl(lang), { priority: '0.8', changefreq: 'weekly' }));
+      for (const c of liveCalculators) urls.push(entry(financeCalculatorUrl(lang, c.slug), { priority: '0.8' }));
+    }
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }
 

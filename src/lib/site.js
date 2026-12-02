@@ -22,6 +22,8 @@ export function langPath(lang, rest = '') {
 }
 
 export const toolUrl = (lang, slug) => langPath(lang, `tools/${slug}`);
+export const financeUrl = (lang) => langPath(lang, 'finance');
+export const financeCalculatorUrl = (lang, slug) => langPath(lang, `finance/${slug}`);
 export const categoryUrl = (lang, id) => langPath(lang, `category/${id}`);
 export const pageUrl = (lang, slug) => langPath(lang, slug);
 

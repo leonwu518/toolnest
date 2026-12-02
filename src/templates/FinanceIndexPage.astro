@@ -1,0 +1,117 @@
+---
+/* 财务计算栏目页 /finance/ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/finance.css';
+import { getDict, getFinanceI18n } from '../i18n/index.js';
+import { liveCalculators, plannedCalculators } from '../data/finance.js';
+import { langPath, financeUrl, financeCalculatorUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.financeIndex;
+const path = financeUrl(lang);
+
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: t.name },
+];
+
+/* 卡片上的功能标签：从各计算器 tagline 里拆出来，避免再维护一套文案 */
+const items = liveCalculators.map((c) => {
+  const ct = getFinanceI18n(lang, c.slug);
+  return {
+    ...c,
+    name: ct.name,
+    tagline: ct.tagline,
+    href: financeCalculatorUrl(lang, c.slug),
+  };
+});
+
+const planned = plannedCalculators.map((c) => ({
+  ...c,
+  name: (getFinanceI18n(lang, c.slug) || {}).name || c.slug,
+}));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.h1} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.desc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.listTitle,
+      itemListElement: items.map((it, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: it.name,
+        url: absoluteUrl(it.href),
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.title} description={t.desc} path={path} active="finance">
+  <div class="fin-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="fin-lead">{t.lead}</p>
+    </header>
+
+    <section class="fin-section">
+      <h2>{t.listTitle}</h2>
+      <div class="fin-grid">
+        {items.map((it) => (
+          <a class="fin-card" href={it.href}>
+            <span class="fin-card-icon"><Icon name={it.icon} size={22} /></span>
+            <h3>{it.name}</h3>
+            <p>{it.tagline}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    {planned.length > 0 && (
+      <section class="fin-section">
+        <h2>{t.plannedTitle}</h2>
+        <p class="fin-sub">{t.plannedNote}</p>
+        <div class="fin-grid">
+          {planned.map((it) => (
+            <div class="fin-card is-planned" aria-disabled="true">
+              <span class="fin-card-icon"><Icon name={it.icon} size={22} /></span>
+              <h3>
+                {it.name}
+                <span class="fin-card-status">{lang === 'zh' ? '准备中' : 'Planned'}</span>
+              </h3>
+              <p>{it.note || ''}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <p class="fin-disclaimer">{t.note}</p>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>
