@@ -124,6 +124,36 @@ for (const t of tools) {
   if (!sitemap.includes(loc(`/zh/tools/${t.slug}/`))) errors.push(`sitemap 缺少 /zh/tools/${t.slug}/`);
 }
 if ((sitemap.match(/xhtml:link rel="alternate"/g) || []).length < expectedUrls * 3) errors.push('sitemap 缺少 hreflang 声明');
+
+/* hreflang 集群自检：每条 URL 的 en/zh-CN 必须互指同一页面，x-default 必须等于该页英文版。
+ * 早期版本把 x-default 统一写成首页，导致每条 URL 都对首页「单向声明」，集群回指断裂，hreflang 会被整体忽略。 */
+const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
+for (const e of entries) {
+  const u = e.match(/<loc>([^<]+)<\/loc>/)[1];
+  const alt = Object.fromEntries([...e.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map((a) => [a[1], a[2]]));
+  const p = new URL(u).pathname;
+  const isZh = p === '/zh/' || p.startsWith('/zh/');
+  const enUrl = isZh ? `https://www.toolwild.com${p.replace(/^\/zh/, '') || '/'}` : u;
+  const zhUrl = isZh ? u : `https://www.toolwild.com/zh${p}`;
+  if (alt['en'] !== enUrl) errors.push(`hreflang en 指向错误: ${u} → ${alt['en']}`);
+  if (alt['zh-CN'] !== zhUrl) errors.push(`hreflang zh-CN 指向错误: ${u} → ${alt['zh-CN']}`);
+  if (alt['x-default'] !== enUrl) errors.push(`hreflang x-default 应指向英文版: ${u} → ${alt['x-default']}`);
+  const lm = e.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+  if (!lm || !/^\d{4}-\d{2}-\d{2}$/.test(lm)) errors.push(`lastmod 格式错误: ${u} → ${lm}`);
+  else if (lm > new Date().toISOString().slice(0, 10)) errors.push(`lastmod 为未来日期: ${u} → ${lm}`);
+}
+const distinctLastmod = new Set(entries.map((e) => e.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]));
+if (distinctLastmod.size === 1) errors.push('所有页面 lastmod 相同（疑似使用构建日期，应改为按内容修订日期）');
+
+/* 页面级 hreflang 必须与 sitemap 一致（同一套 seoLinks 生成，防止两处漂移） */
+const samplePages = ['tools/word-counter/index.html', 'zh/tools/word-counter/index.html', 'index.html', 'zh/index.html'];
+for (const p of samplePages) {
+  const html = read(p);
+  const pth = '/' + p.replace(/index\.html$/, '');
+  const isZh = p.startsWith('zh/');
+  const enUrl = isZh ? `https://www.toolwild.com${pth.replace(/^\/zh\//, '/')}` : `https://www.toolwild.com${pth}`;
+  if (!html.includes(`hreflang="x-default" href="${enUrl}"`)) errors.push(`${p} 的 x-default 未指向本页英文版`);
+}
 const robots = read('robots.txt');
 if (!robots.includes('Sitemap:') || !robots.includes('Allow: /')) errors.push('robots.txt 内容不完整');
 

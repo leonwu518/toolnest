@@ -5,15 +5,19 @@ import { LANGS, langPath, toolUrl, categoryUrl, pageUrl, absoluteUrl, switchLang
 export const prerender = true;
 
 const STATIC_PAGES = ['about', 'contact', 'privacy', 'terms', 'suggest', 'changelog', 'data', 'feedback'];
-const TODAY = new Date().toISOString().slice(0, 10);
 
-/* 每个 URL 都给出 zh-CN / en / x-default 三条 hreflang，中英互指同一页面 */
+/* 站点级「最后一次内容修订」日期：只在真正改动页面内容时手动前移。
+ * 不要用构建当天日期——同一批页面每次构建都刷新 lastmod，Google 会判定不可信并整体忽略。 */
+const SITE_UPDATED = '2026-12-01';
+
+/* 每个 URL 都给出 zh-CN / en / x-default 三条 hreflang，中英互指同一页面；
+ * x-default 指向同一页面的英文版（默认语言），不能统一指向首页，否则集群回指断裂。 */
 function alternates(path) {
   return LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l === 'zh' ? 'zh-CN' : l}" href="${absoluteUrl(switchLangPath(path, l))}" />`).join('')
-    + `<xhtml:link rel="alternate" hreflang="x-default" href="${absoluteUrl('/')}" />`;
+    + `<xhtml:link rel="alternate" hreflang="x-default" href="${absoluteUrl(switchLangPath(path, 'en'))}" />`;
 }
 
-function entry(path, { priority = '0.7', changefreq = 'monthly', lastmod = TODAY } = {}) {
+function entry(path, { priority = '0.7', changefreq = 'monthly', lastmod = SITE_UPDATED } = {}) {
   return `<url><loc>${absoluteUrl(path)}</loc><lastmod>${lastmod}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority>${alternates(path)}</url>`;
 }
 
@@ -23,7 +27,7 @@ export function GET() {
   for (const lang of LANGS) {
     urls.push(entry(langPath(lang), { priority: '1.0', changefreq: 'weekly' }));
     urls.push(entry(langPath(lang, 'tools'), { priority: '0.9', changefreq: 'weekly' }));
-    for (const m of tools) urls.push(entry(toolUrl(lang, m.slug), { priority: '0.8', lastmod: m.addedAt }));
+    for (const m of tools) urls.push(entry(toolUrl(lang, m.slug), { priority: '0.8', lastmod: m.updatedAt || m.addedAt }));
     for (const c of activeCategories) urls.push(entry(categoryUrl(lang, c.id), { priority: '0.6' }));
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }

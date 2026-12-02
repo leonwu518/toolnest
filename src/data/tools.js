@@ -40,7 +40,7 @@ export const tools = [
   { slug: 'batch-text-processor',   category: 'productivity', icon: 'layers',         popular: false, recommended: false, isNew: true,  addedAt: '2026-11-27' },
 
   // ---------- G. 外贸工厂 ----------
-  { slug: 'cbm-calculator',          category: 'business',     icon: 'calculator',    popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28' },
+  { slug: 'cbm-calculator',          category: 'business',     icon: 'calculator',    popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28', updatedAt: '2026-12-01' },
   { slug: 'carton-quantity-calculator', category: 'business',  icon: 'layers',        popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28' },
   { slug: 'fob-quote-calculator',    category: 'business',     icon: 'globe',         popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28' },
 ];

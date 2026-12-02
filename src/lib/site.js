@@ -38,15 +38,18 @@ export function switchLangPath(pathname, targetLang) {
 }
 
 /** 生成 canonical + hreflang 标签数据
- * canonical 指向自己（不跨语言），x-default 指向默认语言(英文)根首页。
+ * canonical 指向自己（不跨语言）。
+ * x-default 必须指向「同一页面」的默认语言版（英文），不能一律指向首页：
+ * 集群内每个 URL 都要能互相回指，x-default 指向首页会让该页的 hreflang 集群失效。
  */
 export function seoLinks(lang, path) {
+  const enPath = absoluteUrl(switchLangPath(path, 'en'));
   return {
     canonical: absoluteUrl(path),
     alternates: [
-      { lang: 'en', href: absoluteUrl(switchLangPath(path, 'en')) },
+      { lang: 'en', href: enPath },
       { lang: 'zh-CN', href: absoluteUrl(switchLangPath(path, 'zh')) },
-      { lang: 'x-default', href: absoluteUrl('/') },
+      { lang: 'x-default', href: enPath },
     ],
   };
 }
