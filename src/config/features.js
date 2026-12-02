@@ -12,6 +12,7 @@
  */
 export const features = {
   tools: true,
+  software: true,   // 免费软件目录（2026-12-02 上线，8 款软件）
 
   // ---- 规划中：未开发，保持 false ----
   knowledge: false,

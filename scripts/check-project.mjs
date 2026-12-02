@@ -90,6 +90,60 @@ for (const m of enabledModules) {
   }
 }
 
+// 5b. 免费软件数据完整性：一条数据要能独立撑起一个详情页
+const { SOFTWARE, SOFTWARE_CATEGORIES, activeSoftwareCategories, relatedSoftware } = await import('../src/data/software.js');
+const { isEnabled } = await import('../src/config/features.js');
+const width = (str) => [...String(str)].reduce((n, ch) => n + (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(ch) ? 2 : 1), 0);
+
+if (!isEnabled('software')) {
+  if (exists('src/pages/software')) errors.push('软件模块未启用，却存在 src/pages/software（会被构建并可能被收录）');
+} else {
+  if (SOFTWARE.length < 3) errors.push(`软件数量 ${SOFTWARE.length} 款，少于 3 款不要上线（空列表比没有更伤）`);
+  const catIds = new Set(SOFTWARE_CATEGORIES.map((c) => c.id));
+  const seenSlug = new Set();
+  for (const s of SOFTWARE) {
+    const must = ['slug', 'name', 'vendor', 'category', 'official', 'download'];
+    for (const key of must) if (!s[key]) errors.push(`软件 ${s.slug || '(无 slug)'} 缺少字段 ${key}`);
+    if (!/^[a-z0-9-]+$/.test(s.slug || '')) errors.push(`软件 slug 只能用小写字母、数字、连字符: ${s.slug}`);
+    if (seenSlug.has(s.slug)) errors.push(`软件 slug 重复: ${s.slug}`);
+    seenSlug.add(s.slug);
+    if (catIds.has(s.slug)) errors.push(`软件 slug 与分类 id 冲突: ${s.slug}（会导致 /software/${s.slug}/ 路由重复）`);
+    if (!catIds.has(s.category)) errors.push(`软件 ${s.slug} 的分类 ${s.category} 不存在`);
+    for (const [lang, label] of [['en', '英文'], ['zh', '中文']]) {
+      for (const key of ['tagline', 'summary', 'seoTitle', 'seoDesc']) {
+        if (!s[key]?.[lang]) errors.push(`软件 ${s.slug} 缺少${label} ${key}`);
+      }
+      if (s.features?.[lang]?.length < 3) errors.push(`软件 ${s.slug} 的${label}功能点少于 3 条`);
+      if (s.license && !s.license[lang]) errors.push(`软件 ${s.slug} 缺少${label}许可证说明`);
+      if (width(s.seoTitle?.[lang]) > 60) errors.push(`软件 ${s.slug} 的${label} seoTitle 超 60 显示宽度（${width(s.seoTitle[lang])}）`);
+      if (width(s.seoDesc?.[lang]) > 160) errors.push(`软件 ${s.slug} 的${label} seoDesc 超 160 显示宽度（${width(s.seoDesc[lang])}）`);
+    }
+    /* 安全与版权：只跳官方站点，不给安装包直链，不打第三方 Logo */
+    for (const key of ['official', 'download']) {
+      const url = s[key] || '';
+      if (!/^https:\/\//.test(url)) errors.push(`软件 ${s.slug} 的 ${key} 必须是 https 地址`);
+      if (/toolwild\.com/.test(url)) errors.push(`软件 ${s.slug} 的 ${key} 不能指向本站（本站不托管安装包）`);
+      if (/\.(exe|msi|dmg|pkg|zip|7z|deb|rpm)(\?|$)/i.test(url)) errors.push(`软件 ${s.slug} 的 ${key} 指向安装包文件，应改为官方页面`);
+    }
+    if (!s.logo?.mark || !s.logo?.color) errors.push(`软件 ${s.slug} 缺少字母标（logo.mark / logo.color）`);
+    if (s.verifiedAt && !/^\d{4}-\d{2}-\d{2}$/.test(s.verifiedAt)) errors.push(`软件 ${s.slug} 的 verifiedAt 格式应为 YYYY-MM-DD`);
+    if (relatedSoftware(s.slug, 4).length < 3 && SOFTWARE.length >= 4) errors.push(`软件 ${s.slug} 的相关推荐不足 3 条`);
+  }
+  for (const c of SOFTWARE_CATEGORIES) {
+    const n = SOFTWARE.filter((s) => s.category === c.id).length;
+    if (n === 0 && activeSoftwareCategories.some((x) => x.id === c.id)) errors.push(`分类 ${c.id} 被标记为已上线但没有软件`);
+  }
+  for (const c of activeSoftwareCategories) {
+    for (const [name, dict] of [['zh', zhDict], ['en', enDict]]) {
+      const t = dict.softwareCategories?.[c.id];
+      if (!t) { errors.push(`${name} 缺少软件分类文案 softwareCategories.${c.id}`); continue; }
+      for (const key of ['name', 'h1', 'title', 'desc', 'lead']) {
+        if (!t[key]) errors.push(`${name}.softwareCategories.${c.id} 缺少字段 ${key}`);
+      }
+    }
+  }
+}
+
 // 4. 构建产物校验（可选）
 if (exists('dist')) {
   const expected = [];

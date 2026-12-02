@@ -1,6 +1,8 @@
 import { tools } from '../data/tools.js';
 import { activeCategories } from '../data/categories.js';
-import { LANGS, langPath, toolUrl, categoryUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
+import { SOFTWARE, activeSoftwareCategories } from '../data/software.js';
+import { isEnabled } from '../config/features.js';
+import { LANGS, langPath, toolUrl, categoryUrl, softwareUrl, softwareCategoryUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
 
 export const prerender = true;
 
@@ -29,6 +31,12 @@ export function GET() {
     urls.push(entry(langPath(lang, 'tools'), { priority: '0.9', changefreq: 'weekly' }));
     for (const m of tools) urls.push(entry(toolUrl(lang, m.slug), { priority: '0.8', lastmod: m.updatedAt || m.addedAt }));
     for (const c of activeCategories) urls.push(entry(categoryUrl(lang, c.id), { priority: '0.6' }));
+    /* 免费软件模块：开关关闭时整段不输出，避免收录空目录 */
+    if (isEnabled('software')) {
+      urls.push(entry(langPath(lang, 'software'), { priority: '0.8', changefreq: 'weekly' }));
+      for (const s of SOFTWARE) urls.push(entry(softwareUrl(lang, s.slug), { priority: '0.7', lastmod: s.verifiedAt || SITE_UPDATED }));
+      for (const c of activeSoftwareCategories) urls.push(entry(softwareCategoryUrl(lang, c.id), { priority: '0.6' }));
+    }
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }
 

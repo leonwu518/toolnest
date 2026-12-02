@@ -16,13 +16,14 @@ import { isEnabled } from '../config/features.js';
  */
 const MODULES = [
   { id: 'tools',     path: 'tools',     labelKey: 'allTools',  activeKey: 'allTools',  primary: true,  order: 1 },
-  { id: 'knowledge', path: 'knowledge', labelKey: 'knowledge', activeKey: 'knowledge', primary: true,  order: 2 },
-  { id: 'family',    path: 'family',    labelKey: 'family',    activeKey: 'family',    primary: true,  order: 3 },
-  { id: 'games',     path: 'games',     labelKey: 'games',     activeKey: 'games',     primary: true,  order: 4 },
-  { id: 'music',     path: 'music',     labelKey: 'music',     activeKey: 'music',     primary: true,  order: 5 },
-  { id: 'resources', path: 'resources', labelKey: 'resources', activeKey: 'resources', primary: false, order: 6 },
-  { id: 'learning',  path: 'learning',  labelKey: 'learning',  activeKey: 'learning',  primary: false, order: 7 },
-  { id: 'minnan',    path: 'minnan',    labelKey: 'minnan',    activeKey: 'minnan',    primary: false, order: 8 },
+  { id: 'software',  path: 'software',  labelKey: 'software',  activeKey: 'software',  primary: true,  order: 2 },
+  { id: 'knowledge', path: 'knowledge', labelKey: 'knowledge', activeKey: 'knowledge', primary: true,  order: 3 },
+  { id: 'family',    path: 'family',    labelKey: 'family',    activeKey: 'family',    primary: true,  order: 4 },
+  { id: 'games',     path: 'games',     labelKey: 'games',     activeKey: 'games',     primary: true,  order: 5 },
+  { id: 'music',     path: 'music',     labelKey: 'music',     activeKey: 'music',     primary: true,  order: 6 },
+  { id: 'resources', path: 'resources', labelKey: 'resources', activeKey: 'resources', primary: false, order: 7 },
+  { id: 'learning',  path: 'learning',  labelKey: 'learning',  activeKey: 'learning',  primary: false, order: 8 },
+  { id: 'minnan',    path: 'minnan',    labelKey: 'minnan',    activeKey: 'minnan',    primary: false, order: 9 },
 ];
 
 /** 已启用的模块，按 order 排序 */

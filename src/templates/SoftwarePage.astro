@@ -1,0 +1,185 @@
+---
+/* 软件详情页：软信息全部来自 src/data/software.js，加一条数据即多一个页面 */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import SoftwareCard from '../components/SoftwareCard.astro';
+import { getDict } from '../i18n/index.js';
+import { softwareBySlug, softwareCategoryById, relatedSoftware } from '../data/software.js';
+import { absoluteUrl, langPath, softwareUrl, softwareCategoryUrl, SITE } from '../lib/site.js';
+
+const { lang, slug } = Astro.props;
+const dict = getDict(lang);
+const t = dict.softwarePage;
+const item = softwareBySlug[slug];
+const cat = softwareCategoryById[item.category];
+const catText = dict.softwareCategories[item.category];
+const path = softwareUrl(lang, item.slug);
+const related = relatedSoftware(slug, 4);
+
+/* 结构化数据：SoftwareApplication + BreadcrumbList（不编造评分、下载量等无法核实的数据） */
+const APP_CATEGORY = {
+  office: 'BusinessApplication',
+  'image-video': 'MultimediaApplication',
+  developer: 'DeveloperApplication',
+  education: 'EducationalApplication',
+  ai: 'UtilitiesApplication',
+  windows: 'UtilitiesApplication',
+};
+
+const appLd = {
+  '@type': 'SoftwareApplication',
+  name: item.name,
+  url: absoluteUrl(path),
+  applicationCategory: APP_CATEGORY[item.category] || 'UtilitiesApplication',
+  operatingSystem: item.platforms.join(', '),
+  isAccessibleForFree: item.free,
+  inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+  description: item.seoDesc[lang],
+  sameAs: item.official,
+  downloadUrl: item.download,
+  ...(item.license[lang] ? { license: item.license[lang] } : {}),
+  ...(item.free ? { offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } } : {}),
+  publisher: { '@type': 'Organization', name: item.vendor },
+};
+
+const breadcrumbLd = {
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.breadcrumbHome, item: absoluteUrl(langPath(lang)) },
+    { '@type': 'ListItem', position: 2, name: t.breadcrumbSoftware, item: absoluteUrl(langPath(lang, 'software')) },
+    { '@type': 'ListItem', position: 3, name: catText.name, item: absoluteUrl(softwareCategoryUrl(lang, item.category)) },
+    { '@type': 'ListItem', position: 4, name: item.name, item: absoluteUrl(path) },
+  ],
+};
+
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': [appLd, breadcrumbLd] }).replace(/</g, '\\u003c');
+---
+<MainLayout lang={lang} title={item.seoTitle[lang]} description={item.seoDesc[lang]} path={path} active="software">
+  <Breadcrumb dict={dict} items={[
+    { label: t.breadcrumbHome, href: langPath(lang) },
+    { label: t.breadcrumbSoftware, href: langPath(lang, 'software') },
+    { label: catText.name, href: softwareCategoryUrl(lang, item.category) },
+    { label: item.name },
+  ]} />
+
+  <header class="sw-head">
+    <span class="sw-mark-lg" style={`--mark:${item.logo.color}`} aria-hidden="true">{item.logo.mark}</span>
+    <div class="sw-head-body">
+      <h1>{item.name}</h1>
+      <p class="sw-head-tag">{item.tagline[lang]}</p>
+      <div class="sw-head-badges">
+        {item.free && <span class="sw-badge sw-badge-free"><Icon name="check" size={12} />{dict.softwareIndex.badgeFree}</span>}
+        {item.openSource && <span class="sw-badge sw-badge-oss"><Icon name="code" size={12} />{dict.softwareIndex.badgeOpenSource}</span>}
+        <span class="sw-badge sw-badge-plain">{item.platforms.join(' · ')}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="sw-body">
+    <article class="sw-main">
+      <section class="sw-section">
+        <h2>{t.featuresTitle}</h2>
+        <p class="sw-summary">{item.summary[lang]}</p>
+        <ul class="sw-features">
+          {item.features[lang].map((f) => (
+            <li><Icon name="check" size={15} /><span>{f}</span></li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="sw-section sw-cta" data-role="sw-official">
+        <h2>{t.officialTitle}</h2>
+        <p class="muted">{t.officialNote}</p>
+        <div class="sw-cta-buttons">
+          <a class="btn btn-primary" href={item.official} target="_blank" rel="noopener nofollow">
+            <Icon name="external-link" size={15} />{t.officialSite}
+          </a>
+          <a class="btn btn-outline" href={item.download} target="_blank" rel="noopener nofollow">
+            <Icon name="download" size={15} />{t.download}
+          </a>
+        </div>
+        <p class="sw-license-note">{t.licenseNote}</p>
+      </section>
+    </article>
+
+    <aside class="sw-side">
+      <div class="sw-facts">
+        <h2>{t.factsTitle}</h2>
+        <dl>
+          <div><dt>{t.category}</dt><dd><a href={softwareCategoryUrl(lang, item.category)}>{catText.name}</a></dd></div>
+          <div><dt>{t.platforms}</dt><dd>{item.platforms.join(' / ')}</dd></div>
+          <div><dt>{t.price}</dt><dd>{item.free ? t.priceFree : t.pricePaid}</dd></div>
+          <div><dt>{t.openSource}</dt><dd>{item.openSource ? t.openSourceYes : t.openSourceNo}</dd></div>
+          <div><dt>{t.license}</dt><dd>{item.license[lang] || t.verifyPending}</dd></div>
+          <div><dt>{t.verified}</dt><dd>{item.verifiedAt || t.verifyPending}</dd></div>
+        </dl>
+      </div>
+      <p class="sw-side-links">
+        <a href={softwareCategoryUrl(lang, item.category)}>{t.backToCategory.replace('{category}', catText.name)}</a>
+        <a href={langPath(lang, 'software')}>{t.allSoftware}</a>
+      </p>
+    </aside>
+  </div>
+
+  <section class="sw-related">
+    <h2>{t.related}</h2>
+    <div class="sw-grid">
+      {related.map((r) => <SoftwareCard lang={lang} item={r} dict={dict} />)}
+    </div>
+  </section>
+
+  <script type="application/ld+json" set:html={ld}></script>
+</MainLayout>
+
+<style>
+  .sw-head { display: flex; gap: 18px; align-items: flex-start; padding: 26px 0 10px; }
+  .sw-mark-lg {
+    width: 62px; height: 62px; border-radius: 16px; flex-shrink: 0;
+    display: grid; place-items: center; background: var(--mark, var(--blue)); color: #fff;
+    font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em;
+    box-shadow: var(--shadow-sm);
+  }
+  .sw-head-body { min-width: 0; }
+  .sw-head-tag { margin: 6px 0 10px; color: var(--text-soft); font-size: .96rem; }
+  .sw-head-badges { display: flex; flex-wrap: wrap; gap: 7px; }
+  .sw-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+  .sw-badge-free { background: var(--blue-soft); color: var(--blue); }
+  .sw-badge-oss { background: var(--bg-subtle); color: var(--text-soft); }
+  .sw-badge-plain { background: var(--bg-subtle); color: var(--text-muted); font-weight: 600; }
+
+  .sw-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; margin: 22px 0 8px; align-items: start; }
+  .sw-section { margin-bottom: 30px; }
+  .sw-section h2 { font-size: 1.1rem; margin-bottom: 10px; }
+  .sw-summary { margin: 0 0 16px; color: var(--text-soft); line-height: 1.75; font-size: .95rem; }
+  .sw-features { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .sw-features li { display: flex; gap: 9px; align-items: flex-start; font-size: .92rem; color: var(--text); line-height: 1.55; }
+  .sw-features :global(svg) { flex-shrink: 0; margin-top: 3px; color: var(--green, #16a34a); }
+
+  .sw-cta { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--shadow-sm); }
+  .sw-cta .muted { font-size: .86rem; line-height: 1.6; margin: 0 0 14px; }
+  .sw-cta-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sw-license-note { margin: 14px 0 0; font-size: .78rem; color: var(--text-muted); line-height: 1.6; }
+
+  .sw-facts { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--shadow-sm); }
+  .sw-facts h2 { font-size: .95rem; margin-bottom: 12px; }
+  .sw-facts dl { margin: 0; display: grid; gap: 10px; }
+  .sw-facts dl > div { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; font-size: .86rem; }
+  .sw-facts dt { color: var(--text-muted); }
+  .sw-facts dd { margin: 0; color: var(--text); line-height: 1.5; }
+  .sw-side-links { display: grid; gap: 6px; margin: 14px 0 0; font-size: .86rem; }
+
+  .sw-related { margin: 12px 0 8px; }
+  .sw-related h2 { font-size: 1.1rem; margin-bottom: 14px; }
+  .sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 16px; }
+
+  @media (max-width: 900px) {
+    .sw-body { grid-template-columns: minmax(0, 1fr); }
+    .sw-side { order: -1; }
+  }
+  @media (max-width: 560px) {
+    .sw-head { gap: 14px; }
+    .sw-mark-lg { width: 52px; height: 52px; border-radius: 14px; font-size: 1rem; }
+    .sw-facts dl > div { grid-template-columns: 78px minmax(0, 1fr); }
+  }
+</style>
