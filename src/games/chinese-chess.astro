@@ -1,60 +1,117 @@
 ---
-/* 中国象棋棋盘 UI（本地双人）
- * 逻辑在 src/scripts/games/xiangqi/ui.js，规则在 rules.js。
- * 这里只输出静态骨架，所有棋子由脚本渲染，避免 SSR/CSR 不一致。
+/* 中国象棋棋盘 UI（双人 / 人机）
+ * 逻辑在 src/scripts/games/xiangqi/ui.js，规则在 rules.js，AI 在 ai.js。
+ * 这里只输出静态骨架，棋子由脚本渲染，避免 SSR/CSR 不一致。
  */
 import { getGameI18n } from '../i18n/index.js';
 
 const { lang = 'en' } = Astro.props;
 const t = getGameI18n(lang, 'chinese-chess');
+const ui = t.ui;
 ---
 
-<div class="game-play chess-game" data-lang={lang}>
-  <div class="chess-stage">
-    <div class="chess-status">
-      <div class="chess-turn" data-role="turn">
-        <span class="chess-turn-dot"></span>
-        <span data-role="turn-text">{t.ui.redToMove}</span>
-        <span class="chess-check" data-role="check" hidden>{t.ui.check}</span>
+<div class="xq" data-lang={lang} data-role="app">
+  <div class="xq-bar">
+    <div class="xq-modes" role="group" aria-label={ui.mode}>
+      <button type="button" class="xq-mode is-active" data-mode="ai">{ui.modeAi}</button>
+      <button type="button" class="xq-mode" data-mode="pvp">{ui.modePvp}</button>
+    </div>
+
+    <label class="xq-select" data-role="level-wrap">
+      <span>{ui.level}</span>
+      <select data-role="level">
+        <option value="easy">{ui.levelEasy}</option>
+        <option value="normal" selected>{ui.levelNormal}</option>
+        <option value="hard">{ui.levelHard}</option>
+      </select>
+    </label>
+
+    <label class="xq-select" data-role="side-wrap">
+      <span>{ui.playAs}</span>
+      <select data-role="side">
+        <option value="red" selected>{ui.playRed}</option>
+        <option value="black">{ui.playBlack}</option>
+      </select>
+    </label>
+
+    <div class="xq-bar-actions">
+      <button type="button" class="xq-btn" data-action="undo" title={ui.undo}>{ui.undo}</button>
+      <button type="button" class="xq-btn" data-action="restart">{ui.restart}</button>
+      <button type="button" class="xq-btn xq-btn-icon" data-action="fullscreen" data-role="fs-btn" aria-label={ui.fullscreen} title={ui.fullscreen}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" />
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+        <span data-role="fs-text">{ui.fullscreen}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="xq-layout">
+    <div class="xq-stage">
+      <div class="xq-player is-top" data-role="top-player">
+        <span class="xq-dot is-black"></span>
+        <span class="xq-player-name" data-role="top-name">{ui.sideBlack}</span>
+        <span class="xq-player-tag" data-role="top-tag" hidden>{ui.computer}</span>
+        <span class="xq-player-state" data-role="top-state" hidden>{ui.thinking}</span>
       </div>
-      <span class="muted" data-role="hint">{t.ui.selectPiece}</span>
+
+      <div class="xq-board-wrap" data-role="board-wrap">
+        <svg class="xq-board" data-role="board" viewBox="0 0 468 520" role="img" aria-label={ui.boardLabel}>
+          <!-- 棋盘线与棋子由脚本注入 -->
+        </svg>
+
+        <div class="xq-result" data-role="result" hidden>
+          <div class="xq-result-card">
+            <h4 data-role="result-title">{ui.gameOver}</h4>
+            <p data-role="result-text"></p>
+            <button type="button" class="xq-btn is-primary" data-action="restart">{ui.newGame}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="xq-player is-bottom" data-role="bottom-player">
+        <span class="xq-dot is-red"></span>
+        <span class="xq-player-name" data-role="bottom-name">{ui.sideRed}</span>
+        <span class="xq-player-tag" data-role="bottom-tag" hidden>{ui.computer}</span>
+        <span class="xq-player-state" data-role="bottom-state" hidden>{ui.thinking}</span>
+      </div>
     </div>
 
-    <div class="chess-board-wrap">
-      <svg class="chess-board" data-role="board" viewBox="0 0 468 556" role="img" aria-label="Chinese chess board">
-        <!-- 棋盘线与棋子由脚本注入 -->
-      </svg>
-    </div>
+    <aside class="xq-side">
+      <div class="xq-status-card">
+        <div class="xq-turn" data-role="turn">
+          <span class="xq-turn-dot"></span>
+          <span data-role="turn-text">{ui.redToMove}</span>
+          <span class="xq-check" data-role="check" hidden>{ui.check}</span>
+        </div>
+        <p class="xq-hint" data-role="hint">{ui.selectPiece}</p>
+      </div>
 
-    <div class="chess-controls">
-      <button type="button" class="btn btn-outline btn-sm" data-action="undo">{t.ui.undo}</button>
-      <button type="button" class="btn btn-outline btn-sm" data-action="restart">{t.ui.restart}</button>
-      <button type="button" class="btn btn-outline btn-sm" data-action="swap">{t.ui.swapFirst}</button>
-    </div>
-
-    <div class="chess-result" data-role="result" hidden>
-      <h4 data-role="result-title">{t.ui.gameOver}</h4>
-      <p data-role="result-text"></p>
-    </div>
+      <div class="xq-movebox">
+        <div class="xq-movehead">
+          <h3>{ui.moveList}</h3>
+          <span data-role="move-count">{ui.noMoves}</span>
+        </div>
+        <div class="xq-movelist" data-role="move-list">
+          <div class="xq-empty">{ui.noMoves}</div>
+        </div>
+        <div class="xq-copy">
+          <button type="button" class="xq-btn" data-action="copy-game">{ui.copyGame}</button>
+          <button type="button" class="xq-btn" data-action="copy-position">{ui.copyPosition}</button>
+        </div>
+      </div>
+    </aside>
   </div>
 
-  <div class="chess-panel">
-    <h3>{t.ui.moveList}</h3>
-    <div class="chess-movelist" data-role="move-list">
-      <div class="chess-empty">{t.ui.noMoves}</div>
-    </div>
-    <div class="chess-panel-actions">
-      <button type="button" class="btn btn-outline btn-sm" data-action="copy-game">{t.ui.copyGame}</button>
-      <button type="button" class="btn btn-outline btn-sm" data-action="copy-position">{t.ui.copyPosition}</button>
-    </div>
-  </div>
+  <div class="xq-toast" data-role="toast" hidden></div>
 
-  <script type="application/json" data-role="ui" set:html={JSON.stringify(t.ui).replace(/</g, '\\u003c')}></script>
+  <script type="application/json" data-role="ui" set:html={JSON.stringify(ui).replace(/</g, '\\u003c')}></script>
 </div>
 
 <script>
   import { initChessUI } from '../scripts/games/xiangqi/ui.js';
-  document.querySelectorAll('.chess-game').forEach((root) => {
+  document.querySelectorAll('.xq').forEach((root) => {
     const ui = JSON.parse(root.querySelector('[data-role="ui"]').textContent);
     initChessUI(root, ui);
   });

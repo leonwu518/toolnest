@@ -22,7 +22,7 @@ const crumb = [
 const items = liveGames.map((g) => ({
   ...g,
   name: g.name[lang],
-  tagline: lang === 'zh' ? '完整象棋规则 · 本地双人对弈' : 'Full rules · local two-player',
+  tagline: lang === 'zh' ? '完整象棋规则 · 人机与双人对弈' : 'Full rules · vs Computer or a friend',
   href: gameUrl(lang, g.slug),
 }));
 

@@ -28,8 +28,8 @@ export const GAMES = [
     accent: 'red',
     order: 1,
     status: 'live',
-    mode: 'local', // local = 本地双人；ai 为第二阶段
-    updatedAt: '2026-12-03',
+    mode: 'both', // both = 人机 + 本地双人
+    updatedAt: '2026-12-04',
   },
   {
     slug: 'go',

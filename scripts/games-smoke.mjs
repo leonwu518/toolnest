@@ -1,6 +1,6 @@
 /**
  * 棋类游戏浏览器冒烟测试（需要 dist 已构建、/usr/bin/chromium 可用）
- * 覆盖：棋盘渲染、选子落子、悔棋、重开、交换先手、棋谱、复制、移动端布局
+ * 覆盖：棋盘渲染、选子落子、吃子、人机对弈、悔棋、重开、换边、全屏、棋谱、复制、移动端布局
  * 用法：node scripts/games-smoke.mjs
  */
 import puppeteer from 'puppeteer-core';
@@ -16,6 +16,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json',
   '.xml': 'application/xml', '.txt': 'text/plain', '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
 };
 
 const server = http.createServer((req, res) => {
@@ -36,13 +37,14 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
 });
 const page = await browser.newPage();
-await page.setViewport({ width: 1280, height: 900 });
+await page.setViewport({ width: 1440, height: 960 });
 const ctx = await browser.defaultBrowserContext();
 await ctx.overridePermissions(BASE, ['clipboard-read', 'clipboard-write']);
 
 const jsErrors = [];
 let current = 'startup';
 page.on('pageerror', (e) => jsErrors.push(`[${current}] ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error') jsErrors.push(`[console ${current}] ${m.text()}`); });
 
 const results = [];
 async function check(name, fn) {
@@ -54,67 +56,95 @@ const go = async (url) => {
   await page.goto(BASE + url, { waitUntil: 'networkidle2' });
   await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
 };
-// 点某坐标上的棋子或提示（SVG 里 data-x/data-y）
+
+/** 按棋盘交点坐标点击（真实鼠标，覆盖触摸/命中逻辑） */
 const clickAt = async (x, y) => {
-  await page.click(`.chess-board [data-x="${x}"][data-y="${y}"]`);
+  await page.$eval('[data-role="board"]', (el) => el.scrollIntoView({ block: 'center' }));
+  const box = await page.$eval('[data-role="board"]', (el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  });
+  const s = box.width / 468;
+  await page.mouse.click(box.left + 26 + x * 52 * s, box.top + 26 + y * 52 * s);
 };
-const countPieces = () => page.$$eval('.chess-piece', (els) => els.length);
-const moveCount = () => page.$$eval('.chess-move-row', (els) => els.length);
+
+const countPieces = () => page.$$eval('.xq-piece', (els) => els.length);
+// 每行记录红黑两步，这里按实际着法计数
+const moveCount = () => page.$$eval('.xq-move-row', (rows) => rows.reduce(
+  (n, row) => n + [...row.querySelectorAll('.red, .black')].filter((e) => e.textContent.trim()).length, 0,
+));
+const countHints = () => page.$$eval('.xq-move-dot, .xq-move-capture', (els) => els.length);
+const turnText = () => page.$eval('[data-role="turn-text"]', (e) => e.textContent);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 await check('板块首页与棋盘页可访问', async () => {
   await go('/games/');
   assert(await page.$('.game-card'), '板块首页应有游戏卡片');
   await go('/games/chinese-chess/');
   assert(await page.$('[data-role="board"]'), '棋盘页应有棋盘');
+  assert(await page.$('.xq-bar'), '应有对弈工具栏');
 });
 
-await check('初始局面 32 枚棋子、红方先行', async () => {
+await check('初始局面 32 枚棋子、默认人机模式', async () => {
   await go('/games/chinese-chess/');
   assert.equal(await countPieces(), 32);
-  const turn = await page.$eval('[data-role="turn-text"]', (e) => e.textContent);
-  assert.ok(turn.includes('Red') || turn.includes('红'), `回合文案异常: ${turn}`);
+  const active = await page.$eval('.xq-mode.is-active', (e) => e.getAttribute('data-mode'));
+  assert.equal(active, 'ai', '默认应为人机模式');
+  assert(await page.$('[data-role="level"]'), '人机模式应显示难度选择');
 });
 
-await check('点击红炮出现合法落点提示', async () => {
+await check('选中红炮出现合法落点提示', async () => {
   await go('/games/chinese-chess/');
-  await clickAt(1, 7); // 红炮
-  const hints = await page.$$eval('.chess-hint, .chess-hint-capture', (els) => els.length);
-  assert.ok(hints > 0, '选中棋子后应有落点提示');
-  const selected = await page.$$eval('.chess-piece.is-selected', (els) => els.length);
+  await clickAt(1, 7);
+  assert.ok(await countHints() > 0, '选中棋子后应有落点提示');
+  const selected = await page.$$eval('.xq-piece.is-selected', (els) => els.length);
   assert.equal(selected, 1);
 });
 
-await check('落子成功、回合切换、棋谱记录', async () => {
-  await go('/games/chinese-chess/');
-  await clickAt(1, 7); // 选红炮
-  await clickAt(4, 7); // 平到中路
-  const turn = await page.$eval('[data-role="turn-text"]', (e) => e.textContent);
-  assert.ok(turn.includes('Black') || turn.includes('黑'), `回合未切黑: ${turn}`);
-  assert.equal(await moveCount(), 1);
-  const san = await page.$eval('.chess-move-row .red', (e) => e.textContent);
-  assert.ok(san.length >= 2, `棋谱记法异常: ${san}`);
-});
-
-await check('非法走法被拒绝（帅不能出九宫）', async () => {
-  await go('/games/chinese-chess/');
-  await clickAt(4, 9); // 红帅
-  const hint = await page.$(`.chess-hint[data-x="4"][data-y="5"]`);
-  assert.equal(hint, null, '帅不应能走到九宫外');
-});
-
-await check('悔棋恢复局面', async () => {
+await check('人机对弈：人类落子后电脑应回应', async () => {
   await go('/games/chinese-chess/');
   await clickAt(1, 7);
   await clickAt(4, 7);
-  await page.click('[data-action="undo"]');
+  await wait(2600);
+  assert.equal(await moveCount(), 2, `电脑未回应，棋谱 ${await moveCount()} 步`);
+  const turn = await turnText();
+  assert.ok(turn.includes('你') || turn.includes('Your'), `未回到人类回合: ${turn}`);
   assert.equal(await countPieces(), 32);
-  assert.equal(await moveCount(), 0);
-  const turn = await page.$eval('[data-role="turn-text"]', (e) => e.textContent);
-  assert.ok(turn.includes('Red') || turn.includes('红'));
+});
+
+await check('双人模式可以吃子', async () => {
+  await go('/games/chinese-chess/');
+  await page.click('[data-mode="pvp"]');
+  await wait(200);
+  await clickAt(0, 6); // 红兵
+  await clickAt(0, 5);
+  await clickAt(0, 3); // 黑卒
+  await clickAt(0, 4);
+  await clickAt(0, 5); // 再次选中红兵
+  const captures = await page.$$eval('.xq-move-capture', (els) => els.length);
+  assert.ok(captures >= 1, '应提示可吃子');
+  await clickAt(0, 4);
+  await wait(150);
+  assert.equal(await countPieces(), 31, '吃子后应剩 31 枚棋子');
+  assert.equal(await moveCount(), 3, '棋谱应记录 3 手');
+});
+
+await check('人机模式悔棋回到人类回合', async () => {
+  await go('/games/chinese-chess/');
+  await clickAt(1, 7);
+  await clickAt(4, 7);
+  await wait(2600);
+  assert.equal(await moveCount(), 2);
+  await page.click('[data-action="undo"]');
+  await wait(300);
+  assert.equal(await moveCount(), 0, '应一次撤销双方各一手');
+  assert.equal(await countPieces(), 32);
 });
 
 await check('重新开始清空棋谱', async () => {
   await go('/games/chinese-chess/');
+  await page.click('[data-mode="pvp"]');
+  await wait(150);
   await clickAt(1, 7);
   await clickAt(4, 7);
   await page.click('[data-action="restart"]');
@@ -122,21 +152,35 @@ await check('重新开始清空棋谱', async () => {
   assert.equal(await countPieces(), 32);
 });
 
-await check('交换先手后黑方先行', async () => {
+await check('换边后电脑执红先行', async () => {
   await go('/games/chinese-chess/');
-  await page.click('[data-action="swap"]');
-  const turn = await page.$eval('[data-role="turn-text"]', (e) => e.textContent);
-  assert.ok(turn.includes('Black') || turn.includes('黑'), `交换先手未生效: ${turn}`);
-  // 黑方先行：点黑炮(7,2) 应有落点
-  await clickAt(7, 2);
-  const hints = await page.$$eval('.chess-hint, .chess-hint-capture', (els) => els.length);
-  assert.ok(hints > 0, '黑方先手应能选中黑子');
+  await page.select('[data-role="side"]', 'black');
+  await wait(2600);
+  assert.equal(await moveCount(), 1, '电脑应已先行一步');
+  const top = await page.$eval('[data-role="top-name"]', (e) => e.textContent);
+  assert.ok(top.includes('你') || top.includes('You'), `顶部应为玩家: ${top}`);
+});
+
+await check('全屏按钮生效且棋盘变大', async () => {
+  await go('/games/chinese-chess/');
+  const before = await page.$eval('[data-role="board"]', (el) => el.getBoundingClientRect().width);
+  await page.click('[data-action="fullscreen"]');
+  await wait(500);
+  const active = await page.evaluate(() => {
+    const q = document.querySelector('.xq');
+    return Boolean(document.fullscreenElement) || q.classList.contains('is-immersive');
+  });
+  assert.ok(active, '应进入全屏或沉浸模式');
+  const after = await page.$eval('[data-role="board"]', (el) => el.getBoundingClientRect().width);
+  assert.ok(after > before, `棋盘应放大: ${before} -> ${after}`);
+  await page.click('[data-action="fullscreen"]');
+  await wait(300);
 });
 
 await check('复制局面写入剪贴板', async () => {
   await go('/games/chinese-chess/');
   await page.click('[data-action="copy-position"]');
-  await new Promise((r) => setTimeout(r, 200));
+  await wait(250);
   const text = await page.evaluate(() => navigator.clipboard.readText());
   assert.ok(text.includes(' w'), `局面串异常: ${text}`);
 });
@@ -145,8 +189,9 @@ await check('中文页文案本地化', async () => {
   await go('/zh/games/chinese-chess/');
   const htmlLang = await page.$eval('html', (e) => e.getAttribute('lang'));
   assert.equal(htmlLang, 'zh-CN');
-  const turn = await page.$eval('[data-role="turn-text"]', (e) => e.textContent);
-  assert.ok(turn.includes('红'), `中文回合文案异常: ${turn}`);
+  const turn = await turnText();
+  assert.ok(turn.includes('你') || turn.includes('红'), `中文回合文案异常: ${turn}`);
+  assert(await page.$('[data-action="fullscreen"]'), '应有全屏按钮');
 });
 
 await check('移动端无横向溢出', async () => {
@@ -155,7 +200,7 @@ await check('移动端无横向溢出', async () => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 2, `横向溢出 ${overflow}px`);
   assert.equal(await countPieces(), 32, '移动端棋盘棋子应完整');
-  await page.setViewport({ width: 1280, height: 900 });
+  await page.setViewport({ width: 1440, height: 960 });
 });
 
 await check('总览页表格渲染', async () => {

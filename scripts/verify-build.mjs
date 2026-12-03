@@ -340,7 +340,10 @@ for (const e of entries) {
   if (alt['x-default'] !== enUrl) errors.push(`hreflang x-default 应指向英文版: ${u} → ${alt['x-default']}`);
   const lm = e.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
   if (!lm || !/^\d{4}-\d{2}-\d{2}$/.test(lm)) errors.push(`lastmod 格式错误: ${u} → ${lm}`);
-  else if (lm > new Date().toISOString().slice(0, 10)) errors.push(`lastmod 为未来日期: ${u} → ${lm}`);
+  // 站点按中国时区发布，日期比较也用同一时区，避免 UTC 跨日误判
+  else if (lm > new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())) {
+    errors.push(`lastmod 为未来日期: ${u} → ${lm}`);
+  }
 }
 const distinctLastmod = new Set(entries.map((e) => e.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]));
 if (distinctLastmod.size === 1) errors.push('所有页面 lastmod 相同（疑似使用构建日期，应改为按内容修订日期）');

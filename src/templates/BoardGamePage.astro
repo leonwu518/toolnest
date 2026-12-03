@@ -78,13 +78,14 @@ const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   <div class="game-shell">
     <Breadcrumb items={crumb} dict={dict} />
 
-    <header class="fin-head">
+    <header class="fin-head game-head">
       <h1>{t.h1}</h1>
       <p class="fin-tagline">{t.tagline}</p>
-      <p class="fin-lead">{t.lead}</p>
     </header>
 
     {GameUI && <GameUI lang={lang} />}
+
+    <p class="game-lead game-lead-intro">{t.lead}</p>
 
     <section class="game-section">
       <h2>{t.howtoTitle}</h2>

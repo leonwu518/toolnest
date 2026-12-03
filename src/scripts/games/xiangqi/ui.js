@@ -2,20 +2,22 @@
  * 中国象棋 UI 控制器
  *
  * 只读规则引擎产出的状态，把棋盘画成 SVG，并把点击/触控转成走子。
- * 不在这里写任何规则——合法性一律由 game.js / rules.js 判定。
+ * 不在这里写任何规则——合法性一律由 game.js / rules.js 判定；
+ * 人机着法由 ai.js 产出，这里只负责调度与渲染。
  */
 
-import { RED, BLACK, WIDTH, HEIGHT, idx } from './rules.js';
+import { RED, BLACK, WIDTH, HEIGHT, idx, sideOf } from './rules.js';
 import {
-  createGame, movesFrom, playMove, undo, restart, swapFirst, currentPosition, notationText,
+  createGame, movesFrom, playMove, undo, currentPosition, notationText,
 } from './game.js';
+import { chooseMove } from './ai.js';
 
-// 棋盘像素布局：9 列 x 10 行交点，间距 52px，边距 26px
+// 棋盘像素布局：9 列 x 10 行交点
 const GAP = 52;
 const PAD = 26;
 const BW = PAD * 2 + GAP * (WIDTH - 1); // 468
 const BH = PAD * 2 + GAP * (HEIGHT - 1); // 520
-const R = 23; // 棋子半径
+const R = 23;
 
 const px = (x) => PAD + x * GAP;
 const py = (y) => PAD + y * GAP;
@@ -33,8 +35,20 @@ const PIECE_CHAR = {
   P: { red: '兵', black: '卒' },
 };
 
+const PIECE_NAME = {
+  K: 'king', A: 'advisor', B: 'elephant', N: 'horse',
+  R: 'rook', C: 'cannon', P: 'pawn',
+};
+
+const CROSS_POINTS = [
+  [0, 3], [2, 3], [4, 3], [6, 3], [8, 3],
+  [0, 6], [2, 6], [4, 6], [6, 6], [8, 6],
+  [1, 2], [7, 2], [1, 7], [7, 7],
+];
+
 export function initChessUI(root, ui) {
   const boardEl = root.querySelector('[data-role="board"]');
+  const boardWrap = root.querySelector('[data-role="board-wrap"]');
   const turnEl = root.querySelector('[data-role="turn"]');
   const turnText = root.querySelector('[data-role="turn-text"]');
   const checkEl = root.querySelector('[data-role="check"]');
@@ -42,120 +56,247 @@ export function initChessUI(root, ui) {
   const resultEl = root.querySelector('[data-role="result"]');
   const resultTitle = root.querySelector('[data-role="result-title"]');
   const resultText = root.querySelector('[data-role="result-text"]');
-  let moveListEl = root.querySelector('[data-role="move-list"]');
+  const moveListEl = root.querySelector('[data-role="move-list"]');
+  const moveCountEl = root.querySelector('[data-role="move-count"]');
+  const toastEl = root.querySelector('[data-role="toast"]');
+  const fsBtn = root.querySelector('[data-role="fs-btn"]');
+  const fsText = root.querySelector('[data-role="fs-text"]');
+  const levelWrap = root.querySelector('[data-role="level-wrap"]');
+  const sideWrap = root.querySelector('[data-role="side-wrap"]');
+  const levelSelect = root.querySelector('[data-role="level"]');
+  const sideSelect = root.querySelector('[data-role="side"]');
+  const modeBtns = [...root.querySelectorAll('[data-mode]')];
+  const topName = root.querySelector('[data-role="top-name"]');
+  const bottomName = root.querySelector('[data-role="bottom-name"]');
+  const topTag = root.querySelector('[data-role="top-tag"]');
+  const bottomTag = root.querySelector('[data-role="bottom-tag"]');
+  const topState = root.querySelector('[data-role="top-state"]');
+  const bottomState = root.querySelector('[data-role="bottom-state"]');
 
-  let game = createGame();
-  let selected = null; // { x, y }
-  let legalTargets = [];
+  const state = {
+    game: createGame(),
+    mode: 'ai',
+    level: 'normal',
+    humanSide: RED,
+    selected: null,
+    targets: [],
+    thinking: false,
+  };
+
+  let aiToken = 0;
+  let toastTimer = 0;
+
+  /* ---------------- 静态棋盘 ---------------- */
 
   function drawStaticBoard() {
-    boardEl.setAttribute('viewBox', `0 0 ${BW} ${BH + 36}`);
+    boardEl.setAttribute('viewBox', `0 0 ${BW} ${BH}`);
     boardEl.innerHTML = '';
-    const g = svgEl('g');
 
-    // 外框
-    g.appendChild(svgEl('rect', {
-      x: PAD - 12, y: PAD - 12, width: GAP * (WIDTH - 1) + 24, height: GAP * (HEIGHT - 1) + 24,
-      fill: 'none', class: 'chess-line-strong',
+    const defs = svgEl('defs');
+    defs.innerHTML = `
+      <linearGradient id="xqWood" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f3ddb0"/>
+        <stop offset=".45" stop-color="#ecd0a0"/>
+        <stop offset="1" stop-color="#e0bf87"/>
+      </linearGradient>
+      <radialGradient id="xqGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#fff6df" stop-opacity=".65"/>
+        <stop offset="1" stop-color="#fff6df" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="xqPieceFace" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fffdf5"/>
+        <stop offset=".55" stop-color="#f8eccd"/>
+        <stop offset="1" stop-color="#e6cda0"/>
+      </linearGradient>
+      <pattern id="xqGrain" width="240" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-1.2)">
+        <line x1="0" y1="3.5" x2="240" y2="3.5" stroke="#a9741f" stroke-opacity=".055" stroke-width="1.1"/>
+      </pattern>
+    `;
+    boardEl.appendChild(defs);
+
+    boardEl.appendChild(svgEl('rect', {
+      x: 0, y: 0, width: BW, height: BH, rx: 14, fill: 'url(#xqWood)',
+    }));
+    boardEl.appendChild(svgEl('rect', {
+      x: 0, y: 0, width: BW, height: BH, rx: 14, fill: 'url(#xqGrain)',
     }));
 
-    // 横线 10 条
+    const g = svgEl('g');
+
+    // 双层外框
+    g.appendChild(svgEl('rect', {
+      x: PAD - 15, y: PAD - 15,
+      width: GAP * (WIDTH - 1) + 30, height: GAP * (HEIGHT - 1) + 30,
+      rx: 3, class: 'xq-frame',
+    }));
+    g.appendChild(svgEl('rect', {
+      x: PAD - 11, y: PAD - 11,
+      width: GAP * (WIDTH - 1) + 22, height: GAP * (HEIGHT - 1) + 22,
+      rx: 2, class: 'xq-frame-inner',
+    }));
+
+    // 横线
     for (let y = 0; y < HEIGHT; y += 1) {
       g.appendChild(svgEl('line', {
-        x1: px(0), y1: py(y), x2: px(WIDTH - 1), y2: py(y), class: 'chess-line',
+        x1: px(0), y1: py(y), x2: px(WIDTH - 1), y2: py(y), class: 'xq-line',
       }));
     }
-    // 竖线：左右边贯通，中间在楚河汉界断开
+    // 竖线：左右贯通，中间在楚河汉界断开
     for (let x = 0; x < WIDTH; x += 1) {
       if (x === 0 || x === WIDTH - 1) {
         g.appendChild(svgEl('line', {
-          x1: px(x), y1: py(0), x2: px(x), y2: py(HEIGHT - 1), class: 'chess-line',
+          x1: px(x), y1: py(0), x2: px(x), y2: py(HEIGHT - 1), class: 'xq-line',
         }));
       } else {
-        g.appendChild(svgEl('line', {
-          x1: px(x), y1: py(0), x2: px(x), y2: py(4), class: 'chess-line',
-        }));
-        g.appendChild(svgEl('line', {
-          x1: px(x), y1: py(5), x2: px(x), y2: py(HEIGHT - 1), class: 'chess-line',
-        }));
+        g.appendChild(svgEl('line', { x1: px(x), y1: py(0), x2: px(x), y2: py(4), class: 'xq-line' }));
+        g.appendChild(svgEl('line', { x1: px(x), y1: py(5), x2: px(x), y2: py(HEIGHT - 1), class: 'xq-line' }));
       }
     }
     // 九宫斜线
     const palace = (x0, y0) => {
-      g.appendChild(svgEl('line', { x1: px(x0), y1: py(y0), x2: px(x0 + 2), y2: py(y0 + 2), class: 'chess-palace' }));
-      g.appendChild(svgEl('line', { x1: px(x0 + 2), y1: py(y0), x2: px(x0), y2: py(y0 + 2), class: 'chess-palace' }));
+      g.appendChild(svgEl('line', { x1: px(x0), y1: py(y0), x2: px(x0 + 2), y2: py(y0 + 2), class: 'xq-line' }));
+      g.appendChild(svgEl('line', { x1: px(x0 + 2), y1: py(y0), x2: px(x0), y2: py(y0 + 2), class: 'xq-line' }));
     };
     palace(3, 0);
     palace(3, 7);
 
-    // 楚河汉界文字
-    const riverY = (py(4) + py(5)) / 2 + 6;
-    const left = svgEl('text', { x: px(1), y: riverY, class: 'chess-river-text' });
-    left.textContent = '楚 河';
-    const right = svgEl('text', { x: px(6), y: riverY, class: 'chess-river-text' });
-    right.textContent = '漢 界';
-    g.appendChild(left);
-    g.appendChild(right);
+    // 兵位、炮位的传统角标
+    const tick = (cx, cy) => {
+      const len = 7;
+      const gap = 5;
+      const arms = [
+        [1, 1], [1, -1], [-1, 1], [-1, -1],
+      ];
+      for (const [sx, sy] of arms) {
+        const ox = cx + (sx * gap);
+        const oy = cy + (sy * gap);
+        if (ox < PAD || ox > BW - PAD || oy < PAD || oy > BH - PAD) continue;
+        g.appendChild(svgEl('path', {
+          d: `M${ox} ${oy + sy * len} L${ox} ${oy} L${ox + sx * len} ${oy}`,
+          class: 'xq-tick',
+        }));
+      }
+    };
+    for (const [x, y] of CROSS_POINTS) tick(px(x), py(y));
+
+    g.appendChild(svgEl('text', {
+      x: px(1.1), y: (py(4) + py(5)) / 2 + 8, class: 'xq-river',
+    })).textContent = '楚 河';
+    g.appendChild(svgEl('text', {
+      x: px(5.2), y: (py(4) + py(5)) / 2 + 8, class: 'xq-river',
+    })).textContent = '漢 界';
 
     boardEl.appendChild(g);
   }
 
-  function render() {
-    // 清掉棋子与提示层（保留静态棋盘 g）
-    boardEl.querySelectorAll('[data-role="pieces"], [data-role="hints"]').forEach((n) => n.remove());
+  /* ---------------- 动态层 ---------------- */
+
+  function renderPieces() {
+    boardEl.querySelectorAll('[data-role="pieces"], [data-role="marks"], [data-role="hints"]').forEach((n) => n.remove());
+
+    const marks = svgEl('g', { 'data-role': 'marks' });
+    const last = state.game.moves.length ? state.game.moves[state.game.moves.length - 1] : null;
+    if (last) {
+      marks.appendChild(svgEl('rect', {
+        x: px(last.from.x) - 7, y: py(last.from.y) - 7, width: 14, height: 14, rx: 3, class: 'xq-last-from',
+      }));
+      marks.appendChild(svgEl('rect', {
+        x: px(last.to.x) - 7, y: py(last.to.y) - 7, width: 14, height: 14, rx: 3, class: 'xq-last-to',
+      }));
+    }
+    boardEl.appendChild(marks);
 
     const hints = svgEl('g', { 'data-role': 'hints' });
-    for (const m of legalTargets) {
+    for (const m of state.targets) {
       if (m.captured) {
         hints.appendChild(svgEl('circle', {
-          cx: px(m.to.x), cy: py(m.to.y), r: R + 3, class: 'chess-hint-capture',
+          cx: px(m.to.x), cy: py(m.to.y), r: R + 3, class: 'xq-move-capture',
         }));
       } else {
         hints.appendChild(svgEl('circle', {
-          cx: px(m.to.x), cy: py(m.to.y), r: 6, class: 'chess-hint',
-          'data-x': m.to.x, 'data-y': m.to.y,
+          cx: px(m.to.x), cy: py(m.to.y), r: 8, class: 'xq-move-dot',
         }));
       }
     }
     boardEl.appendChild(hints);
 
     const pieces = svgEl('g', { 'data-role': 'pieces' });
-    const last = game.moves.length ? game.moves[game.moves.length - 1] : null;
+    const checkedKing = state.game.status === 'check' || state.game.status === 'checkmate'
+      ? (state.game.turn === RED ? 'K' : 'k')
+      : null;
+
     for (let y = 0; y < HEIGHT; y += 1) {
       for (let x = 0; x < WIDTH; x += 1) {
-        const p = game.board[idx(x, y)];
+        const p = state.game.board[idx(x, y)];
         if (!p) continue;
-        const side = p === p.toUpperCase() ? 'red' : 'black';
+        const side = sideOf(p);
         const type = p.toUpperCase();
-        const isSel = selected && selected.x === x && selected.y === y;
-        const isLast = last && ((last.to.x === x && last.to.y === y) || (last.from.x === x && last.from.y === y));
+        const isSel = state.selected && state.selected.x === x && state.selected.y === y;
+        const isLast = last && (last.to.x === x && last.to.y === y);
+        const isChecked = checkedKing === p;
+
         const grp = svgEl('g', {
-          class: `chess-piece ${side}${isSel ? ' is-selected' : ''}${isLast ? ' is-last' : ''}`,
+          class: `xq-piece ${side}${isSel ? ' is-selected' : ''}${isLast ? ' is-last' : ''}${isChecked ? ' is-check' : ''}`,
           'data-x': x, 'data-y': y,
+          role: 'button',
+          'aria-label': `${side} ${PIECE_NAME[type] || type}`,
         });
-        grp.appendChild(svgEl('circle', { cx: px(x), cy: py(y), r: R }));
-        const txt = svgEl('text', { x: px(x), y: py(y) + 1 });
+        grp.appendChild(svgEl('circle', { cx: px(x), cy: py(y) + 2.5, r: R, class: 'xq-piece-shadow' }));
+        grp.appendChild(svgEl('circle', { cx: px(x), cy: py(y), r: R, class: 'xq-piece-rim' }));
+        grp.appendChild(svgEl('circle', { cx: px(x), cy: py(y), r: R - 1.2, class: 'xq-piece-disc' }));
+        grp.appendChild(svgEl('circle', { cx: px(x), cy: py(y), r: R - 5.2, class: 'xq-piece-inner' }));
+        const txt = svgEl('text', { x: px(x), y: py(y) + 1.6, class: 'xq-piece-char' });
         txt.textContent = PIECE_CHAR[type] ? PIECE_CHAR[type][side] : type;
         grp.appendChild(txt);
         pieces.appendChild(grp);
       }
     }
     boardEl.appendChild(pieces);
+  }
 
-    // 状态条
-    const redTurn = game.turn === RED;
+  function renderPanels() {
+    const g = state.game;
+    const redTurn = g.turn === RED;
     turnEl.classList.toggle('is-black', !redTurn);
-    turnText.textContent = redTurn ? ui.redToMove : ui.blackToMove;
-    checkEl.hidden = game.status !== 'check';
-    hintEl.textContent = selected ? '' : ui.selectPiece;
+    checkEl.hidden = g.status !== 'check' && g.status !== 'checkmate';
+
+    const aiTurn = isAiTurn();
+    turnText.textContent = state.mode === 'ai' && !g.result
+      ? (aiTurn ? ui.thinking : ui.yourTurn)
+      : (redTurn ? ui.redToMove : ui.blackToMove);
+
+    if (state.selected) {
+      hintEl.textContent = state.targets.length
+        ? ui.pickTarget.replace('{n}', String(state.targets.length))
+        : ui.noMovesForPiece;
+    } else {
+      hintEl.textContent = state.mode === 'ai' && aiTurn ? ui.waitComputer : ui.selectPiece;
+    }
+
+    // 玩家行
+    const humanTop = state.mode === 'ai' && state.humanSide === BLACK;
+    const humanBottom = state.mode === 'ai' && state.humanSide === RED;
+    topName.textContent = state.humanSide === BLACK ? (state.mode === 'ai' ? ui.you : ui.sideBlack) : ui.sideBlack;
+    bottomName.textContent = state.humanSide === RED ? (state.mode === 'ai' ? ui.you : ui.sideRed) : ui.sideRed;
+    topTag.hidden = !(state.mode === 'ai' && !humanTop);
+    bottomTag.hidden = !(state.mode === 'ai' && !humanBottom);
+    topTag.textContent = ui.computer;
+    bottomTag.textContent = ui.computer;
+
+    const aiSide = state.mode === 'ai' ? (state.humanSide === RED ? BLACK : RED) : null;
+    topState.hidden = !(state.thinking && g.turn === BLACK && aiSide === BLACK);
+    bottomState.hidden = !(state.thinking && g.turn === RED && aiSide === RED);
 
     // 结果
-    if (game.result) {
+    if (g.result) {
       resultEl.hidden = false;
-      const redWin = game.result.winner === RED;
-      resultTitle.textContent = redWin ? ui.redWins : ui.blackWins;
-      const reason = game.result.reason === 'checkmate' ? ui.byCheckmate : ui.byStalemate;
-      resultText.textContent = `${ui.gameOver} · ${reason}`;
+      const redWin = g.result.winner === RED;
+      const humanWin = state.mode === 'ai' ? g.result.winner === state.humanSide : null;
+      resultTitle.textContent = state.mode === 'ai'
+        ? (humanWin ? ui.youWin : ui.youLose)
+        : (redWin ? ui.redWins : ui.blackWins);
+      const reason = g.result.reason === 'checkmate' ? ui.byCheckmate : ui.byStalemate;
+      resultText.textContent = `${redWin ? ui.redWins : ui.blackWins} · ${reason}`;
     } else {
       resultEl.hidden = true;
     }
@@ -164,58 +305,198 @@ export function initChessUI(root, ui) {
   }
 
   function renderMoveList() {
-    if (!moveListEl) return;
-    if (game.moves.length === 0) {
-      moveListEl.innerHTML = `<div class="chess-empty">${ui.noMoves}</div>`;
+    const moves = state.game.moves;
+    const rounds = Math.ceil(moves.length / 2);
+    moveCountEl.textContent = moves.length ? `${rounds} ${ui.movesUnit}` : ui.noMoves;
+    if (moves.length === 0) {
+      moveListEl.innerHTML = `<div class="xq-empty">${ui.noMoves}</div>`;
       return;
     }
     let html = '';
-    for (let i = 0; i < game.moves.length; i += 2) {
-      const r = game.moves[i];
-      const b = game.moves[i + 1];
-      html += `<div class="chess-move-row"><span class="n">${i / 2 + 1}</span>`;
+    for (let i = 0; i < moves.length; i += 2) {
+      const r = moves[i];
+      const b = moves[i + 1];
+      html += `<div class="xq-move-row"><span class="n">${i / 2 + 1}</span>`;
       html += `<span class="red">${escapeHtml(r.san)}</span>`;
       html += `<span class="black">${b ? escapeHtml(b.san) : ''}</span></div>`;
     }
     moveListEl.innerHTML = html;
+    moveListEl.scrollTop = moveListEl.scrollHeight;
+  }
+
+  function render() {
+    renderPieces();
+    renderPanels();
   }
 
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
 
-  function clearSelection() {
-    selected = null;
-    legalTargets = [];
+  /* ---------------- 交互 ---------------- */
+
+  /** 屏幕坐标 → 最近棋盘交点（比让用户点中 12px 的小圆点可靠得多）。 */
+  function pointFromEvent(ev) {
+    const rect = boardEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const scale = Math.min(rect.width / BW, rect.height / BH);
+    const offX = (rect.width - BW * scale) / 2;
+    const offY = (rect.height - BH * scale) / 2;
+    const sx = (ev.clientX - rect.left - offX) / scale;
+    const sy = (ev.clientY - rect.top - offY) / scale;
+    const x = Math.round((sx - PAD) / GAP);
+    const y = Math.round((sy - PAD) / GAP);
+    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return null;
+    const dx = sx - px(x);
+    const dy = sy - py(y);
+    if (Math.hypot(dx, dy) > GAP * 0.58) return null;
+    return { x, y };
   }
 
-  function onBoardClick(ev) {
-    if (game.result) return;
-    const target = ev.target.closest('[data-x]');
-    if (!target) return;
-    const x = Number(target.getAttribute('data-x'));
-    const y = Number(target.getAttribute('data-y'));
-    const isHint = target.classList.contains('chess-hint') || target.classList.contains('chess-hint-capture');
+  const isAiTurn = () => state.mode === 'ai'
+    && !state.game.result
+    && state.game.turn !== state.humanSide;
 
-    if (isHint) {
-      const next = playMove(game, selected, { x, y });
-      if (next) game = next;
+  function clearSelection() {
+    state.selected = null;
+    state.targets = [];
+  }
+
+  function commitMove(from, to) {
+    const next = playMove(state.game, from, to);
+    if (!next) {
+      showToast(ui.illegalMove);
       clearSelection();
       render();
       return;
     }
+    state.game = next;
+    clearSelection();
+    render();
+    if (!state.game.result) scheduleAi();
+  }
 
-    const piece = game.board[idx(x, y)];
-    const side = piece ? (piece === piece.toUpperCase() ? RED : BLACK) : null;
-    if (piece && side === game.turn) {
-      selected = { x, y };
-      legalTargets = movesFrom(game, x, y);
+  function onBoardClick(ev) {
+    if (state.game.result || state.thinking || isAiTurn()) return;
+    const pt = pointFromEvent(ev);
+    if (!pt) return;
+    const { x, y } = pt;
+    const piece = state.game.board[idx(x, y)];
+
+    if (state.selected && state.targets.some((m) => m.to.x === x && m.to.y === y)) {
+      commitMove(state.selected, { x, y });
+      return;
+    }
+
+    if (piece && sideOf(piece) === state.game.turn) {
+      if (state.selected && state.selected.x === x && state.selected.y === y) {
+        clearSelection();
+      } else {
+        state.selected = { x, y };
+        state.targets = movesFrom(state.game, x, y);
+      }
       render();
-    } else if (selected) {
+      return;
+    }
+
+    if (state.selected) {
       clearSelection();
       render();
     }
   }
+
+  /* ---------------- 人机调度 ---------------- */
+
+  function scheduleAi() {
+    if (!isAiTurn()) return;
+    const token = ++aiToken;
+    state.thinking = true;
+    renderPanels();
+
+    // 先让浏览器画出「思考中」，再开始同步搜索
+    setTimeout(() => {
+      if (token !== aiToken) return;
+      let result = null;
+      try {
+        result = chooseMove(state.game.board, state.game.turn, { level: state.level });
+      } catch (err) {
+        console.error('[xiangqi] AI move failed', err);
+        result = null;
+      }
+      if (token !== aiToken) return;
+      state.thinking = false;
+      if (result && result.move) {
+        const next = playMove(state.game, result.move.from, result.move.to);
+        if (next) state.game = next;
+        else console.error('[xiangqi] AI move rejected', result.move);
+      }
+      clearSelection();
+      render();
+    }, 240);
+  }
+
+  function newGame() {
+    aiToken += 1;
+    state.thinking = false;
+    // 象棋红先：人类执黑时由 AI 执红先行
+    state.game = createGame(RED);
+    clearSelection();
+    render();
+    if (isAiTurn()) scheduleAi();
+  }
+
+  function handleUndo() {
+    aiToken += 1;
+    state.thinking = false;
+    if (!state.game.moves.length) return;
+
+    // 至少撤一手；人机模式下继续撤到轮到人类，避免撤完停在 AI 回合
+    let g = undo(state.game);
+    if (state.mode === 'ai') {
+      let guard = 0;
+      while (g.moves.length > 0 && g.turn !== state.humanSide && guard < 3) {
+        g = undo(g);
+        guard += 1;
+      }
+    }
+    state.game = g;
+    clearSelection();
+    render();
+    // 人类执黑且撤到开局：仍由 AI 先行
+    if (isAiTurn()) scheduleAi();
+  }
+
+  /* ---------------- 全屏 / 沉浸 ---------------- */
+
+  function syncFullscreen() {
+    const active = document.fullscreenElement === root || root.classList.contains('is-immersive');
+    fsText.textContent = active ? ui.exitFullscreen : ui.fullscreen;
+    fsBtn.setAttribute('aria-label', active ? ui.exitFullscreen : ui.fullscreen);
+    fsBtn.classList.toggle('is-active', active);
+  }
+
+  async function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch (e) { /* ignore */ }
+      return;
+    }
+    if (root.classList.contains('is-immersive')) {
+      root.classList.remove('is-immersive');
+      syncFullscreen();
+      return;
+    }
+    if (typeof root.requestFullscreen === 'function') {
+      try {
+        await root.requestFullscreen();
+        syncFullscreen();
+        return;
+      } catch (e) { /* 降级为沉浸层 */ }
+    }
+    root.classList.add('is-immersive');
+    syncFullscreen();
+  }
+
+  /* ---------------- 复制 ---------------- */
 
   function fallbackCopy(text) {
     const ta = document.createElement('textarea');
@@ -240,26 +521,72 @@ export function initChessUI(root, ui) {
       }
     } catch (e) { ok = false; }
     if (!ok) ok = fallbackCopy(text);
-    if (btn) {
+    if (ok) {
       const old = btn.textContent;
-      btn.textContent = ok ? ui.copied : ui.copyFailed;
+      btn.textContent = ui.copied;
       setTimeout(() => { btn.textContent = old; }, 1200);
+    } else {
+      showToast(ui.copyFailed);
     }
   }
+
+  function showToast(text) {
+    if (!toastEl) return;
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1600);
+  }
+
+  /* ---------------- 事件 ---------------- */
 
   function onAction(ev) {
     const btn = ev.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.getAttribute('data-action');
-    if (action === 'undo') { game = undo(game); clearSelection(); render(); }
-    else if (action === 'restart') { game = restart(game); clearSelection(); render(); }
-    else if (action === 'swap') { game = swapFirst(game); clearSelection(); render(); }
-    else if (action === 'copy-game') copyText(notationText(game), btn);
-    else if (action === 'copy-position') copyText(currentPosition(game), btn);
+    if (action === 'undo') handleUndo();
+    else if (action === 'restart') newGame();
+    else if (action === 'fullscreen') toggleFullscreen();
+    else if (action === 'copy-game') copyText(notationText(state.game), btn);
+    else if (action === 'copy-position') copyText(currentPosition(state.game), btn);
   }
 
-  drawStaticBoard();
-  render();
+  function setMode(mode) {
+    if (state.mode === mode) return;
+    state.mode = mode;
+    modeBtns.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-mode') === mode));
+    levelWrap.hidden = mode !== 'ai';
+    sideWrap.hidden = mode !== 'ai';
+    newGame();
+  }
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setMode(btn.getAttribute('data-mode')));
+  });
+
+  levelSelect.addEventListener('change', () => {
+    state.level = levelSelect.value;
+  });
+
+  sideSelect.addEventListener('change', () => {
+    state.humanSide = sideSelect.value === 'black' ? BLACK : RED;
+    newGame();
+  });
+
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && root.classList.contains('is-immersive')) {
+      root.classList.remove('is-immersive');
+      syncFullscreen();
+    }
+  });
+
   boardEl.addEventListener('click', onBoardClick);
   root.addEventListener('click', onAction);
+
+  drawStaticBoard();
+  levelWrap.hidden = false;
+  sideWrap.hidden = false;
+  render();
+  syncFullscreen();
 }
