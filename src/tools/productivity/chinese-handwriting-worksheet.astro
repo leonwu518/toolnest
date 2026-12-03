@@ -1,29 +1,46 @@
 ---
 import Icon from '../../components/Icon.astro';
+import PRESETS from '../../data/handwriting/presets.js';
 const { tool } = Astro.props;
 const ui = tool.ui;
 ---
 
 {/* 字帖生成器：控制面板 + 纸张预览共用同一套 DOM，打印时由 handwriting.css 的
     @media print 只保留 #hw-sheet，确保预览与打印逐像素一致。 */}
+<script type="application/json" data-hw-presets set:html={JSON.stringify(PRESETS)}></script>
 
 <div class="hw-layout">
   <div class="hw-controls">
     <div class="hw-section">
-      <span class="field-label">{ui.modesTitle}</span>
-      <div class="radio-row" style="margin-top:8px" role="radiogroup" aria-label={ui.modesTitle}>
+      <span class="field-label">{ui.contentModeTitle}</span>
+      <div class="radio-row" style="margin-top:8px" role="radiogroup" aria-label={ui.contentModeTitle}>
         <label class="radio-chip"><input type="radio" name="hw-mode" data-role="mode" value="free" checked /><span>{ui.modeFree}</span></label>
         <label class="radio-chip"><input type="radio" name="hw-mode" data-role="mode" value="name" /><span>{ui.modeName}</span></label>
         <label class="radio-chip"><input type="radio" name="hw-mode" data-role="mode" value="blank" /><span>{ui.modeBlank}</span></label>
-        <label class="radio-chip"><input type="radio" name="hw-mode" data-role="mode" value="char" /><span>{ui.modeChar}</span></label>
-        <label class="radio-chip"><input type="radio" name="hw-mode" data-role="mode" value="passage" /><span>{ui.modePassage}</span></label>
       </div>
     </div>
 
     <div class="hw-section">
       <label class="field-label" for="hw-input">{ui.inputLabel}</label>
-      <textarea class="textarea" id="hw-input" data-role="input" rows="3" placeholder={ui.inputPlaceholder}></textarea>
+      <textarea class="textarea" id="hw-input" data-role="input" rows="4" placeholder={ui.inputPlaceholder}></textarea>
       <p class="hw-hint">{ui.fontHint}</p>
+    </div>
+
+    <div class="hw-section">
+      <span class="field-label">{ui.presetsTitle}</span>
+      <div class="hw-presets" data-role="presets" style="margin-top:8px">
+        {PRESETS.map((p) => <button type="button" class="hw-preset" data-preset={p.id}>{p.label}</button>)}
+      </div>
+      <p class="hw-hint">{ui.presetsHint}</p>
+    </div>
+
+    <div class="hw-section">
+      <span class="field-label">{ui.composeTitle}</span>
+      <div class="radio-row" style="margin-top:8px" role="radiogroup" aria-label={ui.composeTitle}>
+        <label class="radio-chip"><input type="radio" name="hw-compose" data-role="compose" value="char" checked /><span>{ui.composeChar}</span></label>
+        <label class="radio-chip"><input type="radio" name="hw-compose" data-role="compose" value="passage" /><span>{ui.composePassage}</span></label>
+      </div>
+      <p class="hw-hint">{ui.composeHint}</p>
     </div>
 
     <div class="hw-section">
@@ -38,77 +55,38 @@ const ui = tool.ui;
 
     <div class="hw-section">
       <span class="field-label">{ui.traceTitle}</span>
-      <label class="check" style="margin-top:8px"><input type="checkbox" data-role="trace" /> {ui.traceToggle}</label>
-      <div class="field" style="margin-top:10px">
-        <label for="hw-trace-color">{ui.traceColor}</label>
-        <select class="select" id="hw-trace-color" data-role="trace-color">
-          <option value="red">{ui.traceRed}</option>
-          <option value="gray">{ui.traceGray}</option>
-          <option value="blue">{ui.traceLightBlue}</option>
-        </select>
+      <div class="radio-row" style="margin-top:8px" role="radiogroup" aria-label={ui.traceTitle}>
+        <label class="radio-chip"><input type="radio" name="hw-trace" data-role="trace" value="demo" checked /><span>{ui.traceDemo}</span></label>
+        <label class="radio-chip"><input type="radio" name="hw-trace" data-role="trace" value="trace" /><span>{ui.traceTrace}</span></label>
+        <label class="radio-chip"><input type="radio" name="hw-trace" data-role="trace" value="blank" /><span>{ui.traceBlank}</span></label>
       </div>
-    </div>
-
-    <div class="hw-section field-grid two">
-      <div class="field">
-        <label for="hw-font-size">{ui.fontSize}</label>
-        <input class="input" type="number" id="hw-font-size" data-role="font-size" min="12" max="72" step="1" value="36" />
-      </div>
-      <div class="field">
-        <label for="hw-repeat">{ui.repeatCount}</label>
-        <input class="input" type="number" id="hw-repeat" data-role="repeat" min="1" max="10" step="1" value="2" />
-      </div>
-      <div class="field">
-        <label for="hw-per-row">{ui.perRow}</label>
-        <input class="input" type="number" id="hw-per-row" data-role="per-row" min="1" max="12" step="1" value="8" />
-      </div>
-    </div>
-
-    <div class="hw-section">
-      <span class="field-label">{ui.paperTitle}</span>
-      <div class="field" style="margin-top:8px">
-        <label for="hw-paper">{ui.paperSize}</label>
-        <select class="select" id="hw-paper" data-role="paper">
-          <option value="a4" selected>{ui.paperA4}</option>
-          <option value="a5">{ui.paperA5}</option>
-          <option value="letter">{ui.paperLetter}</option>
-        </select>
-      </div>
-      <div class="field-grid four" style="margin-top:10px">
-        <div class="field"><label for="hw-mt">{ui.marginTop}</label><input class="input" type="number" id="hw-mt" data-role="margin-top" min="0" max="40" step="1" value="10" /></div>
-        <div class="field"><label for="hw-mb">{ui.marginBottom}</label><input class="input" type="number" id="hw-mb" data-role="margin-bottom" min="0" max="40" step="1" value="10" /></div>
-        <div class="field"><label for="hw-ml">{ui.marginLeft}</label><input class="input" type="number" id="hw-ml" data-role="margin-left" min="0" max="40" step="1" value="10" /></div>
-        <div class="field"><label for="hw-mr">{ui.marginRight}</label><input class="input" type="number" id="hw-mr" data-role="margin-right" min="0" max="40" step="1" value="10" /></div>
-      </div>
-      <p class="hw-hint">{ui.marginUnit}</p>
+      <p class="hw-hint">{ui.traceHint}</p>
     </div>
 
     <div class="hw-section">
       <span class="field-label">{ui.pinyinTitle}</span>
-      <label class="check" style="margin-top:8px"><input type="checkbox" data-role="pinyin" /> {ui.pinyinToggle}</label>
-      <label class="check" style="margin-top:6px"><input type="checkbox" data-role="pinyin-four" /> {ui.pinyinFourLine}</label>
-    </div>
-
-    <div class="hw-section">
-      <div class="hw-lib-note">
-        <Icon name="info" size={14} />
-        <span><strong>{ui.libraryTitle}</strong> — {ui.libraryHint}</span>
+      <div class="radio-row" style="margin-top:8px" role="radiogroup" aria-label={ui.pinyinTitle}>
+        <label class="radio-chip"><input type="radio" name="hw-pinyin" data-role="pinyin" value="on" /><span>{ui.pinyinOn}</span></label>
+        <label class="radio-chip"><input type="radio" name="hw-pinyin" data-role="pinyin" value="off" checked /><span>{ui.pinyinOff}</span></label>
       </div>
     </div>
 
+    <div class="hw-section">
+      <button type="button" class="btn btn-ghost btn-sm" data-role="guide"><Icon name="info" size={14} /> {ui.guideBtn}</button>
+    </div>
+
     <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-role="print"><Icon name="file-text" size={16} /> {ui.printBtn}</button>
       <button type="button" class="btn btn-ghost" data-role="clear"><Icon name="eraser" size={16} /> {ui.clearBtn}</button>
       <button type="button" class="btn btn-ghost" data-role="reset"><Icon name="rotate-ccw" size={16} /> {ui.resetBtn}</button>
     </div>
     <div class="alert alert-error" data-role="error" hidden></div>
-    <p class="hw-hint" style="margin-top:12px">{ui.printTip}</p>
   </div>
 
   <div class="hw-preview">
     <div class="hw-preview-head">
       <strong>{ui.previewTitle}</strong>
       <span data-role="stats" class="hw-stats"></span>
+      <button type="button" class="btn btn-primary btn-sm" data-role="print"><Icon name="file-text" size={16} /> {ui.printBtn}</button>
     </div>
     <p class="hw-hint">{ui.previewHint}</p>
     {/* 纸张容器：尺寸/边距由 CSS 变量驱动，打印时 100% 复用 */}

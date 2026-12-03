@@ -14,6 +14,7 @@
     "gen:icons": "node scripts/gen-icons.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "smoke:games": "node scripts/games-smoke.mjs",
+    "smoke:handwriting": "node scripts/handwriting-smoke.mjs",
     "seo:audit": "node scripts/seo-audit.mjs",
     "seo:monthly": "node scripts/seo-audit.mjs --monthly",
     "verify:analytics": "node scripts/verify-analytics.mjs"
