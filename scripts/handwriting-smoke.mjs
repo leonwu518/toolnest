@@ -78,6 +78,18 @@ await check('诗词快捷填充：6 个预设按钮', async () => {
   assert.equal(await page.$$eval('[data-preset]', (e) => e.length), 6);
 });
 
+await check('一年级常用字 41 字且包含「天土地」', async () => {
+  await page.click('[data-preset="grade1"]');
+  await page.evaluate(() => document.fonts.ready);
+  const r = await page.evaluate(() => ({
+    text: document.querySelector('[data-role="input"]').value,
+    filled: [...document.querySelectorAll('.hw-page:first-child .hw-glyph')].filter((e) => e.textContent).length,
+  }));
+  assert.equal(Array.from(r.text).length, 41);
+  assert.equal(r.filled, 41);
+  assert.ok(r.text.includes('天土地'));
+});
+
 await check('点静夜思：填入 20 字，切到原文连续，渲染 1 页', async () => {
   await page.click('[data-preset="jingyesi"]');
   await page.evaluate(() => document.fonts.ready);

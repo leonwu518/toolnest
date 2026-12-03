@@ -119,6 +119,14 @@ test('诗词预设 6 条且均为纯汉字', () => {
   }
 });
 
+test('一年级常用字 41 字，包含「天土地」且顺序正确', () => {
+  const g = PRESETS.find((p) => p.id === 'grade1');
+  const chars = Array.from(g.text);
+  assert.equal(chars.length, 41);
+  assert.equal(chars.slice(6, 10).join(''), '天土地日');
+  assert.equal(chars[40], '右');
+});
+
 test('静夜思 20 字，分 10 列 2 行', () => {
   const jys = PRESETS.find((p) => p.id === 'jingyesi');
   assert.equal(Array.from(jys.text).length, 20);
