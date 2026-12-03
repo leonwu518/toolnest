@@ -125,7 +125,7 @@ export default {
     heroBadge: 'Files never uploaded · No sign-up · Free to use',
     heroTitle: 'Text, images, PDFs, calculators —',
     heroTitleHighlight: 'ready when you are',
-    heroDesc: '{TOOL_COUNT} free online tools that run entirely in your browser. No uploads, no accounts, no data retained — just open the page and get work done.',
+    heroDesc: '{TOOL_COUNT} free online tools. Most run entirely in your browser; the translator uses a secure server-side API. No accounts, no file uploads, no data retained — just open the page and get work done.',
     statTools: 'free online tools',
     statSoftware: 'free apps reviewed',
     statLocal: 'local processing, privacy first',
@@ -169,7 +169,10 @@ export default {
     nextNeedFile: 'The previous file is too large to pass along — please choose it again here',
     privacyTitle: 'Privacy & data handling',
     privacyNote: 'This tool runs entirely in your browser. Text you type and files you choose are never uploaded to a server or saved by ToolWild. Closing the page removes everything.',
+    remoteNote: 'Translating needs a server: the text is sent over HTTPS to our translation provider and returned as a result. ToolWild does not store it. Recent translations stay in this browser only and can be cleared on the tool page.',
     localNote: 'Processed locally · No uploads',
+    remoteBadge: 'Server-assisted',
+    remotePrivacyTitle: 'How your text is handled',
     backToCategory: 'Back to category',
     toolsInCategory: 'More tools in this category',
     favoriteHint: 'Favorites and recent tools stay in this browser only — never uploaded and never synced across devices; find them under "My favorites" on the home page',
@@ -177,6 +180,7 @@ export default {
 
   categoryPage: {
     countLabel: '{n} tools available',
+    countLabelOne: '{n} tool available',
     emptyTitle: 'Tools in this category are in development',
     emptyDesc: 'The tools below are on the roadmap and not live yet. They will appear here once released — meanwhile, try tools from other categories.',
     roadmapTitle: 'Roadmap',
@@ -301,10 +305,10 @@ export default {
   dataPage: {
     technicalTitle: 'How local processing works',
     technicalBody: [
-      'Every tool reads and processes files inside your browser using the File API, Canvas and JavaScript. There is no backend API and no file upload request.',
+      'Except for the online translator, every tool reads and processes files inside your browser using the File API, Canvas and JavaScript. Files are never uploaded.',
       'File contents live only in the current page memory and are cleared when you close or reload the page. Files are never sent to our servers or third-party services.',
       'The "Use next" feature passes text results within the current tab via sessionStorage, which is cleared when the tab closes. Nothing is uploaded; large files must be selected again.',
-      'The only network requests are for this site\u2019s static assets and, on the production site only, an anonymous Google Analytics script. Neither receives your input or files.',
+      'Network requests are limited to this site\u2019s static assets, an anonymous Google Analytics script on the production site, and — only when you press Translate — the text you submitted to our /api/translate endpoint. Analytics never receives your input or files.',
     ],
     title: 'Local Data & Privacy | ToolWild',
     desc: 'ToolWild has no accounts. Favorites, recent tools, usage counts, theme and language preferences stay in your browser. Export a backup or clear them anytime.',
@@ -411,7 +415,8 @@ export default {
       h1: 'Privacy Policy',
       lead: 'Last updated: March 2025. This policy explains how ToolWild handles — and does not handle — your data.',
       sections: [
-        { h: 'The short version', p: ['ToolWild is a purely static website: no accounts, no backend database, no file upload endpoint. Text you type and files you choose are read and processed by JavaScript inside the current browser tab and never leave your device. We only receive your message and contact details when you contact us through the feedback form or email.'] },
+        { h: 'The short version', p: ['ToolWild is a static website: no accounts, no database, no file upload endpoint. For almost every tool, the text you type and the files you choose are processed by JavaScript inside the current browser tab and never leave your device. The one exception is the online translator, described below. We only receive your message and contact details when you contact us through the feedback form or email.'] },
+        { h: 'Online translator', p: ['The translator needs a server-side translation API. Text you submit is sent over HTTPS to our server and forwarded to a translation provider (Google Cloud Translation, DeepL or a self-hosted LibreTranslate instance) solely to produce the translation. ToolWild does not store that text, does not write it to logs, and does not use it for any other purpose. The provider processes it under its own terms. Recent translations are kept in your browser only and can be cleared on the tool page. Please do not translate passwords or other secrets.'] },
         { h: 'Local processing', p: ['Images, PDFs and spreadsheets are read through the browser File API and processed locally with pdf-lib, SheetJS and Canvas. Downloads are generated by the browser too. We cannot see or store these files.'] },
         { h: 'Feedback you choose to send', p: ['When you contact us through the feedback form or hello [at] toolwild [dot] com, we receive what you wrote and the contact details you provided (if any). We use that information only to reply to you and improve ToolWild — never to publish it, serve advertising, or connect it to anything you processed in a tool. Please do not include sensitive information or files in your feedback: we offer no file-upload channel for messages.'] },
         { h: 'Browser storage', p: ['For convenience we keep the following in localStorage: favorite tools, names of recently used tools, usage counts, dark mode and language preference. None of it contains file contents, all of it stays on your device, and it can be exported or cleared on the "Local Data & Privacy" page.'] },
@@ -441,7 +446,7 @@ export default {
       h1: 'Suggest a Tool',
       lead: 'Missing a tool? Describing your workflow helps us more than a tool name alone.',
       sections: [
-        { h: 'What we prioritize', p: ['Real, repetitive everyday tasks; features that can run fully in the browser without paid APIs; needs shared by both Chinese and English users.', 'Features that require uploading files to third-party services, accounts or paid APIs are out of scope for phase one.'] },
+        { h: 'What we prioritize', p: ['Real, repetitive everyday tasks; features that can run fully in the browser without paid APIs; needs shared by both Chinese and English users.', 'Most tools still follow that rule. The online translator is a deliberate exception: quality translation needs a server-side language API, so it runs through our own proxy with no account, no stored text and a clear notice on the page. Features that require uploading your files to third-party services or creating an account remain out of scope.'] },
       ],
       formTitle: 'Send your suggestion',
       formTool: 'Tool name or function',
@@ -473,7 +478,7 @@ export default {
     legalTitle: 'Legal',
     builtWith: 'Built with Astro 5 and vanilla JavaScript',
     copyright: '© 2025 ToolWild. All rights reserved.',
-    privacyShort: 'Tools run locally, files are never uploaded, and favorites stay on this device. Anonymous Google Analytics is used — see Privacy Policy.',
+    privacyShort: 'Most tools run locally and files are never uploaded. The translator sends text through our server to a translation API. Favorites stay on this device. Anonymous Google Analytics is used — see Privacy Policy.',
     links: {
       about: 'About Us', contact: 'Contact Us', privacy: 'Privacy Policy', terms: 'Terms of Use',
       suggest: 'Suggest a Tool', changelog: 'Changelog', data: 'Local Data & Privacy',
@@ -489,6 +494,7 @@ export default {
     text: { name: 'Text Tools', desc: 'Word counter, duplicate line remover, case converter, text diff and JSON formatter', seoTitle: 'Text Tools — Free Online Text Utilities | ToolWild', seoDesc: 'Free online text tools: word counter, duplicate line remover, case converter, text diff and JSON formatter. All run locally in your browser, no sign-up.', intro: 'Five practical tools for everyday writing work — from counting words to comparing two blocks of text.' },
     image: { name: 'Image Tools', desc: 'Compress images, resize dimensions and convert between JPG, PNG and WEBP', seoTitle: 'Image Tools — Compress, Resize & Convert Online | ToolWild', seoDesc: 'Free online image tools: compress image size, resize pixel dimensions, convert JPG / PNG / WEBP. Powered by browser Canvas, images never leave your device.', intro: 'Images are handled with the browser Canvas API — no uploads, no server-side storage.' },
     files: { name: 'PDF & Files', desc: 'Merge PDF, split PDF, images to PDF and Excel to CSV', seoTitle: 'PDF & File Tools — Merge, Split, Convert Online | ToolWild', seoDesc: 'Free online file tools: merge PDFs, split PDF by page range, convert images to PDF, convert Excel to CSV. Files are processed locally in your browser.', intro: 'PDF and spreadsheet handling happens entirely on your device — suitable for contracts, quotes and other sensitive files.' },
+    writing: { name: 'Writing & Language', desc: 'Online translator with automatic language detection and side-by-side results', seoTitle: 'Writing & Language Tools — Online Translator | ToolWild', seoDesc: 'Free writing and language tools: translate text between 28 languages with auto-detection, compare the original with the translation, and copy the result. No ads, no sign-up.', intro: 'Tools for working across languages. The translator sends text through our server to a professional translation API — the only ToolWild tool that is not fully local, and the page says so plainly.' },
     calculators: { name: 'Calculators', desc: 'Percentage, profit margin, unit conversion and date calculators', seoTitle: 'Online Calculators — Percentage, Margin, Units & Dates | ToolWild', seoDesc: 'Free online calculators: percentage, profit margin and markup, unit conversions, date difference and weekdays. Instant results, no sign-up.', intro: 'Common formulas turned into clear forms, with results and the calculation steps shown as you type.' },
     developer: { name: 'Developer Tools', desc: 'URL encode/decode, Base64 encode/decode and color conversion', seoTitle: 'Developer Tools — URL, Base64 & Color Converters | ToolWild', seoDesc: 'Free online developer tools: URL encoder/decoder, Base64 encoder/decoder for text and files, HEX / RGB / HSL color converter. Runs locally, no sign-up.', intro: 'Small utilities for debugging, with correct handling of Chinese and other Unicode text.' },
     productivity: { name: 'Productivity', desc: 'QR codes, Excel formula helper, CSV cleaner and batch text processing', seoTitle: 'Productivity Tools — QR Codes, Excel Formulas & CSV Cleaning | ToolWild', seoDesc: 'Free online productivity tools: QR code generator, Excel formula helper, CSV cleaner and batch text processing. Runs locally, no sign-up or uploads.', intro: 'Turning small repetitive tasks into a single page you can just open and finish — from QR codes to cleaning spreadsheets and batch-processing text.' },

@@ -15,3 +15,7 @@ reports/seo/monthly-*.md
 reports/seo/snapshot.json
 reports/seo/history.jsonl
 reports/seo/gsc-credentials.json
+
+# Wrangler 本地缓存
+.wrangler/
+.fn-build/

@@ -1,0 +1,315 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { onRequestGet, onRequestPost, statusPayload } from '../functions/api/translate.js';
+import { resetRateLimit } from '../functions/_lib/rate-limit.js';
+import {
+  countChars, detectLanguage, normalizeDetected, sanitizeHistory, pushHistory,
+} from '../src/scripts/tools/translator-core.js';
+
+/* ---------------- 纯逻辑 ---------------- */
+
+test('countChars 按码点计数，emoji 与中文都不重复计', () => {
+  assert.equal(countChars('你好'), 2);
+  assert.equal(countChars('hello'), 5);
+  assert.equal(countChars('👨‍👩‍👧'), 5); // ZWJ 家庭：5 个码点，与供应商计费口径一致
+  assert.equal(countChars(''), 0);
+});
+
+test('detectLanguage 识别主要文字系统', () => {
+  assert.equal(detectLanguage('今天天气很好，我们去公园散步。'), 'zh');
+  assert.equal(detectLanguage('今日はとても良い天気ですね。'), 'ja');
+  assert.equal(detectLanguage('오늘 날씨가 정말 좋네요.'), 'ko');
+  assert.equal(detectLanguage('Сегодня хорошая погода.'), 'ru');
+  assert.equal(detectLanguage('Сьогодні гарна погода, їдемо до Києва.'), 'uk');
+  assert.equal(detectLanguage('الطقس جميل اليوم.'), 'ar');
+  assert.equal(detectLanguage('วันนี้อากาศดีมาก'), 'th');
+  assert.equal(detectLanguage('आज मौसम बहुत अच्छा है।'), 'hi');
+  assert.equal(detectLanguage(''), '');
+});
+
+test('detectLanguage 对拉丁语系用停用词区分', () => {
+  assert.equal(detectLanguage('The weather is nice and we are going to the park with the children.'), 'en');
+  assert.equal(detectLanguage('El tiempo es muy bueno y vamos al parque con los niños.'), 'es');
+  assert.equal(detectLanguage('Le temps est très beau et nous allons au parc avec les enfants.'), 'fr');
+  assert.equal(detectLanguage('Das Wetter ist sehr schön und wir gehen mit den Kindern in den Park.'), 'de');
+  assert.equal(detectLanguage('Hôm nay thời tiết rất đẹp và chúng tôi đi công viên.'), 'vi');
+});
+
+test('normalizeDetected 归一化供应商返回的代码', () => {
+  assert.equal(normalizeDetected('ZH-HANT', ['en', 'zh', 'zh-TW']), 'zh-TW');
+  assert.equal(normalizeDetected('zh-CN', ['en', 'zh']), 'zh');
+  assert.equal(normalizeDetected('iw', ['en', 'he']), 'he');
+  assert.equal(normalizeDetected('EN', ['en', 'zh']), 'en');
+  assert.equal(normalizeDetected('xx', ['en']), '');
+});
+
+test('sanitizeHistory 过滤损坏记录并去重', () => {
+  const list = sanitizeHistory([
+    { id: 'a', at: 1, from: 'en', to: 'zh', text: 'hi', out: '你好' },
+    { id: 'a', at: 2, from: 'en', to: 'zh', text: 'dup', out: '重复' },
+    { id: 'b', text: '', out: 'x' },
+    null,
+    { id: 'c', at: 3, from: 'zh', to: 'en', text: '你好', out: 'hello' },
+  ]);
+  assert.equal(list.length, 2);
+  assert.deepEqual(list.map((x) => x.id), ['a', 'c']);
+});
+
+test('pushHistory 置顶、裁剪到上限', () => {
+  let list = [];
+  for (let i = 0; i < 12; i += 1) {
+    list = pushHistory(list, { id: String(i), at: i, from: 'en', to: 'zh', text: 't', out: 'o' }, 8);
+  }
+  assert.equal(list.length, 8);
+  assert.equal(list[0].id, '11');
+});
+
+/* ---------------- 接口 ---------------- */
+
+const baseEnv = () => ({ DEEPL_API_KEY: 'test-key:fx' });
+
+function postRequest(body, { ip = '203.0.113.7', contentType = 'application/json' } = {}) {
+  return new Request('https://www.toolwild.com/api/translate', {
+    method: 'POST',
+    headers: { 'content-type': contentType, 'CF-Connecting-IP': ip },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+function withFetch(mock, fn) {
+  const original = globalThis.fetch;
+  globalThis.fetch = mock;
+  return Promise.resolve(fn()).finally(() => { globalThis.fetch = original; });
+}
+
+test('GET 状态：未配置时 configured=false，仍返回语言表', async () => {
+  const res = await onRequestGet({ env: {} });
+  const data = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(data.configured, false);
+  assert.equal(data.provider, null);
+  assert.ok(data.languages.length >= 20);
+  assert.equal(data.maxChars, 5000);
+});
+
+test('GET 状态：配置 DeepL 后只暴露该供应商支持的语言', async () => {
+  const data = statusPayload({ DEEPL_API_KEY: 'k:fx' });
+  assert.equal(data.configured, true);
+  assert.equal(data.provider, 'deepl');
+  assert.ok(data.languages.some((l) => l.code === 'zh'));
+  assert.ok(data.languages.every((l) => l.code !== 'xx'));
+});
+
+test('未配置密钥：返回 503，且不产生任何译文', async () => {
+  const res = await onRequestPost({
+    request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }),
+    env: {},
+  });
+  const data = await res.json();
+  assert.equal(res.status, 503);
+  assert.equal(data.error, 'not_configured');
+  assert.equal(data.translation, undefined);
+  assert.equal(data.ok, false);
+});
+
+test('DeepL：请求打到 api-free，密钥不出现在响应里', async () => {
+  resetRateLimit();
+  let captured = null;
+  await withFetch(async (url, init) => {
+    captured = { url: String(url), init };
+    return new Response(JSON.stringify({
+      translations: [{ detected_source_language: 'EN', text: '你好' }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.1' }),
+      env: baseEnv(),
+    });
+    const raw = await res.clone().text();
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.translation, '你好');
+    assert.equal(data.detectedSource, 'en');
+    assert.ok(!raw.includes('test-key'));
+  });
+  assert.match(captured.url, /api-free\.deepl\.com\/v2\/translate/);
+  assert.equal(captured.init.headers.Authorization, 'DeepL-Auth-Key test-key:fx');
+  const body = JSON.parse(captured.init.body);
+  assert.deepEqual(body.text, ['hello']);
+  assert.equal(body.target_lang, 'ZH');
+  assert.equal(body.source_lang, undefined);
+});
+
+test('DeepL：付费 key 走 api.deepl.com，并带上源语言', async () => {
+  resetRateLimit();
+  let captured = null;
+  await withFetch(async (url, init) => {
+    captured = { url: String(url), init };
+    return new Response(JSON.stringify({ translations: [{ text: 'Hello' }] }), { status: 200 });
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: '你好', source: 'zh', target: 'en' }, { ip: '198.51.100.2' }),
+      env: { DEEPL_API_KEY: 'paid-key' },
+    });
+    assert.equal(res.status, 200);
+  });
+  assert.match(captured.url, /^https:\/\/api\.deepl\.com\/v2\/translate$/);
+  assert.equal(JSON.parse(captured.init.body).source_lang, 'ZH');
+});
+
+test('Google：还原 HTML 实体，密钥只在服务端 URL 中', async () => {
+  resetRateLimit();
+  let captured = null;
+  await withFetch(async (url, init) => {
+    captured = { url: String(url), init };
+    return new Response(JSON.stringify({
+      data: { translations: [{ translatedText: 'It&#39;s a &quot;test&quot; &amp; more', detectedSourceLanguage: 'zh-CN' }] },
+    }), { status: 200 });
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: '测试', source: 'auto', target: 'en' }, { ip: '198.51.100.3' }),
+      env: { GOOGLE_TRANSLATE_API_KEY: 'g-key' },
+    });
+    const raw = await res.clone().text();
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.translation, 'It\'s a "test" & more');
+    assert.equal(data.detectedSource, 'zh');
+    assert.ok(!raw.includes('g-key'));
+  });
+  assert.match(captured.url, /translation\.googleapis\.com/);
+  assert.match(captured.url, /key=g-key/);
+  const body = JSON.parse(captured.init.body);
+  assert.equal(body.target, 'en');
+  assert.equal(body.q, '测试');
+});
+
+test('LibreTranslate：调用自建实例的 /translate，可选 api_key', async () => {
+  resetRateLimit();
+  let captured = null;
+  await withFetch(async (url, init) => {
+    captured = { url: String(url), init };
+    return new Response(JSON.stringify({
+      translatedText: 'Bonjour', detectedLanguage: { language: 'en', confidence: 90 },
+    }), { status: 200 });
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'Hello', source: 'auto', target: 'fr' }, { ip: '198.51.100.4' }),
+      env: { TRANSLATE_PROVIDER: 'libre', LIBRETRANSLATE_URL: 'https://lt.example.com/', LIBRETRANSLATE_API_KEY: 'lt-key' },
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.translation, 'Bonjour');
+    assert.equal(data.detectedSource, 'en');
+  });
+  assert.equal(captured.url, 'https://lt.example.com/translate');
+  assert.equal(JSON.parse(captured.init.body).api_key, 'lt-key');
+});
+
+test('超出字符上限：413，且不调用供应商', async () => {
+  resetRateLimit();
+  let called = false;
+  await withFetch(async () => { called = true; return new Response('{}'); }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'a'.repeat(101), source: 'auto', target: 'zh' }, { ip: '198.51.100.5' }),
+      env: { ...baseEnv(), TRANSLATE_MAX_CHARS: '100' },
+    });
+    const data = await res.json();
+    assert.equal(res.status, 413);
+    assert.equal(data.error, 'too_long');
+    assert.equal(called, false);
+  });
+});
+
+test('源语言与目标语言相同：400', async () => {
+  resetRateLimit();
+  const res = await onRequestPost({
+    request: postRequest({ text: 'hello', source: 'en', target: 'en' }, { ip: '198.51.100.6' }),
+    env: baseEnv(),
+  });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'same_language');
+});
+
+test('未知语言：400', async () => {
+  resetRateLimit();
+  const res = await onRequestPost({
+    request: postRequest({ text: 'hello', source: 'auto', target: 'klingon' }, { ip: '198.51.100.7' }),
+    env: baseEnv(),
+  });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'unsupported_language');
+});
+
+test('限流：超过窗口上限返回 429', async () => {
+  resetRateLimit();
+  await withFetch(async () => new Response(JSON.stringify({ translations: [{ text: '你好' }] }), { status: 200 }), async () => {
+    const env = { ...baseEnv(), TRANSLATE_RATE_LIMIT: '2', TRANSLATE_RATE_WINDOW: '600' };
+    const make = () => onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.8' }),
+      env,
+    });
+    assert.equal((await make()).status, 200);
+    assert.equal((await make()).status, 200);
+    const third = await make();
+    assert.equal(third.status, 429);
+    const data = await third.json();
+    assert.equal(data.error, 'rate_limited');
+    assert.ok(data.retryAfter > 0);
+  });
+});
+
+test('供应商 5xx：502，错误信息不泄露上游细节', async () => {
+  resetRateLimit();
+  await withFetch(async () => new Response('upstream secret detail', { status: 500 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.9' }),
+      env: baseEnv(),
+    });
+    const raw = await res.text();
+    assert.equal(res.status, 502);
+    assert.ok(raw.includes('provider_error'));
+    assert.ok(!raw.includes('secret detail'));
+  });
+});
+
+test('供应商超时：504', async () => {
+  resetRateLimit();
+  await withFetch(async () => {
+    const err = new Error('aborted');
+    err.name = 'AbortError';
+    throw err;
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.10' }),
+      env: baseEnv(),
+    });
+    assert.equal(res.status, 504);
+    assert.equal((await res.json()).error, 'timeout');
+  });
+});
+
+test('非 JSON 请求：415；损坏 JSON：400', async () => {
+  resetRateLimit();
+  const res = await onRequestPost({
+    request: postRequest({ text: 'hello' }, { ip: '198.51.100.11', contentType: 'text/plain' }),
+    env: baseEnv(),
+  });
+  assert.equal(res.status, 415);
+
+  const bad = await onRequestPost({
+    request: postRequest('not-json', { ip: '198.51.100.12' }),
+    env: baseEnv(),
+  });
+  assert.equal(bad.status, 400);
+});
+
+test('空文本：400', async () => {
+  resetRateLimit();
+  const res = await onRequestPost({
+    request: postRequest({ text: '   ', source: 'auto', target: 'zh' }, { ip: '198.51.100.13' }),
+    env: baseEnv(),
+  });
+  assert.equal(res.status, 400);
+});

@@ -1,0 +1,111 @@
+---
+import Icon from '../../components/Icon.astro';
+import { LANGUAGES } from '../../data/translator-languages.js';
+import '../../styles/translator.css';
+
+/* 在线翻译：双栏对照界面。所有文案来自 i18n，脚本只负责状态与请求。
+ * 语言下拉框在构建期输出，未启用 JS 时也能看到支持范围。 */
+const { tool, lang } = Astro.props;
+const ui = tool.ui;
+const defaultTarget = lang === 'zh' ? 'zh' : 'en';
+const label = (l) => (lang === 'zh' ? l.zh : l.en);
+---
+<div class="tool-ui tr" data-role="translator">
+  <div class="alert tr-notice" data-role="notice" hidden>
+    <Icon name="info" size={16} />
+    <div>
+      <strong data-role="notice-title">{ui.unavailableTitle}</strong>
+      <p data-role="notice-body">{ui.unavailableBody}</p>
+    </div>
+  </div>
+
+  <div class="alert alert-error" data-role="error" role="alert" hidden></div>
+
+  <div class="tr-bar" role="group" aria-label={ui.toolbarLabel}>
+    <div class="tr-select">
+      <label for="tr-source">{ui.fromLabel}</label>
+      <select id="tr-source" class="select" data-role="source-lang" autocomplete="off">
+        <option value="auto">{ui.detect}</option>
+        {LANGUAGES.map((l) => <option value={l.code}>{label(l)}</option>)}
+      </select>
+    </div>
+
+    <button type="button" class="tr-swap" data-role="swap" title={ui.swap} aria-label={ui.swap}>
+      <Icon name="arrow-left-right" size={17} />
+    </button>
+
+    <div class="tr-select">
+      <label for="tr-target">{ui.toLabel}</label>
+      <select id="tr-target" class="select" data-role="target-lang" autocomplete="off">
+        {LANGUAGES.map((l) => <option value={l.code} selected={l.code === defaultTarget}>{label(l)}</option>)}
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-primary tr-go" data-role="translate">
+      <Icon name="languages" size={16} />
+      <span data-role="translate-label">{ui.translate}</span>
+    </button>
+  </div>
+
+  <div class="tr-panes">
+    <section class="tr-pane">
+      <div class="tr-pane-head">
+        <label class="tr-pane-title" for="tr-input">{ui.sourceLabel}</label>
+        <span class="tr-count" data-role="count" aria-live="off">0 / 5,000</span>
+      </div>
+      <textarea
+        id="tr-input"
+        class="tr-input"
+        data-role="input"
+        rows="10"
+        spellcheck="false"
+        placeholder={ui.sourcePlaceholder}
+        aria-label={ui.sourceLabel}
+      ></textarea>
+      <div class="tr-pane-foot">
+        <span class="tr-detect" data-role="detected"></span>
+        <button type="button" class="tr-textbtn" data-role="clear">
+          <Icon name="eraser" size={14} />
+          <span>{ui.clear}</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="tr-pane tr-pane-out">
+      <div class="tr-pane-head">
+        <span class="tr-pane-title">{ui.resultLabel}</span>
+        <button type="button" class="tr-textbtn" data-role="copy" disabled>
+          <Icon name="copy" size={14} />
+          <span>{ui.copy}</span>
+        </button>
+      </div>
+      <div class="tr-output" data-role="output" aria-live="polite">
+        <span class="tr-placeholder">{ui.resultPlaceholder}</span>
+      </div>
+      <div class="tr-pane-foot">
+        <span class="tr-meta" data-role="meta"></span>
+      </div>
+    </section>
+  </div>
+
+  <section class="tr-history" data-role="history-wrap" hidden>
+    <div class="tr-history-head">
+      <h3><Icon name="clock" size={15} /> {ui.historyTitle}</h3>
+      <button type="button" class="tr-textbtn" data-role="clear-history">
+        <Icon name="trash-2" size={14} />
+        <span>{ui.clearHistory}</span>
+      </button>
+    </div>
+    <ul class="tr-history-list" data-role="history"></ul>
+    <p class="tr-hint">{ui.historyHint}</p>
+  </section>
+
+  <details class="tr-langs">
+    <summary>{ui.supportedTitle}</summary>
+    <p class="tr-langs-intro">{ui.supportedList}</p>
+    <div class="tr-lang-chips" data-role="lang-chips">
+      {LANGUAGES.map((l) => <span class="tr-lang-chip">{label(l)}</span>)}
+    </div>
+    <p class="tr-hint">{ui.langNote}</p>
+  </details>
+</div>

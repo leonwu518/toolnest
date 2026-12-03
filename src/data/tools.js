@@ -11,6 +11,10 @@ export const tools = [
   { slug: 'text-diff',              category: 'text',         icon: 'git-compare', popular: false, recommended: false, isNew: true,  addedAt: '2025-03-12' },
   { slug: 'json-formatter',         category: 'text',         icon: 'braces',      popular: true,  recommended: true,  isNew: false, addedAt: '2025-01-08' },
 
+  // ---------- A2. 写作与语言 ----------
+  // remote: true 表示该工具需要服务端转发（翻译），页面会显示对应隐私说明
+  { slug: 'translator',             category: 'writing',      icon: 'languages',   popular: true,  recommended: true,  isNew: true,  remote: true, addedAt: '2026-12-04', updatedAt: '2026-12-04' },
+
   // ---------- B. 图片工具 ----------
   { slug: 'image-compressor',       category: 'image',        icon: 'minimize-2',  popular: true,  recommended: true,  isNew: false, addedAt: '2025-01-15' },
   { slug: 'image-resizer',          category: 'image',        icon: 'maximize-2',  popular: true,  recommended: false, isNew: false, addedAt: '2025-01-15' },

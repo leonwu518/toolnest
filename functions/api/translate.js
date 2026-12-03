@@ -1,0 +1,158 @@
+/**
+ * POST /api/translate —— 服务端翻译代理（Cloudflare Pages Function）
+ * GET  /api/translate —— 服务状态（是否已配置、支持语言、字符上限）
+ *
+ * 安全约束：
+ * 1. 供应商密钥只从环境变量读取，绝不出现在响应、前端代码或错误信息里。
+ * 2. 未配置任何供应商时返回 503，前端显示「服务暂不可用」，不生成任何伪造译文。
+ * 3. 单次字符上限、按 IP 限流、12 秒超时、固定错误码。
+ */
+import { LANGUAGES, getLanguage, providerCode, languagesFor } from '../_lib/languages.js';
+import { resolveProvider, callProvider, ProviderError } from '../_lib/providers.js';
+import { checkRateLimit } from '../_lib/rate-limit.js';
+
+const DEFAULT_MAX_CHARS = 5000;
+const HARD_MAX_CHARS = 10000;
+const MAX_BODY_BYTES = 96 * 1024;
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+function maxChars(env) {
+  const n = Number(env.TRANSLATE_MAX_CHARS) || DEFAULT_MAX_CHARS;
+  return Math.min(HARD_MAX_CHARS, Math.max(100, n));
+}
+
+function rateConfig(env) {
+  return {
+    requests: Math.max(1, Number(env.TRANSLATE_RATE_LIMIT) || 30),
+    windowSeconds: Math.max(60, Number(env.TRANSLATE_RATE_WINDOW) || 600),
+  };
+}
+
+function clientIp(request) {
+  return request.headers.get('CF-Connecting-IP')
+    || (request.headers.get('x-forwarded-for') || '').split(',')[0].trim()
+    || 'unknown';
+}
+
+function publicLanguages(provider) {
+  const list = provider ? languagesFor(provider.id) : LANGUAGES;
+  return list.map((l) => ({ code: l.code, en: l.en, zh: l.zh }));
+}
+
+export function statusPayload(env) {
+  const provider = resolveProvider(env);
+  const lim = rateConfig(env);
+  return {
+    ok: true,
+    configured: Boolean(provider),
+    provider: provider ? provider.id : null,
+    providerLabel: provider ? provider.label : null,
+    maxChars: maxChars(env),
+    rateLimit: { requests: lim.requests, windowSeconds: lim.windowSeconds },
+    languages: publicLanguages(provider),
+  };
+}
+
+export async function onRequestGet({ env }) {
+  return json(statusPayload(env));
+}
+
+export async function onRequestPost({ request, env }) {
+  const provider = resolveProvider(env);
+  if (!provider) {
+    return json({
+      ok: false,
+      error: 'not_configured',
+      message: 'Translation service is not configured on this server.',
+    }, 503);
+  }
+
+  const ip = clientIp(request);
+  const limit = await checkRateLimit(ip, env);
+  if (!limit.ok) {
+    return json({ ok: false, error: 'rate_limited', retryAfter: limit.retryAfter }, 429);
+  }
+
+  if (!/application\/json/i.test(request.headers.get('content-type') || '')) {
+    return json({ ok: false, error: 'invalid_request' }, 415);
+  }
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > MAX_BODY_BYTES) return json({ ok: false, error: 'too_long' }, 413);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: 'invalid_request' }, 400);
+  }
+
+  const text = typeof body?.text === 'string' ? body.text : '';
+  const sourceRaw = typeof body?.source === 'string' ? body.source : 'auto';
+  const targetRaw = typeof body?.target === 'string' ? body.target : '';
+
+  if (!text.trim()) return json({ ok: false, error: 'invalid_request' }, 400);
+  if (text.length > MAX_BODY_BYTES) return json({ ok: false, error: 'too_long' }, 413);
+
+  const chars = Array.from(text).length;
+  const cap = maxChars(env);
+  if (chars > cap) return json({ ok: false, error: 'too_long', maxChars: cap, chars }, 413);
+
+  const target = getLanguage(targetRaw);
+  if (!target) return json({ ok: false, error: 'unsupported_language', field: 'target' }, 400);
+
+  const source = sourceRaw === 'auto' ? 'auto' : (getLanguage(sourceRaw)?.code || '');
+  if (!source) return json({ ok: false, error: 'unsupported_language', field: 'source' }, 400);
+  if (source !== 'auto' && source === target.code) return json({ ok: false, error: 'same_language' }, 400);
+
+  if (!providerCode(target, provider.id, 'target')) {
+    return json({ ok: false, error: 'unsupported_language', field: 'target' }, 400);
+  }
+  if (source !== 'auto' && !providerCode(getLanguage(source), provider.id, 'source')) {
+    return json({ ok: false, error: 'unsupported_language', field: 'source' }, 400);
+  }
+
+  const controller = new AbortController();
+  const timeoutMs = Math.min(25000, Math.max(2000, Number(env.TRANSLATE_TIMEOUT_MS) || 12000));
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const result = await callProvider(provider, {
+      text,
+      source: source === 'auto' ? '' : source,
+      target: target.code,
+      signal: controller.signal,
+    });
+    return json({
+      ok: true,
+      translation: result.translation,
+      detectedSource: result.detectedSource || '',
+      source,
+      target: target.code,
+      provider: provider.id,
+      chars,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') return json({ ok: false, error: 'timeout' }, 504);
+    if (err instanceof ProviderError) {
+      if (err.code === 'rate_limited') return json({ ok: false, error: 'rate_limited', retryAfter: 30 }, 429);
+      if (err.code === 'unsupported_language') return json({ ok: false, error: 'unsupported_language' }, 400);
+      console.error('[translate] provider error', provider.id, err.code, String(err.detail || '').slice(0, 200));
+      return json({ ok: false, error: 'provider_error' }, 502);
+    }
+    console.error('[translate] unexpected error', String(err?.message || err).slice(0, 200));
+    return json({ ok: false, error: 'provider_error' }, 502);
+  } finally {
+    clearTimeout(timer);
+  }
+}

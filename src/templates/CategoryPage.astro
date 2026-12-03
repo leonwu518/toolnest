@@ -50,7 +50,7 @@ const plannedNames = dict.roadmap[category] || [];
   {list.length > 0 && (
     <section class="section-sm" style="padding-top:0">
       <div class="section-head">
-        <div><h2>{dict.categoryPage.availableTitle}</h2><p>{dict.categoryPage.countLabel.replace('{n}', String(list.length))}</p></div>
+        <div><h2>{dict.categoryPage.availableTitle}</h2><p>{(list.length === 1 ? dict.categoryPage.countLabelOne : dict.categoryPage.countLabel).replace('{n}', String(list.length))}</p></div>
       </div>
       <div class="tool-grid">
         {cards.map((c) => <ToolCard lang={lang} {...c} />)}

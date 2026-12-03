@@ -194,6 +194,59 @@ CSP 允许 `'unsafe-inline'` 脚本，仅用于 `<head>` 中防止主题闪烁�
 
 ---
 
+## 八、在线翻译服务配置
+
+翻译是本站唯一需要服务端的工具：`functions/api/translate.js` 以 Cloudflare Pages Function 形式部署，密钥只存在服务端环境变量中，浏览器只请求同源的 `/api/translate`。
+
+### 1. 部署形态
+
+| 方式 | 是否需要额外配置 |
+|---|---|
+| Cloudflare Pages 的 Git 集成（当前使用） | 不需要。构建时自动识别仓库根目录的 `functions/`，与 `dist/` 一起发布 |
+| `wrangler pages deploy dist` 直接上传 | 在仓库根目录执行，Wrangler 会一并编译 `functions/`；只上传 `dist` 而脱离仓库根目录会丢失接口 |
+
+本次已在本地用 `wrangler pages dev dist --binding ...` 实测：接口与静态页面同源工作。
+
+### 2. 环境变量（Settings → Environment variables）
+
+生产与预览环境都要配置。**不要加 `PUBLIC_` 前缀**，否则会被打进前端产物。
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `TRANSLATE_PROVIDER` | 否 | `auto`（默认）/ `deepl` / `google` / `libre`；`auto` 按 DeepL → Google → Libre 取第一个已配置的 |
+| `DEEPL_API_KEY` | 三选一 | DeepL API key；以 `:fx` 结尾自动走 `api-free.deepl.com`，否则走 `api.deepl.com` |
+| `GOOGLE_TRANSLATE_API_KEY` | 三选一 | Google Cloud Translation v2 的 API Key（需在 GCP 启用 Cloud Translation API 并绑定结算） |
+| `LIBRETRANSLATE_URL` | 三选一 | 自建实例地址，如 `https://lt.example.com`；不要填公共实例 |
+| `LIBRETRANSLATE_API_KEY` | 否 | 自建实例开启了 API key 时填写 |
+| `TRANSLATE_MAX_CHARS` | 否 | 单次字符上限，默认 5000，硬上限 10000 |
+| `TRANSLATE_RATE_LIMIT` | 否 | 每 IP 窗口内请求数，默认 30 |
+| `TRANSLATE_RATE_WINDOW` | 否 | 限流窗口秒数，默认 600 |
+| `TRANSLATE_TIMEOUT_MS` | 否 | 调用供应商超时，默认 12000 |
+
+> 未配置任何供应商时，接口返回 503 `not_configured`，页面显示「翻译服务暂不可用」并禁用翻译按钮，**不会返回任何伪造译文**。这是预期行为，不是故障。
+
+### 3. 可选：跨实例限流
+
+默认限流存在 Worker 实例内存里，冷启动会重置，属于尽力而为。需要更严格时：
+
+1. 创建 KV 命名空间：`npx wrangler kv namespace create TRANSLATE_KV`
+2. 在 Pages 项目 Settings → Functions → KV namespace bindings 绑定变量名 `TRANSLATE_KV`
+3. 代码会自动改用 KV 计数，无需改动
+
+### 4. 配置后的验收
+
+```bash
+curl -s https://www.toolwild.com/api/translate | head -c 300        # configured 应为 true
+curl -s -X POST https://www.toolwild.com/api/translate \
+  -H 'content-type: application/json' \
+  -d '{"text":"Hello","source":"auto","target":"zh"}'
+```
+
+响应中只应出现译文与 `provider`，**不应出现任何 key**。
+
+
+---
+
 ## 附录：本地冒烟测试的素材
 
 `npm run smoke` 会用 Chromium 真实上传文件。若 `/tmp/toolwild-fixtures` 不存在，可先生成：
