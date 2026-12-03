@@ -27,6 +27,10 @@ const en = dictionaries.en;
 /* GA4：仅在生产构建且配置了 PUBLIC_GA4_MEASUREMENT_ID 时注入官方 gtag.js */
 const GA4_ID = import.meta.env.PUBLIC_GA4_MEASUREMENT_ID || '';
 const ga4Enabled = import.meta.env.PROD && !!GA4_ID;
+/* Search Console 的 HTML 标记验证：留空则整段不渲染。
+   走环境变量而不是把码写进代码，是因为验证串属于账号凭据，
+   写进仓库会被历史记录永久保留，且换账号时还要再提交一次代码。 */
+const GSC_VERIFICATION = import.meta.env.PUBLIC_GSC_VERIFICATION || '';
 /* 工具上下文：埋点用（tool_name / tool_category / page_language） */
 const toolMeta = tool ? tools.find((t) => t.slug === tool) : null;
 
@@ -102,6 +106,7 @@ const siteLd = JSON.stringify({
   <link rel="canonical" href={canonical} />
   {links.alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}
   <meta name="robots" content="index, follow, max-image-preview:large" />
+  {GSC_VERIFICATION && <meta name="google-site-verification" content={GSC_VERIFICATION} />}
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="ToolWild" />
   <meta property="og:title" content={title} />
