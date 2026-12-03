@@ -38,6 +38,12 @@ export const socialSecurityUrl = (lang) => langPath(lang, 'social-security');
 export const socialSecurityCalculatorUrl = (lang, slug) => langPath(lang, `social-security/${slug}`);
 export const socialSecurityGuidesUrl = (lang) => langPath(lang, 'social-security/guides');
 
+/* 棋类游戏模块：/games/、/games/<slug>/、/games/board-games/
+ * 中文沿用语站既有的 /zh/ 前缀。 */
+export const gamesUrl = (lang) => langPath(lang, 'games');
+export const gameUrl = (lang, slug) => langPath(lang, `games/${slug}`);
+export const boardGamesUrl = (lang) => langPath(lang, 'games/board-games');
+
 export function absoluteUrl(path) {
   return new URL(path, SITE).href;
 }

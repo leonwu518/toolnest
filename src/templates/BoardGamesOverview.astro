@@ -1,0 +1,95 @@
+---
+/* 棋类对照总览 /games/board-games/ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/games.css';
+import { getDict } from '../i18n/index.js';
+import { langPath, gamesUrl, gameUrl, boardGamesUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.boardGamesPage;
+const path = boardGamesUrl(lang);
+
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: dict.gamesIndex.name, href: gamesUrl(lang) },
+  { label: t.name },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Article',
+      headline: t.h1,
+      url: absoluteUrl(path),
+      description: t.desc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      publisher: { '@type': 'Organization', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.title} description={t.desc} path={path} active="games">
+  <div class="game-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="game-lead">{t.lead}</p>
+    </header>
+
+    <section class="game-section">
+      <h2>{t.tableTitle}</h2>
+      <div class="game-table-wrap">
+        <table class="game-table">
+          <caption class="sr-only">{t.tableCaption}</caption>
+          <thead>
+            <tr>
+              <th>{t.colGame}</th>
+              <th>{t.colBoard}</th>
+              <th>{t.colPieces}</th>
+              <th>{t.colGoal}</th>
+              <th>{t.colEnd}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {t.rows.map((r) => (
+              <tr>
+                <td>{r.game}</td>
+                <td>{r.board}</td>
+                <td>{r.pieces}</td>
+                <td>{r.goal}</td>
+                <td>{r.end}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="game-section">
+      <h2>{t.howTitle}</h2>
+      <p class="game-sub">{t.howNote}</p>
+      <div class="game-callout">
+        <h3>{t.ctaTitle}</h3>
+        <p>{t.ctaNote}</p>
+        <p><a class="btn btn-primary" href={gameUrl(lang, 'chinese-chess')}>{t.ctaButton} →</a></p>
+      </div>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

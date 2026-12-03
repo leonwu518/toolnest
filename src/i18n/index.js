@@ -67,6 +67,20 @@ export function getSocialSecurityI18n(lang, slug) {
   };
 }
 
+/** 棋类游戏文案：英文兜底，目标语言覆盖，ui 做浅合并 */
+export function getGameI18n(lang, slug) {
+  const dict = getDict(lang);
+  const base = (en.games && en.games[slug]) || {};
+  const own = (dict.games && dict.games[slug]) || {};
+  return {
+    ...base,
+    ...own,
+    ui: { ...(base.ui || {}), ...(own.ui || {}) },
+    faqs: own.faqs || base.faqs || [],
+    howto: own.howto || base.howto || [],
+  };
+}
+
 /** 分类文案 */
 export function getCategoryI18n(lang, id) {
   const dict = getDict(lang);

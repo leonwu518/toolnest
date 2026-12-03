@@ -1,6 +1,7 @@
 import { nav as ssNavZh, socialSecurityIndex as ssIndexZh, socialSecurity as ssZhDict, guidesPage as ssGuidesZh } from './social-security-zh.js';
 import zhTools from './zh-tools.js';
 import financeZh, { nav as financeNavZh } from './finance-zh.js';
+import gamesZh, { nav as gamesNavZh } from './games-zh.js';
 
 export default {
   locale: 'zh',
@@ -24,6 +25,7 @@ export default {
     more: '更多',
     ...financeNavZh,
     ...ssNavZh,
+    ...gamesNavZh,
   },
 
   common: {
@@ -497,6 +499,9 @@ export default {
 
   financeIndex: financeZh.financeIndex,
   finance: financeZh.finance,
+  gamesIndex: gamesZh.gamesIndex,
+  boardGamesPage: gamesZh.boardGamesPage,
+  games: { 'chinese-chess': gamesZh.chineseChess },
   socialSecurityIndex: ssIndexZh,
   socialSecurity: ssZhDict,
   guidesPage: ssGuidesZh,

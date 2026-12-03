@@ -16,11 +16,12 @@ export const features = {
   software: true,   // 免费软件目录（2026-12-02 上线，8 款软件）
   socialSecurity: true, // 社保与退休（2026-12-02 上线，4 个计算器 + 办事指南；参数仅核实到厦门）
 
+  games: true,      // 棋类游戏（2026-12-03 上线，阶段一：中国象棋本地双人；不计入工具数）
+
   // ---- 规划中：未开发，保持 false ----
   knowledge: false,
   family: false,
   resources: false,
-  games: false,
   music: false,
   learning: false,
   minnan: false,

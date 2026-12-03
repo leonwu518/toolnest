@@ -3,8 +3,9 @@ import { activeCategories } from '../data/categories.js';
 import { liveCalculators } from '../data/finance.js';
 import { SOFTWARE, activeSoftwareCategories } from '../data/software.js';
 import { liveCalculators as ssCalculators } from '../data/social-security/calculators.js';
+import { liveGames } from '../data/games.js';
 import { isEnabled } from '../config/features.js';
-import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
+import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, gamesUrl, gameUrl, boardGamesUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
 
 export const prerender = true;
 
@@ -49,6 +50,12 @@ export function GET() {
       urls.push(entry(socialSecurityUrl(lang), { priority: '0.8', changefreq: 'weekly' }));
       for (const c of ssCalculators) urls.push(entry(socialSecurityCalculatorUrl(lang, c.slug), { priority: '0.8' }));
       urls.push(entry(socialSecurityGuidesUrl(lang), { priority: '0.6' }));
+    }
+    /* 棋类游戏：栏目首页 + 总览页 + 已发布游戏。开关关闭时整段不输出。 */
+    if (isEnabled('games')) {
+      urls.push(entry(gamesUrl(lang), { priority: '0.8', changefreq: 'weekly' }));
+      urls.push(entry(boardGamesUrl(lang), { priority: '0.6' }));
+      for (const g of liveGames) urls.push(entry(gameUrl(lang, g.slug), { priority: '0.8', lastmod: g.updatedAt }));
     }
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }

@@ -1,0 +1,129 @@
+/* 棋类游戏模块样式
+ *
+ * 骨架复用全站设计令牌（--bg / --text / --border / .btn 等，见 global.css），
+ * 这里只加游戏特有部分：棋盘、棋子、状态条、棋谱面板、规则表。
+ * 类名统一用 game- / chess- 前缀，不污染其他栏目。
+ */
+
+.game-shell { max-width: 1120px; }
+
+/* ---------- 板块卡片 ---------- */
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.game-card {
+  display: block; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-elevated); box-shadow: var(--shadow-sm); color: var(--text);
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.game-card:hover { border-color: var(--blue); text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow); }
+.game-card.is-planned { opacity: .7; cursor: default; }
+.game-card.is-planned:hover { transform: none; border-color: var(--border); box-shadow: var(--shadow-sm); }
+.game-card-icon {
+  width: 40px; height: 40px; border-radius: 10px; display: inline-grid; place-items: center;
+  background: var(--blue-soft); color: var(--blue); margin-bottom: 12px;
+}
+.game-card-icon svg { width: 22px; height: 22px; }
+.game-card h3 { margin: 0 0 6px; }
+.game-card p { margin: 0; color: var(--text-soft); font-size: .9rem; }
+.game-card-status {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  font-size: .72rem; font-weight: 600; background: var(--bg-subtle); color: var(--text-muted);
+  vertical-align: middle;
+}
+
+/* ---------- 内容区块 ---------- */
+.game-section { margin-top: 34px; }
+.game-section h2 { margin-bottom: 12px; }
+.game-sub { color: var(--text-soft); margin-bottom: 16px; }
+.game-lead { font-size: 1.02rem; color: var(--text-soft); max-width: 760px; }
+.game-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.game-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.game-table th, .game-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.game-table thead th { background: var(--bg-subtle); font-weight: 700; white-space: nowrap; }
+.game-table tbody tr:last-child td { border-bottom: 0; }
+.game-table td:first-child { font-weight: 600; white-space: nowrap; }
+
+.game-pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.game-piece-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; background: var(--bg-elevated); }
+.game-piece-card h4 { margin: 0 0 4px; font-size: 1rem; }
+.game-piece-card .en { color: var(--text-muted); font-size: .8rem; font-weight: 500; margin-left: 6px; }
+.game-piece-card p { margin: 0; color: var(--text-soft); font-size: .9rem; }
+
+.game-terms { display: grid; gap: 10px; }
+.game-term { border-left: 3px solid var(--blue); padding: 4px 0 4px 14px; }
+.game-term dt { font-weight: 700; }
+.game-term dd { margin: 4px 0 0; color: var(--text-soft); font-size: .92rem; }
+
+.game-howto { display: grid; gap: 14px; counter-reset: step; }
+.game-step { display: flex; gap: 14px; align-items: flex-start; }
+.game-step-no {
+  flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: .85rem;
+}
+.game-step h4 { margin: 3px 0 4px; }
+.game-step p { margin: 0; color: var(--text-soft); font-size: .92rem; }
+
+.game-faq details { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 8px; background: var(--bg-elevated); }
+.game-faq summary { cursor: pointer; font-weight: 600; }
+.game-faq p { margin: 10px 0 0; color: var(--text-soft); font-size: .92rem; }
+.game-disclaimer { margin-top: 26px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--text-muted); font-size: .85rem; }
+
+.game-callout { margin-top: 26px; border: 1px solid var(--blue-border); background: var(--blue-soft); border-radius: var(--radius); padding: 20px 22px; }
+.game-callout h3 { margin: 0 0 6px; }
+.game-callout p { margin: 0 0 8px; color: var(--text-soft); }
+.game-callout a { font-weight: 700; }
+
+/* ---------- 对弈区 ---------- */
+.game-play { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; margin-top: 8px; }
+@media (max-width: 900px) { .game-play { grid-template-columns: 1fr; } }
+
+.chess-stage { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elevated); padding: 16px; box-shadow: var(--shadow-sm); }
+.chess-status {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--bg-subtle);
+}
+.chess-turn { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.chess-turn-dot { width: 14px; height: 14px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 0 2px color-mix(in srgb, #dc2626 30%, transparent); }
+.chess-turn.is-black .chess-turn-dot { background: #1f2937; box-shadow: 0 0 0 2px color-mix(in srgb, #1f2937 30%, transparent); }
+html[data-theme="dark"] .chess-turn.is-black .chess-turn-dot { background: #cbd5e1; box-shadow: 0 0 0 2px color-mix(in srgb, #cbd5e1 30%, transparent); }
+.chess-check { color: var(--danger); font-weight: 800; letter-spacing: .04em; }
+
+.chess-board-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
+.chess-board { width: 100%; height: auto; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.chess-line { stroke: var(--text-soft); stroke-width: 1; opacity: .75; }
+.chess-line-strong { stroke: var(--text); stroke-width: 1.4; opacity: .85; }
+.chess-palace { stroke: var(--text-soft); stroke-width: 1; opacity: .6; }
+.chess-river-text { fill: var(--text-muted); font-size: 17px; font-weight: 700; letter-spacing: .35em; }
+.chess-coord { fill: var(--text-muted); font-size: 9px; }
+.chess-piece { cursor: pointer; }
+.chess-piece circle { stroke-width: 1.6; fill: #f5e9d0; }
+.chess-piece.red circle { stroke: #b91c1c; }
+.chess-piece.black circle { stroke: #1f2937; }
+.chess-piece text { font-size: 22px; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.chess-piece.red text { fill: #b91c1c; }
+.chess-piece.black text { fill: #1f2937; }
+.chess-piece.is-selected circle { fill: #ffe8a3; stroke-width: 2.6; }
+.chess-piece.is-last circle { stroke: var(--blue); stroke-width: 2.6; }
+.chess-hint { fill: var(--blue); opacity: .85; pointer-events: auto; cursor: pointer; }
+.chess-hint-capture { fill: none; stroke: var(--danger); stroke-width: 2.4; opacity: .9; pointer-events: auto; cursor: pointer; }
+.chess-piece.is-dim { opacity: .55; }
+
+.chess-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+.chess-panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elevated); padding: 16px; box-shadow: var(--shadow-sm); }
+.chess-panel h3 { margin: 0 0 10px; font-size: 1rem; }
+.chess-movelist { max-height: 360px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.chess-move-row { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 6px; padding: 6px 10px; font-size: .88rem; border-bottom: 1px solid var(--border); }
+.chess-move-row:last-child { border-bottom: 0; }
+.chess-move-row .n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.chess-move-row .red { color: #b91c1c; font-weight: 600; }
+.chess-move-row .black { color: var(--text-soft); font-weight: 600; }
+html[data-theme="dark"] .chess-move-row .black { color: #cbd5e1; }
+.chess-empty { padding: 18px 10px; text-align: center; color: var(--text-muted); font-size: .88rem; }
+.chess-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.chess-result {
+  margin-top: 12px; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--success-bg); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+}
+.chess-result h4 { margin: 0 0 4px; color: var(--success); }
+.chess-result p { margin: 0; color: var(--text-soft); font-size: .9rem; }

@@ -1,0 +1,12 @@
+---
+/* 英文：/games/<slug>/ 棋类游戏详情 */
+import BoardGamePage from '../../templates/BoardGamePage.astro';
+import { liveGames } from '../../data/games.js';
+
+export function getStaticPaths() {
+  return liveGames.map((g) => ({ params: { slug: g.slug } }));
+}
+
+const { slug } = Astro.params;
+---
+<BoardGamePage lang="en" slug={slug} />

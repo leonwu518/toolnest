@@ -19,6 +19,7 @@ const { activeCategories } = await import('../src/data/categories.js');
 const { liveCalculators, plannedCalculators } = await import('../src/data/finance.js');
 const { liveCalculators: ssCalculators } = await import('../src/data/social-security/calculators.js');
 const { SOFTWARE, SOFTWARE_CATEGORIES, activeSoftwareCategories } = await import('../src/data/software.js');
+const { liveGames, plannedGames } = await import('../src/data/games.js');
 const { isEnabled } = await import('../src/config/features.js');
 const { toolCount, softwareCount } = await import('../src/lib/counts.js');
 const STATIC_PAGES = ['about', 'contact', 'privacy', 'terms', 'suggest', 'changelog', 'data', 'feedback'];
@@ -50,6 +51,11 @@ for (const file of htmlFiles) {
   const isSsCalc = ssCalculators.some((c) => c.slug === ssSlug);
   const isSsIndex = /^\/social-security\/$/.test(url);
   const isSsGuides = /^\/social-security\/guides\/$/.test(url);
+  const gameSlug = /^\/games\/([^/]+)\/$/.exec(url)?.[1] || '';
+  const isGameDetail = liveGames.some((g) => g.slug === gameSlug);
+  const isGamesIndex = /^\/games\/$/.test(url);
+  const isGamesOverview = /^\/games\/board-games\/$/.test(url);
+  const isGamesPage = isGamesIndex || isGamesOverview || isGameDetail;
   const tag = url;
 
   const has = (re) => re.test(html);
@@ -161,6 +167,23 @@ for (const file of htmlFiles) {
     if (!html.includes('BreadcrumbList')) errors.push(`${tag} 缺少 BreadcrumbList 结构化数据`);
     if ((html.match(/class="sw-card"/g) || []).length < 1) errors.push(`${tag} 空分类页不应生成`);
   }
+  if (isGamesPage) {
+    if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 游戏页 H1 数量应为 1`);
+    if (!html.includes('BreadcrumbList')) errors.push(`${tag} 游戏页缺少 BreadcrumbList 结构化数据`);
+    if (!html.includes('application/ld+json')) errors.push(`${tag} 游戏页缺少 JSON-LD`);
+    /* 游戏不收集任何输入，不得有外发表单或外发请求 */
+    if (/<form[^>]+action=/.test(html)) errors.push(`${tag} 游戏页不应有外发表单`);
+    if (/fetch\(\s*['"]https?:/.test(html)) errors.push(`${tag} 游戏页脚本里有外发请求`);
+    if (isGameDetail) {
+      if (!html.includes('GameApplication')) errors.push(`${tag} 游戏详情缺少 GameApplication 结构化数据`);
+      if (!html.includes('FAQPage')) errors.push(`${tag} 游戏详情缺少 FAQPage 结构化数据`);
+      if (!html.includes('HowTo')) errors.push(`${tag} 游戏详情缺少 HowTo 结构化数据`);
+      const faqCount = (html.match(/"@type":"Question"/g) || []).length;
+      if (faqCount < 3) errors.push(`${tag} 游戏 FAQ 少于 3 条（${faqCount}）`);
+      if (!html.includes('data-role="board"')) errors.push(`${tag} 游戏详情缺少棋盘容器`);
+      if (!html.includes('data-role="move-list"')) errors.push(`${tag} 游戏详情缺少棋谱区`);
+    }
+  }
   checked++;
 }
 
@@ -205,6 +228,10 @@ for (const lang of ['zh', 'en']) {
     for (const s of SOFTWARE) required.push(`${pre}software/${s.slug}/index.html`);
     for (const c of activeSoftwareCategories) required.push(`${pre}software/${c.id}/index.html`);
   }
+  if (isEnabled('games')) {
+    required.push(`${pre}games/index.html`, `${pre}games/board-games/index.html`);
+    for (const g of liveGames) required.push(`${pre}games/${g.slug}/index.html`);
+  }
 }
 for (const p of required) if (!fs.existsSync(path.join(DIST, p))) errors.push(`缺少产物: ${p}`);
 
@@ -214,7 +241,9 @@ const sitemapUrls = (sitemap.match(/<loc>/g) || []).length;
 const finPageCount = isEnabled('finance') ? 1 + liveCalculators.length : 0;
 const swPageCount = isEnabled('software') ? 1 + SOFTWARE.length + activeSoftwareCategories.length : 0;
 const ssPageCount = isEnabled('socialSecurity') ? 2 + ssCalculators.length : 0;
-const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount);
+/* 棋类：栏目首页 + 总览页 + 已发布游戏（planned 不生成、不进 sitemap） */
+const gamesPageCount = isEnabled('games') ? 2 + liveGames.length : 0;
+const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount + gamesPageCount);
 if (sitemapUrls !== expectedUrls) errors.push(`sitemap URL 数应为 ${expectedUrls}，实际 ${sitemapUrls}`);
 if (sitemap.includes('/en/')) errors.push('sitemap 仍包含 /en/ URL');
 const loc = (u) => `<loc>https://www.toolwild.com${u}</loc>`;
@@ -244,6 +273,22 @@ for (const c of plannedCalculators) {
   if (sitemap.includes(loc(`/finance/${c.slug}/`))) errors.push(`未发布的计算器 ${c.slug} 出现在 sitemap`);
   for (const pre of ['', 'zh/']) {
     if (fs.existsSync(path.join(DIST, `${pre}finance/${c.slug}/index.html`))) errors.push(`未发布的计算器 ${c.slug} 生成了页面（${pre}finance/）`);
+  }
+}
+if (isEnabled('games')) {
+  for (const pre of ['', 'zh/']) {
+    if (!sitemap.includes(loc(`/${pre}games/`))) errors.push(`sitemap 缺少 /${pre}games/`);
+    if (!sitemap.includes(loc(`/${pre}games/board-games/`))) errors.push(`sitemap 缺少 /${pre}games/board-games/`);
+    for (const g of liveGames) {
+      if (!sitemap.includes(loc(`/${pre}games/${g.slug}/`))) errors.push(`sitemap 缺少 /${pre}games/${g.slug}/`);
+    }
+  }
+}
+/* planned 游戏不得进 sitemap，也不得生成页面 */
+for (const g of plannedGames) {
+  for (const pre of ['', 'zh/']) {
+    if (sitemap.includes(loc(`/${pre}games/${g.slug}/`))) errors.push(`未发布的游戏 ${g.slug} 出现在 sitemap`);
+    if (fs.existsSync(path.join(DIST, `${pre}games/${g.slug}/index.html`))) errors.push(`未发布的游戏 ${g.slug} 生成了页面`);
   }
 }
 if (isEnabled('software')) {

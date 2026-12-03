@@ -1,0 +1,150 @@
+---
+/* 棋类游戏详情共享外壳（阶段一：中国象棋） */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/games.css';
+import { getDict, getGameI18n } from '../i18n/index.js';
+import { gameBySlug } from '../data/games.js';
+import { langPath, gamesUrl, gameUrl, boardGamesUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang, slug } = Astro.props;
+const dict = getDict(lang);
+const meta = gameBySlug[slug];
+if (!meta || meta.status !== 'live') throw new Error(`游戏未发布或不存在: ${slug}`);
+
+const t = getGameI18n(lang, slug);
+const path = gameUrl(lang, slug);
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: dict.gamesIndex.name, href: gamesUrl(lang) },
+  { label: t.name },
+];
+
+/* 按 slug 动态加载棋盘 UI，缺失时构建失败 */
+const uiModules = import.meta.glob('../games/*.astro', { eager: true });
+const GameUI = uiModules[`../games/${slug}.astro`]?.default;
+if (slug === 'chinese-chess' && !GameUI) throw new Error(`棋盘 UI 缺失: src/games/${slug}.astro`);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: `${t.h1} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.seoDesc,
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Any (web browser)',
+      browserRequirements: 'Requires JavaScript',
+      isAccessibleForFree: true,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@type': 'Organization', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'HowTo',
+      name: t.howtoTitle,
+      step: (t.howto || []).map((s, i) => ({
+        '@type': 'HowToStep',
+        position: i + 1,
+        name: s.title,
+        text: s.text,
+      })),
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: (t.faqs || []).map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.seoTitle} description={t.seoDesc} path={path} active="games">
+  <div class="game-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="fin-tagline">{t.tagline}</p>
+      <p class="fin-lead">{t.lead}</p>
+    </header>
+
+    {GameUI && <GameUI lang={lang} />}
+
+    <section class="game-section">
+      <h2>{t.howtoTitle}</h2>
+      <div class="game-howto">
+        {(t.howto || []).map((s, i) => (
+          <div class="game-step">
+            <span class="game-step-no">{i + 1}</span>
+            <div>
+              <h4>{s.title}</h4>
+              <p>{s.text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="game-section">
+      <h2>{t.rulesTitle}</h2>
+      <p class="game-sub">{t.rulesLead}</p>
+      <h3>{t.piecesTitle}</h3>
+      <div class="game-pieces">
+        {(t.pieces || []).map((p) => (
+          <div class="game-piece-card">
+            <h4>{p.name}<span class="en">{p.en}</span></h4>
+            <p>{p.text}</p>
+          </div>
+        ))}
+      </div>
+      <h3 style="margin-top:22px">{t.termsTitle}</h3>
+      <dl class="game-terms">
+        {(t.terms || []).map((term) => (
+          <div class="game-term">
+            <dt>{term.term}</dt>
+            <dd>{term.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="game-section">
+      <h2>{t.faqsTitle}</h2>
+      <div class="game-faq">
+        {(t.faqs || []).map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <p class="game-disclaimer">{t.disclaimer}</p>
+
+    <section class="game-section">
+      <div class="game-callout is-plain">
+        <h3><Icon name="info" size={18} /> {dict.gamesIndex.boardGamesTitle}</h3>
+        <p><a href={boardGamesUrl(lang)}>{dict.gamesIndex.boardGamesCta} →</a></p>
+      </div>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

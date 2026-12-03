@@ -1,0 +1,106 @@
+---
+/* 棋类游戏板块首页 /games/ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/games.css';
+import { getDict } from '../i18n/index.js';
+import { liveGames, plannedGames } from '../data/games.js';
+import { langPath, gamesUrl, gameUrl, boardGamesUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.gamesIndex;
+const path = gamesUrl(lang);
+const L = (zh, en) => (lang === 'zh' ? zh : en);
+
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: t.name },
+];
+
+const items = liveGames.map((g) => ({
+  ...g,
+  name: g.name[lang],
+  tagline: lang === 'zh' ? '完整象棋规则 · 本地双人对弈' : 'Full rules · local two-player',
+  href: gameUrl(lang, g.slug),
+}));
+
+const planned = plannedGames.map((g) => ({ ...g, name: g.name[lang], note: g.note?.[lang] || '' }));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.h1} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.desc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.listTitle,
+      itemListElement: items.map((it, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: it.name,
+        url: absoluteUrl(it.href),
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.title} description={t.desc} path={path} active="games">
+  <div class="game-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.h1}</h1>
+      <p class="game-lead">{t.lead}</p>
+    </header>
+
+    <section class="game-section">
+      <h2>{t.listTitle}</h2>
+      <p class="game-sub">{t.listNote}</p>
+      <div class="game-grid">
+        {items.map((it) => (
+          <a class="game-card" href={it.href}>
+            <span class="game-card-icon"><Icon name={it.icon} size={22} /></span>
+            <h3>{it.name}</h3>
+            <p>{it.tagline}</p>
+          </a>
+        ))}
+        {planned.map((it) => (
+          <div class="game-card is-planned" aria-disabled="true">
+            <span class="game-card-icon"><Icon name={it.icon} size={22} /></span>
+            <h3>{it.name}<span class="game-card-status">{L('准备中', 'Planned')}</span></h3>
+            <p>{it.note}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="game-section">
+      <div class="game-callout">
+        <h3>{t.boardGamesTitle}</h3>
+        <p>{t.privacyNote}</p>
+        <p><a href={boardGamesUrl(lang)}>{t.boardGamesCta} →</a></p>
+      </div>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

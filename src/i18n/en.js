@@ -1,6 +1,7 @@
 import { nav as ssNavEn, socialSecurityIndex as ssIndexEn, socialSecurity as ssEnDict, guidesPage as ssGuidesEn } from './social-security-en.js';
 import enTools from './en-tools.js';
 import financeEn, { nav as financeNavEn } from './finance-en.js';
+import gamesEn, { nav as gamesNavEn } from './games-en.js';
 
 export default {
   locale: 'en',
@@ -24,6 +25,7 @@ export default {
     more: 'More',
     ...financeNavEn,
     ...ssNavEn,
+    ...gamesNavEn,
   },
 
   common: {
@@ -497,6 +499,9 @@ export default {
 
   financeIndex: financeEn.financeIndex,
   finance: financeEn.finance,
+  gamesIndex: gamesEn.gamesIndex,
+  boardGamesPage: gamesEn.boardGamesPage,
+  games: { 'chinese-chess': gamesEn.chineseChess },
   socialSecurityIndex: ssIndexEn,
   socialSecurity: ssEnDict,
   guidesPage: ssGuidesEn,
