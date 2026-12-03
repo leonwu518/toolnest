@@ -88,8 +88,8 @@
 }
 
 .gm-last-ring { fill: none; stroke: #f59e0b; stroke-width: 2.6; }
-.gm-win-ring { fill: none; stroke: #e11d48; stroke-width: 3; }
-.gm-win-line { stroke: rgba(225, 29, 72, .85); stroke-width: 5; stroke-linecap: round; }
+.gm-win-ring { fill: none; stroke: #f43f5e; stroke-width: 3.2; }
+.gm-win-line { stroke: rgba(244, 63, 94, .9); stroke-width: 5; stroke-linecap: round; }
 
 .gm-ghost .gm-ghost-stone { opacity: .34; }
 .gm-ghost .gm-ghost-stone.is-black { fill: #1f2328; }
@@ -161,7 +161,7 @@ html[data-theme="dark"] .gm-turn.is-white .gm-turn-dot { background: #fff; borde
 /* ---------- 结果浮层 ---------- */
 .gm-result {
   position: absolute; inset: 0; display: grid; place-items: end center;
-  padding: 0 12px 18px; border-radius: 16px; background: rgba(24, 18, 8, .18); z-index: 2;
+  padding: 0 12px 18px; border-radius: 16px; background: rgba(24, 18, 8, .06); z-index: 2;
 }
 .gm-result[hidden] { display: none; }
 .gm-result-card {
