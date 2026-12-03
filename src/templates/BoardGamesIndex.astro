@@ -22,7 +22,8 @@ const crumb = [
 const items = liveGames.map((g) => ({
   ...g,
   name: g.name[lang],
-  tagline: lang === 'zh' ? '完整象棋规则 · 人机与双人对弈' : 'Full rules · vs Computer or a friend',
+  /* 每款棋的简介来自各自文案，新增游戏不必再改这里 */
+  tagline: (dict.games && dict.games[g.slug] && dict.games[g.slug].tagline) || '',
   href: gameUrl(lang, g.slug),
 }));
 

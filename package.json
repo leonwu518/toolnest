@@ -18,7 +18,8 @@
     "seo:audit": "node scripts/seo-audit.mjs",
     "seo:monthly": "node scripts/seo-audit.mjs --monthly",
     "verify:analytics": "node scripts/verify-analytics.mjs",
-    "smoke:translator": "node scripts/translator-smoke.mjs"
+    "smoke:translator": "node scripts/translator-smoke.mjs",
+    "smoke:gomoku": "node scripts/gomoku-smoke.mjs"
   },
   "dependencies": {
     "astro": "^5.13.0",

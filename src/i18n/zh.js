@@ -507,7 +507,7 @@ export default {
   finance: financeZh.finance,
   gamesIndex: gamesZh.gamesIndex,
   boardGamesPage: gamesZh.boardGamesPage,
-  games: { 'chinese-chess': gamesZh.chineseChess },
+  games: { 'chinese-chess': gamesZh.chineseChess, gomoku: gamesZh.gomoku },
   socialSecurityIndex: ssIndexZh,
   socialSecurity: ssZhDict,
   guidesPage: ssGuidesZh,

@@ -48,8 +48,9 @@ export const GAMES = [
     icon: 'table',
     accent: 'violet',
     order: 3,
-    status: 'planned',
-    note: { en: 'Planned: freestyle and standard rule sets.', zh: '规划中：自由规则与标准规则。' },
+    status: 'live',
+    mode: 'both',
+    updatedAt: '2026-12-04',
   },
   {
     slug: 'chess',

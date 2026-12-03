@@ -1,0 +1,196 @@
+---
+/* 五子棋棋盘 UI（双人 / 人机）
+ * 静态骨架在这里输出，棋子、提示与结果由 ui.js 渲染。
+ * 规则在 rules.js，对局状态在 game.js，AI 在 ai.js（Web Worker 中运行）。
+ */
+import { getGameI18n } from '../i18n/index.js';
+import '../styles/gomoku.css';
+
+const { lang = 'en' } = Astro.props;
+const t = getGameI18n(lang, 'gomoku');
+const ui = t.ui;
+
+const PAD = 32;
+const GAP = 38;
+const BOARD = PAD * 2 + GAP * 14;
+const N = 15;
+const grid = Array.from({ length: N }, (_, i) => i);
+const stars = [[3, 3], [3, 11], [11, 3], [11, 11], [7, 7]];
+const px = (i) => PAD + i * GAP;
+---
+
+<div class="gm" data-role="app" data-lang={lang}>
+  <div class="gm-bar">
+    <div class="gm-modes" role="group" aria-label={ui.mode}>
+      <button type="button" class="gm-mode is-active" data-mode="ai" aria-pressed="true">{ui.modeAi}</button>
+      <button type="button" class="gm-mode" data-mode="pvp" aria-pressed="false">{ui.modePvp}</button>
+    </div>
+
+    <label class="gm-select" data-role="level-wrap">
+      <span>{ui.level}</span>
+      <select data-role="level">
+        <option value="easy">{ui.levelEasy}</option>
+        <option value="normal" selected>{ui.levelNormal}</option>
+        <option value="hard">{ui.levelHard}</option>
+      </select>
+    </label>
+
+    <div class="gm-bar-actions">
+      <button type="button" class="gm-btn gm-btn-icon" data-action="sound" data-role="sound-btn" aria-pressed="true" title={ui.soundOn} aria-label={ui.soundOn}>
+        <svg class="gm-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </svg>
+        <svg class="gm-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="m16 9 5 6" /><path d="m21 9-5 6" />
+        </svg>
+        <span data-role="sound-text">{ui.soundOn}</span>
+      </button>
+
+      <button type="button" class="gm-btn gm-btn-icon" data-action="undo" title={ui.undo} aria-label={ui.undo}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13" />
+        </svg>
+        <span>{ui.undo}</span>
+      </button>
+
+      <button type="button" class="gm-btn gm-btn-icon" data-action="restart" title={ui.restart} aria-label={ui.restart}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+        </svg>
+        <span>{ui.restart}</span>
+      </button>
+
+      <button type="button" class="gm-btn gm-btn-icon" data-action="swap" title={ui.swapFirst} aria-label={ui.swapFirst}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 8h13l-3-3" /><path d="M20 16H7l3 3" />
+        </svg>
+        <span>{ui.swapFirst}</span>
+      </button>
+
+      <button type="button" class="gm-btn gm-btn-icon gm-fs" data-action="fullscreen" data-role="fs-btn" aria-label={ui.fullscreen} title={ui.fullscreen}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" />
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+        <span data-role="fs-text">{ui.fullscreen}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="gm-layout">
+    <div class="gm-stage">
+      <div class="gm-player is-top" data-role="top-player">
+        <span class="gm-dot is-white" data-role="top-dot"></span>
+        <span class="gm-player-name" data-role="top-name">{ui.whiteName}</span>
+        <span class="gm-player-tag" data-role="top-tag" hidden>{ui.computer}</span>
+        <span class="gm-player-state" data-role="top-state" hidden>{ui.thinking}</span>
+      </div>
+
+      <div class="gm-board-wrap" data-role="board-wrap">
+        <svg
+          class="gm-board"
+          data-role="board"
+          viewBox={`0 0 ${BOARD} ${BOARD}`}
+          data-pad={PAD}
+          data-gap={GAP}
+          role="img"
+          aria-label={ui.boardLabel}
+        >
+          <defs>
+            <linearGradient id="gmWood" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f6e0b8" />
+              <stop offset=".48" stop-color="#eed0a0" />
+              <stop offset="1" stop-color="#e3c088" />
+            </linearGradient>
+            <pattern id="gmGrain" width="260" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-1.4)">
+              <line x1="0" y1="3" x2="260" y2="3" stroke="#a9741f" stroke-opacity=".05" stroke-width="1.1" />
+            </pattern>
+            <radialGradient id="gmBlack" cx="35%" cy="30%" r="72%">
+              <stop offset="0" stop-color="#6b7280" />
+              <stop offset=".42" stop-color="#333842" />
+              <stop offset="1" stop-color="#101216" />
+            </radialGradient>
+            <radialGradient id="gmWhite" cx="35%" cy="28%" r="74%">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset=".62" stop-color="#f4f6f8" />
+              <stop offset="1" stop-color="#d7dce3" />
+            </radialGradient>
+          </defs>
+
+          <rect x="0" y="0" width={BOARD} height={BOARD} rx="16" fill="url(#gmWood)" />
+          <rect x="0" y="0" width={BOARD} height={BOARD} rx="16" fill="url(#gmGrain)" />
+
+          <g class="gm-grid">
+            {grid.map((i) => (
+              <line class="gm-line" x1={px(0)} y1={px(i)} x2={px(N - 1)} y2={px(i)} />
+            ))}
+            {grid.map((i) => (
+              <line class="gm-line" x1={px(i)} y1={px(0)} x2={px(i)} y2={px(N - 1)} />
+            ))}
+            <rect class="gm-frame" x={px(0)} y={px(0)} width={px(N - 1) - px(0)} height={px(N - 1) - px(0)} />
+            {stars.map(([x, y]) => (
+              <circle class="gm-star" cx={px(x)} cy={px(y)} r="3.4" />
+            ))}
+          </g>
+
+          <g class="gm-last" data-role="last-layer"></g>
+          <g class="gm-stones" data-role="stone-layer"></g>
+          <g class="gm-ghost" data-role="ghost-layer" aria-hidden="true"></g>
+          <g class="gm-win" data-role="win-layer"></g>
+        </svg>
+
+        <div class="gm-result" data-role="result" hidden>
+          <div class="gm-result-card">
+            <h4 data-role="result-title">{ui.gameOver}</h4>
+            <p data-role="result-text"></p>
+            <button type="button" class="gm-btn is-primary" data-action="restart">{ui.newGame}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="gm-player is-bottom" data-role="bottom-player">
+        <span class="gm-dot is-black" data-role="bottom-dot"></span>
+        <span class="gm-player-name" data-role="bottom-name">{ui.blackName}</span>
+        <span class="gm-player-tag" data-role="bottom-tag" hidden>{ui.computer}</span>
+        <span class="gm-player-state" data-role="bottom-state" hidden>{ui.thinking}</span>
+      </div>
+    </div>
+
+    <aside class="gm-side">
+      <div class="gm-status-card">
+        <div class="gm-turn" data-role="turn">
+          <span class="gm-turn-dot" data-role="turn-dot"></span>
+          <span data-role="turn-text">{ui.blackToMove}</span>
+        </div>
+        <p class="gm-hint" data-role="hint">{ui.hintStart}</p>
+      </div>
+
+      <div class="gm-movebox">
+        <div class="gm-movehead">
+          <div class="gm-movehead-title">{ui.movesTitle}</div>
+          <span data-role="move-count">{ui.noMoves}</span>
+        </div>
+        <div class="gm-movelist" data-role="move-list">
+          <div class="gm-empty">{ui.movesEmpty}</div>
+        </div>
+        <div class="gm-copy">
+          <button type="button" class="gm-btn" data-action="copy">{ui.copyMoves}</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="gm-toast" data-role="toast" hidden></div>
+  <p class="gm-sr" data-role="live" aria-live="polite"></p>
+
+  <script type="application/json" data-role="ui" set:html={JSON.stringify(ui).replace(/</g, '\\u003c')}></script>
+</div>
+
+<script>
+  import { initGomokuUI } from '../scripts/games/gomoku/ui.js';
+
+  document.querySelectorAll('.gm').forEach((root) => {
+    const ui = JSON.parse(root.querySelector('[data-role="ui"]').textContent);
+    initGomokuUI(root, ui);
+  });
+</script>
