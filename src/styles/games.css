@@ -198,7 +198,6 @@ html[data-theme="dark"] .xq-dot.is-black { background: #cbd5e1; box-shadow: 0 0 
 .xq-line { stroke-width: 1.15; opacity: .85; }
 .xq-frame { stroke-width: 2.2; opacity: .92; }
 .xq-frame-inner { stroke-width: .9; opacity: .65; }
-.xq-tick { stroke: var(--xq-line); stroke-width: 1; fill: none; opacity: .7; }
 .xq-river {
   fill: #8a5a33; opacity: .5;
   font-family: "ToolWild WenKai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;

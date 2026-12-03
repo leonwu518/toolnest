@@ -40,12 +40,6 @@ const PIECE_NAME = {
   R: 'rook', C: 'cannon', P: 'pawn',
 };
 
-const CROSS_POINTS = [
-  [0, 3], [2, 3], [4, 3], [6, 3], [8, 3],
-  [0, 6], [2, 6], [4, 6], [6, 6], [8, 6],
-  [1, 2], [7, 2], [1, 7], [7, 7],
-];
-
 export function initChessUI(root, ui) {
   const boardEl = root.querySelector('[data-role="board"]');
   const boardWrap = root.querySelector('[data-role="board-wrap"]');
@@ -159,25 +153,6 @@ export function initChessUI(root, ui) {
     };
     palace(3, 0);
     palace(3, 7);
-
-    // 兵位、炮位的传统角标
-    const tick = (cx, cy) => {
-      const len = 7;
-      const gap = 5;
-      const arms = [
-        [1, 1], [1, -1], [-1, 1], [-1, -1],
-      ];
-      for (const [sx, sy] of arms) {
-        const ox = cx + (sx * gap);
-        const oy = cy + (sy * gap);
-        if (ox < PAD || ox > BW - PAD || oy < PAD || oy > BH - PAD) continue;
-        g.appendChild(svgEl('path', {
-          d: `M${ox} ${oy + sy * len} L${ox} ${oy} L${ox + sx * len} ${oy}`,
-          class: 'xq-tick',
-        }));
-      }
-    };
-    for (const [x, y] of CROSS_POINTS) tick(px(x), py(y));
 
     g.appendChild(svgEl('text', {
       x: px(1.1), y: (py(4) + py(5)) / 2 + 8, class: 'xq-river',
