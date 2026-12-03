@@ -38,6 +38,7 @@ export const tools = [
   { slug: 'excel-formula-helper',   category: 'productivity', icon: 'function-square', popular: false, recommended: false, isNew: true,  addedAt: '2026-11-27' },
   { slug: 'csv-cleaner',            category: 'productivity', icon: 'list-checks',    popular: false, recommended: false, isNew: true,  addedAt: '2026-11-27' },
   { slug: 'batch-text-processor',   category: 'productivity', icon: 'layers',         popular: false, recommended: false, isNew: true,  addedAt: '2026-11-27' },
+  { slug: 'chinese-handwriting-worksheet', category: 'productivity', icon: 'file-text', popular: false, recommended: true, isNew: true, addedAt: '2026-12-03', updatedAt: '2026-12-03' },
 
   // ---------- G. 外贸工厂 ----------
   { slug: 'cbm-calculator',          category: 'business',     icon: 'calculator',    popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28', updatedAt: '2026-12-01' },

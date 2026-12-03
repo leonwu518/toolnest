@@ -607,4 +607,44 @@ export default {
     },
   },
 
+  'chinese-handwriting-worksheet': {
+    name: 'Chinese Handwriting Worksheet Generator',
+    desc: 'Printable Chinese practice sheets: Tianzige, Mizige, Huigong and blank grids, with tracing, pinyin and five practice modes.',
+    short: 'Tianzige & Mizige practice sheets with tracing and pinyin',
+    seoTitle: 'Chinese Handwriting Worksheet Generator - Free Printable Practice Sheets',
+    seoDesc: 'Create free printable Chinese handwriting worksheets with Tianzige, Mizige, tracing, pinyin and custom text. Download A4 PDF practice sheets.',
+    keywords: ['tianzige', 'chinese handwriting worksheet', 'tian zi ge print', 'chinese character practice sheet', 'pinyin worksheet', '田字格'],
+    howto: {
+      steps: [
+        'Pick a practice mode: free text, name practice, blank sheet, character-by-character or continuous passage.',
+        'Enter the characters, then set grid style, tracing colour, font size, repeats and characters per row.',
+        'Choose paper (A4 / A5 / Letter) and margins; enable pinyin or the four-line pinyin grid if needed.',
+        'The preview updates live. When ready, click "Print / Save as PDF" and choose "Save as PDF" in the print dialog.',
+      ],
+    },
+    faqs: [
+      { q: 'Is my text uploaded anywhere?', a: 'No. All character processing, grid drawing and pinyin labelling happen in your browser. Text is never uploaded or stored and disappears when you close the page.' },
+      { q: 'How do I save it as a PDF?', a: 'Click "Print / Save as PDF", then pick "Save as PDF" (Chrome / Edge) or "Save as PDF" (Safari) as the destination. The page is already laid out for your chosen paper and margins, so preview matches output.' },
+      { q: 'Are the pinyin readings accurate?', a: 'Pinyin comes from a built-in table of about 5,000 common characters, using each character\'s most common reading. Multi-reading characters get only the default reading and rare characters may be left blank. We never guess a reading — please verify for teaching use.' },
+      { q: 'What is the difference between the grid styles?', a: 'Tianzige uses a dashed cross to split the square into four zones for beginners. Mizige adds two diagonals to guide stroke direction. Huigong uses nested frames to control character size and structure. Blank grid has no guide lines for advanced practice.' },
+      { q: 'What if printing adds a blank page or scales wrong?', a: 'In the print dialog set Scale to "Default / 100%", do not choose "Fit to page", and turn off headers and footers. Margins are already set for the chosen paper size; extra scaling causes blank pages or shrunken characters.' },
+    ],
+    ui: {
+      modesTitle: 'Practice mode', modeFree: 'Free text', modeName: 'Name practice', modeBlank: 'Blank sheet', modeChar: 'Character by character', modePassage: 'Continuous passage',
+      inputLabel: 'Practice text', inputPlaceholder: 'Enter characters, e.g. 天地玄黄 宇宙洪荒', namePlaceholder: 'Enter a name, e.g. 张三',
+      gridTitle: 'Grid style', gridTian: 'Tianzige', gridMi: 'Mizige', gridHui: 'Huigong', gridBlank: 'Blank',
+      traceTitle: 'Tracing', traceToggle: 'Enable tracing', traceColor: 'Tracing colour', traceRed: 'Red', traceGray: 'Grey', traceLightBlue: 'Light blue',
+      fontSize: 'Font size', repeatCount: 'Repeats per character', perRow: 'Characters per row',
+      paperTitle: 'Paper & layout', paperSize: 'Paper size', paperA4: 'A4', paperA5: 'A5', paperLetter: 'Letter',
+      marginTop: 'Top margin', marginBottom: 'Bottom margin', marginLeft: 'Left margin', marginRight: 'Right margin', marginUnit: 'mm',
+      pinyinTitle: 'Pinyin', pinyinToggle: 'Show pinyin', pinyinFourLine: 'Four-line pinyin grid',
+      previewTitle: 'Print preview', previewHint: 'The preview is the final print layout; changes update it live',
+      printBtn: 'Print / Save as PDF', clearBtn: 'Clear text', resetBtn: 'Restore defaults',
+      emptyPreview: 'Enter text to see the worksheet preview', charCount: '{n} characters', pageCount: 'About {n} pages',
+      printTip: 'When printing choose "Save as PDF", set scale to 100% and turn off headers and footers.',
+      libraryTitle: 'Character library', libraryHint: 'Common-character library import opens in the next stage. For now you can type any text directly.',
+      fontHint: 'Characters render with your system fonts, so printing stays correct on your device.',
+    },
+  },
+
 };

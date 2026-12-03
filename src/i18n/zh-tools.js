@@ -607,4 +607,44 @@ export default {
     },
   },
 
+  'chinese-handwriting-worksheet': {
+    name: '田字格字帖生成器',
+    desc: '生成可打印的汉字练字纸：田字格、米字格、回宫格与空白格，支持描红、拼音与四种练习模式。',
+    short: '田字格、米字格练字纸，支持描红与拼音',
+    seoTitle: 'Chinese Handwriting Worksheet Generator - Free Printable Practice Sheets',
+    seoDesc: 'Create free printable Chinese handwriting worksheets with Tianzige, Mizige, tracing, pinyin and custom text. Download A4 PDF practice sheets.',
+    keywords: ['田字格', '字帖生成器', '练字纸', '拼音字帖', '描红字帖', 'tianzige', 'chinese handwriting worksheet'],
+    howto: {
+      steps: [
+        '选择练习模式：自由文本、姓名练字、空白练习纸、逐字练习或原文连续。',
+        '输入要练习的汉字，设置格子类型、描红颜色、字号、重复次数与每行字数。',
+        '选择纸张（A4 / A5 / Letter）与页边距，需要拼音时开启拼音标注或四线格。',
+        '右侧预览实时更新；确认无误后点「打印 / 保存为 PDF」，在打印对话框中选择「另存为 PDF」。',
+      ],
+    },
+    faqs: [
+      { q: '文字会上传到服务器吗？', a: '不会。所有汉字处理、格子绘制与拼音标注都在你的浏览器本地完成，输入内容不上传、不保存，关闭页面即消失。' },
+      { q: '如何保存为 PDF？', a: '点「打印 / 保存为 PDF」后，在浏览器打印对话框的「目标打印机」里选择「另存为 PDF」（Chrome / Edge）或「存储为 PDF」（Safari）。页面已按所选纸张和页边距排好版，预览与打印一致。' },
+      { q: '拼音标注准确吗？', a: '拼音来自内置常用字表，取每个字的最常见读音，覆盖约 5000 个常用汉字。多音字只标默认读音，生僻字可能无标注。请按教学需要自行核对，本站不会为标不出拼音的字猜测读音。' },
+      { q: '田字格、米字格、回宫格有什么区别？', a: '田字格用十字虚线分四区，适合初学定位；米字格增加两条对角线，便于把握撇捺走向；回宫格用内外双框控制字的大小与结构；空白格无辅助线，适合已有基础后脱格练习。' },
+      { q: '打印出来有空白页或缩放不对怎么办？', a: '打印对话框里请把「缩放」设为「默认 / 100%」，不要选「适合页面」，并取消「页眉和页脚」。本站已按纸张尺寸设置页边距，重复这些缩放会导致多出空白页或字变小。' },
+    ],
+    ui: {
+      modesTitle: '练习模式', modeFree: '自由文本', modeName: '姓名练字', modeBlank: '空白练习纸', modeChar: '逐字练习', modePassage: '原文连续',
+      inputLabel: '练习内容', inputPlaceholder: '输入要练习的汉字，例如：天地玄黄 宇宙洪荒', namePlaceholder: '输入姓名，例如：张三',
+      gridTitle: '格子样式', gridTian: '田字格', gridMi: '米字格', gridHui: '回宫格', gridBlank: '空白格',
+      traceTitle: '描红', traceToggle: '开启描红', traceColor: '描红颜色', traceRed: '红色', traceGray: '灰色', traceLightBlue: '浅蓝',
+      fontSize: '字号', repeatCount: '每字重复次数', perRow: '每行字数',
+      paperTitle: '纸张与版式', paperSize: '纸张尺寸', paperA4: 'A4', paperA5: 'A5', paperLetter: 'Letter',
+      marginTop: '上边距', marginBottom: '下边距', marginLeft: '左边距', marginRight: '右边距', marginUnit: '毫米',
+      pinyinTitle: '拼音', pinyinToggle: '标注拼音', pinyinFourLine: '拼音四线格模式',
+      previewTitle: '打印预览', previewHint: '预览即最终打印效果，修改参数会实时更新',
+      printBtn: '打印 / 保存为 PDF', clearBtn: '清空内容', resetBtn: '恢复默认设置',
+      emptyPreview: '输入文字后这里会显示字帖预览', charCount: '共 {n} 个字', pageCount: '预计 {n} 页',
+      printTip: '打印时请选择「另存为 PDF」，缩放设为 100%，并关闭页眉页脚。',
+      libraryTitle: '常用字库', libraryHint: '常用汉字词库导入将在下一阶段开放。当前可直接输入任意文字。',
+      fontHint: '汉字使用系统字体渲染，打印时由本机字体保证正确显示。',
+    },
+  },
+
 };

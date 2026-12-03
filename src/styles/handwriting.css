@@ -1,0 +1,228 @@
+/* ============================================================
+   田字格字帖生成器 · 样式与打印规则
+
+   设计要点（打印与预览一致性）：
+   - #hw-sheet 是唯一被打印的容器，屏幕与打印共用同一份 DOM。
+   - 每张 .hw-page 固定为纸张Inner尺寸（纸高 − 上下边距），
+     用 grid 排格子；超过一页自动新建 .hw-page，不依赖浏览器分页。
+   - @page 的 size / margin 由 JS 写入 :root 的 CSS 变量，
+     打印与屏幕用同一组变量，避免两套尺寸计算。
+   - @media print 只隐藏控制面板，不改动纸张内容布局。
+   ============================================================ */
+
+.hw-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .hw-layout { grid-template-columns: 1fr; }
+}
+
+.hw-section {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.hw-section:first-child { padding-top: 0; }
+.hw-section.field-grid { border-bottom: 1px solid var(--border); }
+
+.hw-hint {
+  font-size: .76rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+.hw-stats { font-size: .78rem; color: var(--text-soft); margin-left: auto; }
+.hw-controls .field label,
+.hw-controls .field-label { font-size: .82rem; }
+.hw-controls .input,
+.hw-controls .select { width: 100%; }
+
+.hw-lib-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: .76rem;
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+.hw-lib-note svg { flex: none; margin-top: 2px; }
+
+/* ---------- 预览区 ---------- */
+.hw-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: .92rem;
+}
+.hw-preview {
+  min-width: 0;
+}
+.hw-paper {
+  --paper-w: 210mm;
+  --paper-inner-h: 277mm;
+  --margin-x: 10mm;
+  width: var(--paper-w);
+  max-width: 100%;
+  margin: 16px auto;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .14);
+  overflow: hidden;
+}
+.hw-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: var(--margin-x);
+  padding-top: var(--margin-top, 10mm);
+  padding-bottom: var(--margin-bottom, 10mm);
+}
+.hw-page {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--per-row, 8), minmax(0, 1fr));
+  grid-auto-rows: var(--cell-size, 20mm);
+  break-after: page;
+  page-break-after: always;
+}
+.hw-page:last-child { break-after: auto; page-break-after: auto; }
+
+.hw-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: .86rem;
+  padding: 40px 12px;
+}
+.hw-empty[hidden] { display: none; }
+
+/* ---------- 单格 ---------- */
+.hw-cell {
+  position: relative;
+  box-sizing: border-box;
+  border: 1px solid #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* 田字格：十字虚线 */
+.hw-cell[data-grid="tian"]::before,
+.hw-cell[data-grid="tian"]::after,
+.hw-cell[data-grid="mi"]::before,
+.hw-cell[data-grid="mi"]::after {
+  content: "";
+  position: absolute;
+  background: none;
+}
+.hw-cell[data-grid="tian"]::before,
+.hw-cell[data-grid="mi"]::before {
+  left: 50%; top: 0; bottom: 0;
+  border-left: 1px dashed #cbd5e1;
+}
+.hw-cell[data-grid="tian"]::after,
+.hw-cell[data-grid="mi"]::after {
+  top: 50%; left: 0; right: 0;
+  border-top: 1px dashed #cbd5e1;
+}
+/* 米字格：两条对角线（用背景线性渐变，避免额外 DOM） */
+.hw-cell[data-grid="mi"] {
+  background-image:
+    linear-gradient(to bottom right, transparent calc(50% - .5px), #cbd5e1 calc(50% - .5px), #cbd5e1 calc(50% + .5px), transparent calc(50% + .5px)),
+    linear-gradient(to bottom left, transparent calc(50% - .5px), #cbd5e1 calc(50% - .5px), #cbd5e1 calc(50% + .5px), transparent calc(50% + .5px));
+}
+/* 回宫格：内框 */
+.hw-cell[data-grid="hui"]::before {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border: 1px dashed #cbd5e1;
+  border-radius: 2px;
+}
+/* 空白格：只有外框，无伪元素 */
+
+.hw-glyph {
+  position: relative;
+  z-index: 1;
+  font-family: "Kaiti SC", "KaiTi", "STKaiti", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  font-size: var(--glyph-size, 36px);
+  line-height: 1;
+  color: #1e293b;
+  user-select: none;
+}
+.hw-glyph[data-trace="true"] { color: var(--trace-color, #dc2626); }
+
+.hw-pinyin {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  text-align: center;
+  font-family: "Times New Roman", serif;
+  font-size: var(--pinyin-size, 13px);
+  line-height: 1;
+  color: #334155;
+  pointer-events: none;
+}
+/* 四线格模式：在格子顶部加四条横线，拼音写在格内 */
+.hw-cell[data-fourline="true"] .hw-pinyin {
+  top: 8%;
+  padding: 0 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(25% - 1px),
+    #94a3b8 calc(25% - 1px),
+    #94a3b8 25%
+  );
+  background-size: 100% 60%;
+  background-repeat: no-repeat;
+  background-position: center top;
+}
+
+/* ============================================================
+   打印：控制面板全部隐藏，纸张铺满，@page 用 JS 注入的变量
+   ============================================================ */
+@media print {
+  @page {
+    size: var(--page-size, A4);
+    margin: var(--margin-top-mm, 10mm) var(--margin-right-mm, 10mm)
+            var(--margin-bottom-mm, 10mm) var(--margin-left-mm, 10mm);
+  }
+  html, body { background: #fff !important; }
+  .hw-controls,
+  .hw-preview-head,
+  .hw-preview > .hw-hint,
+  .tool-header,
+  .favorite-btn,
+  .content-grid,
+  .feedback-btn,
+  .next-tools,
+  .local-only-note,
+  .breadcrumb,
+  header,
+  footer { display: none !important; }
+
+  .hw-layout { display: block !important; }
+  .hw-preview { display: block !important; }
+  .hw-paper {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .hw-pages { padding: 0 !important; }
+  .hw-page {
+    width: 100% !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .hw-page:last-child { break-after: auto; page-break-after: auto; }
+  .hw-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
