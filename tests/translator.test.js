@@ -617,3 +617,29 @@ test('Workers AI 多块并发翻译，且译文顺序与原段落一致', async 
     assert.ok(data.translation.indexOf('译'.repeat(5)) === 0, '首块译文应排在最前');
   });
 });
+
+test('Workers AI 单块失败会重试一次，不因偶发抖动整篇失败', async () => {
+  resetRateLimit();
+  let failures = 0;
+  const env = {
+    AI: {
+      run: async (_model, args) => {
+        if (args.text.startsWith('Flaky') && failures === 0) {
+          failures += 1;
+          throw new Error('inference error');
+        }
+        return { translated_text: '好' };
+      },
+    },
+  };
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'Flaky sentence here.', source: 'en', target: 'zh' }, { ip: '198.51.100.48' }),
+      env,
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.translation, '好');
+  });
+  assert.equal(failures, 1);
+});

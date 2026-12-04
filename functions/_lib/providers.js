@@ -230,7 +230,7 @@ async function callFreeResilient({ text, source, targetCode, signal }) {
 /* m2m100 要的是语言全名（"chinese"），不是 ISO 码；简繁都归到 chinese */
 const M2M_NAMES = { zh: 'chinese', 'zh-CN': 'chinese', 'zh-TW': 'chinese' };
 const AI_CHUNK_CHARS = 900;
-const AI_TIMEOUT_MS = 12000;
+const AI_TIMEOUT_MS = 15000;
 const AI_CONCURRENCY = 3;
 
 function m2mName(code) {
@@ -292,7 +292,18 @@ export async function callWorkersAI(env, { text, source, target }) {
       const i = cursor;
       cursor += 1;
       const chunk = chunks[i];
-      parts[i] = chunk.trim() ? await runM2M(env, chunk, sourceName, targetName) : chunk;
+      if (!chunk.trim()) {
+        parts[i] = chunk;
+        continue;
+      }
+      try {
+        parts[i] = await runM2M(env, chunk, sourceName, targetName);
+      } catch (err) {
+        // 并发推理偶发超时/空结果：让这一块单独重试一次，不要整篇失败
+        if (err instanceof ProviderError && err.code === 'unsupported_language') throw err;
+        await sleep(400);
+        parts[i] = await runM2M(env, chunk, sourceName, targetName);
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(AI_CONCURRENCY, chunks.length) }, worker));
