@@ -452,6 +452,13 @@ html[data-theme="dark"] .tool-icon.accent-orange { background: #2e1d10; color: #
 .howto-list { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 11px; }
 .howto-list li { counter-increment: step; position: relative; padding: 12px 14px 12px 46px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .9rem; color: var(--text-soft); }
 .howto-list li::before { content: counter(step); position: absolute; left: 12px; top: 11px; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .78rem; font-weight: 700; display: grid; place-items: center; }
+
+/* 正文块里没有任何本站链接，但部分浏览器扩展会在悬停时给整段文字加下划线，
+ * 看起来像「整段都变成了链接」。这里显式关掉，避免误判；换成链接时请去掉对应选择器。 */
+.howto-list li, .howto-list li *,
+.faq-answer, .faq-answer *,
+.privacy-note, .privacy-note *,
+.release, .release * { text-decoration: none !important; }
 .faq-item { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 10px; overflow: hidden; }
 .faq-item summary { padding: 14px 16px; cursor: pointer; font-weight: 650; font-size: .92rem; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .faq-item summary::-webkit-details-marker { display: none; }
