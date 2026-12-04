@@ -388,7 +388,7 @@ test('免费通道：上游持续 429 → provider_busy（不冒充用户限流�
     assert.equal(res.status, 503);
     assert.equal((await res.json()).error, 'provider_busy');
   });
-  assert.equal(hits, 3, '应对同一段文本最多重试 3 个入口');
+  assert.equal(hits, 4, '应对同一段文本最多重试 4 个入口');
 });
 
 test('免费通道：首次 429、重试成功 → 正常返回译文', async () => {

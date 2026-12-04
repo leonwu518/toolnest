@@ -102,7 +102,7 @@ const FREE_HOSTS = [
   'https://translate.googleapis.cn/translate_a/single',
 ];
 const FREE_CHUNK_CHARS = 1800;
-const FREE_ATTEMPTS = 3;
+const FREE_ATTEMPTS = 4;
 
 /** 把长文本切成 ≤ max 的块，块内保留原始空白，便于拼回时还原换行 */
 export function splitForFree(text, max = FREE_CHUNK_CHARS) {
@@ -203,7 +203,7 @@ async function callFreeResilient({ text, source, targetCode, signal }) {
       if (err?.name === 'AbortError') throw err;
       last = err;
       if (attempt < FREE_ATTEMPTS - 1) {
-        const wait = 220 + attempt * 380 + Math.round(Math.random() * 160);
+        const wait = 350 * 2 ** attempt + Math.round(Math.random() * 200);
         try {
           await sleep(wait, signal);
         } catch (e) {
