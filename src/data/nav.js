@@ -1,4 +1,6 @@
 import { isEnabled } from '../config/features.js';
+import { tools } from './tools.js';
+import { activeCategories } from './categories.js';
 
 /**
  * 导航注册表
@@ -42,22 +44,35 @@ export const MODULES = [
 ];
 
 /**
- * Tools 一级导航分组
+ * 工具分类分组：直接由 tools.js + categories.js 派生
  *
- * 工具总入口 + 财务计算器分组。分组里只放已经能打开的页面：
- * 参数没核实完的计算器（养老金）标记 soon，渲染成不可点击的说明项，
- * 绝不生成 href 为空或指向 404 的链接。
+ * 「全部工具」下拉里的分类列表不手写——新增一个工具只要在 tools.js 加一条，
+ * 导航自动多出这一项，不会出现「页面上有、菜单里没有」的脱节。
+ * 每个分组的标题本身是分类页 /category/<id>/ 的入口。
  */
-export const TOOLS_NAV = {
-  id: 'tools',
-  labelKey: 'allTools',
-  path: 'tools',
-  activeKeys: ['allTools', 'finance', 'socialSecurity'],
-  order: 1,
+const categoryGroups = activeCategories.map((c) => ({
+  id: c.id,
+  catId: c.id,
+  path: `category/${c.id}`,
+  items: tools
+    .filter((t) => t.category === c.id)
+    .map((t) => ({ slug: t.slug, path: `tools/${t.slug}` })),
+}));
+
+const groupById = Object.fromEntries(categoryGroups.map((g) => [g.id, g]));
+
+/**
+ * 财务计算器分组：/finance/ 与 /social-security/ 两个栏目
+ *
+ * 这两个栏目本质都是计算器，所以不另开一个「计算器」二级菜单，
+ * 而是和通用计算器排在同一列——顶栏里不会同时出现两个「计算器」入口。
+ * 只放能真正打开的页面：养老金参数没核实完，登记为 soon。
+ */
+const financeGroup = {
+  id: 'finance',
+  labelKey: 'financeCalculators',
+  path: 'finance',
   items: [
-    /* 不含「全部工具」链接：分组标题本身已经指向 /tools/，再列一条就是重复入口。
-       分组标题同时是可点击的栏目入口 /finance/。 */
-    { type: 'section', id: 'finance', labelKey: 'financeCalculators', path: 'finance' },
     { id: 'mortgage', labelKey: 'calcMortgage', path: 'finance/mortgage-calculator' },
     { id: 'bankInterest', labelKey: 'calcBankInterest', path: 'finance/bank-interest-calculator' },
     { id: 'savings', labelKey: 'calcSavings', path: 'finance/compound-interest-calculator' },
@@ -66,6 +81,27 @@ export const TOOLS_NAV = {
     { id: 'socialSecurity', labelKey: 'calcSocialSecurity', path: 'social-security' },
     { id: 'retirement', labelKey: 'calcRetirement', path: 'social-security/retirement-age' },
     { id: 'medicalInsurance', labelKey: 'calcMedicalInsurance', path: 'social-security/medical-insurance' },
+  ],
+};
+
+/**
+ * Tools 一级导航分组（mega 三列）
+ *
+ * 列内按分类分组、组内列出该分类下的全部工具，共 28 个工具 + 7 个财务/社保计算器，
+ * 覆盖 /tools/ 页上能看到的每一个卡片。
+ * 分列依据是分类的 order：阅读/图像/文件一列，计算器类一列，写作/开发/效率/外贸一列。
+ */
+export const TOOLS_NAV = {
+  id: 'tools',
+  labelKey: 'allTools',
+  path: 'tools',
+  /* 分类页与工具详情页的 active 传的是分类 id，这里一并纳入，选中态才不会丢 */
+  activeKeys: ['allTools', 'finance', 'socialSecurity', ...activeCategories.map((c) => c.id)],
+  order: 1,
+  columns: [
+    { id: 'col-read', groups: [groupById.text, groupById.image, groupById.files] },
+    { id: 'col-calc', groups: [groupById.calculators, financeGroup] },
+    { id: 'col-work', groups: [groupById.writing, groupById.developer, groupById.productivity, groupById.business] },
   ],
 };
 

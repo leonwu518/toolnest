@@ -68,6 +68,26 @@ for (const file of htmlFiles) {
   const isLearnPage = isLearnIndex || isLearnEducation || isLearnSection;
   const tag = url;
 
+  /* 首页顶栏下拉：菜单必须覆盖 /tools/ 上能看到的每一个工具和分类。
+   * 少一个工具，用户只能去搜索页碰运气；多一条不存在的链接，点进去就是 404。 */
+  if (url === '/' || url === '/zh/') {
+    const pre = lang === 'zh' ? '/zh' : '';
+    const navHtml = /<nav class="main-nav"[\s\S]*?<\/nav>/.exec(html)?.[0] || '';
+    if (!navHtml.includes('nav-mega')) errors.push(`${tag} 顶栏缺少「全部工具」mega 菜单`);
+    for (const t of tools) {
+      if (!navHtml.includes(`href="${pre}/tools/${t.slug}/"`)) errors.push(`${tag} 顶栏菜单缺少工具 ${t.slug}`);
+    }
+    for (const c of activeCategories) {
+      if (!navHtml.includes(`href="${pre}/category/${c.id}/"`)) errors.push(`${tag} 顶栏菜单缺少分类 ${c.id}`);
+    }
+    for (const m of navHtml.matchAll(/href="(\/(?:zh\/)?[^"#?]*)"/g)) {
+      const target = m[1].replace(/^\//, '');
+      if (target && !fs.existsSync(path.join(DIST, target, 'index.html'))) {
+        errors.push(`${tag} 顶栏菜单指向不存在的页面: ${m[1]}`);
+      }
+    }
+  }
+
   const has = (re) => re.test(html);
   if (!has(/<title>[^<]+<\/title>/)) errors.push(`${tag} 缺少 title`);
   if (!has(/<meta name="description" content="[^"]{20,}"/)) errors.push(`${tag} 缺少有效 description`);

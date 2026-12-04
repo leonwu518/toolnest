@@ -216,6 +216,25 @@ button { cursor: pointer; }
 .nav-dropdown-head.is-active { color: var(--blue); }
 .nav-dropdown-head svg { flex: none; opacity: 0; transition: opacity .14s ease; }
 .nav-dropdown-head:hover svg { opacity: .8; }
+
+/* 「全部工具」mega 菜单：三列并排，列内按分类分组。
+   28 个工具 + 7 个财务/社保计算器共 35 项，单列排下来会顶出首屏，
+   所以横向分列；视口偏矮时整体可滚动，不会把菜单截断。 */
+.nav-dropdown.nav-mega {
+  flex-direction: row; align-items: flex-start; gap: 8px;
+  /* width: max-content：绝对定位元素默认按 shrink-to-fit 算宽，
+     长工具名（Chinese Handwriting Worksheet Generator）会被压窄后裁掉 */
+  width: max-content; min-width: 0; padding: 10px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 120px); overflow-y: auto;
+}
+.nav-mega-col { display: flex; flex-direction: column; gap: 1px; flex: 0 0 auto; min-width: 188px; }
+.nav-mega-group { display: flex; flex-direction: column; gap: 1px; }
+/* 同一列里第二组起用分隔线断开；第一组不需要（:first-child 规则会把它去掉） */
+.nav-mega .nav-mega-group + .nav-mega-group .nav-dropdown-head {
+  margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border);
+}
+.nav-mega .nav-dropdown-head { margin: 0; padding: 7px 10px 4px; }
 /* 三级条目：缩进 + 短引导线，和二级中心区分开 */
 .nav-dropdown-sub { position: relative; padding-left: 24px !important; }
 .nav-dropdown-sub::before {
@@ -283,6 +302,11 @@ html[data-theme="dark"] [data-action="theme-toggle"] [data-icon="moon"] { displa
   .nav-dropdown a { padding: 8px 10px; font-size: .9rem; }
   .nav-dropdown-head { margin: 8px 0 2px; padding: 8px 10px 2px; }
   .nav-dropdown-soon { padding: 8px 10px; }
+  /* mega 菜单在汉堡里改单列：横向三列在 390px 下必然溢出 */
+  .nav-dropdown.nav-mega { flex-direction: column; gap: 0; padding: 0; width: auto; max-height: none; max-width: none; overflow: visible; }
+  .nav-mega-col { min-width: 0; }
+  .nav-mega .nav-dropdown-head { margin: 8px 0 2px; padding: 8px 10px 2px; }
+  .nav-mega .nav-mega-group + .nav-mega-group .nav-dropdown-head { margin-top: 8px; padding-top: 5px; }
 }
 
 /* 英文页面 1021–1439px：与移动端相同的汉堡菜单，避免导航尾项被裁剪或与操作区重叠 */
@@ -311,6 +335,10 @@ html[data-theme="dark"] [data-action="theme-toggle"] [data-icon="moon"] { displa
   html:lang(en) .nav-dropdown a { padding: 8px 10px; font-size: .9rem; }
   html:lang(en) .nav-dropdown-head { margin: 8px 0 2px; padding: 8px 10px 2px; }
   html:lang(en) .nav-dropdown-soon { padding: 8px 10px; }
+  html:lang(en) .nav-dropdown.nav-mega { flex-direction: column; gap: 0; padding: 0; width: auto; max-height: none; max-width: none; overflow: visible; }
+  html:lang(en) .nav-mega-col { min-width: 0; }
+  html:lang(en) .nav-mega .nav-dropdown-head { margin: 8px 0 2px; padding: 8px 10px 2px; }
+  html:lang(en) .nav-mega .nav-mega-group + .nav-mega-group .nav-dropdown-head { margin-top: 8px; padding-top: 5px; }
 }
 
 /* ---------- Hero / 首页 ---------- */

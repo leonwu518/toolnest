@@ -9,9 +9,14 @@ const { lang, dict, path, active = '' } = Astro.props;
 /* 导航项由 src/data/nav.js + src/config/features.js 决定：
  * 只渲染已启用的模块，未启用的模块不会出现在任何位置。
  *
- * 顶栏只留模块级入口，分类入口在 /tools/ 页、页脚「产品」列与分类页面包屑里。
- * 2026-12-06 起 Tools 与 Learn 带下拉：分组内的条目由 nav.js 的
- * TOOLS_NAV / LEARN_NAV 给出，这里只负责渲染，不判断内容是否存在。 */
+ * 两套下拉形态：
+ *   columns（Tools）—— mega 菜单，按工具分类分列，组内列出该分类的全部工具；
+ *   items  （Learn）—— 单一列表，二级项可带 sub 缩进（Coding 挂在 Education 下）。
+ * 这里只负责渲染，不判断内容是否存在。 */
+
+/* 三种条目的文案来源：工具取 dict.tools、分类取 dict.categories、栏目取 dict.nav */
+const itemLabel = (it) => (it.slug ? dict.tools[it.slug]?.name : dict.nav[it.labelKey]) || it.labelKey || it.slug;
+const groupLabel = (g) => (g.catId ? dict.categories[g.catId]?.name : dict.nav[g.labelKey]) || g.id;
 ---
 <header class="site-header">
   <div class="container-wide header-inner">
@@ -32,36 +37,61 @@ const { lang, dict, path, active = '' } = Astro.props;
               <span>{dict.nav[entry.group.labelKey]}</span>
               <Icon name="chevron-down" size={13} class="nav-caret" />
             </a>
-            <div class="nav-dropdown">
-              {entry.group.items.map((it) => {
-                const label = dict.nav[it.labelKey] || it.labelKey;
-                /* 分组小标题：本身是栏目首页链接，不参与 active 判断 */
-                if (it.type === 'section') {
-                  return (
-                    <a class="nav-dropdown-head" class:list={[active === it.id && 'is-active']} href={langPath(lang, it.path)}>
-                      <span>{label}</span>
-                      <Icon name="arrow-right" size={12} />
-                    </a>
-                  );
-                }
-                /* 参数没核实完的计算器：不给 href，避免制造死链或 404 */
-                if (it.soon) {
-                  return (
-                    <span class="nav-dropdown-soon" aria-disabled="true">
-                      <span>{label}</span>
-                      <em>{dict.nav.comingSoon}</em>
-                    </span>
-                  );
-                }
-                return (
-                  <a
-                    href={langPath(lang, it.path)}
-                    class:list={[it.sub && 'nav-dropdown-sub', active === it.id && 'active']}
-                  >
-                    {label}
-                  </a>
-                );
-              })}
+            <div class:list={['nav-dropdown', entry.group.columns && 'nav-mega']}>
+              {entry.group.columns
+                ? entry.group.columns.map((col) => (
+                    <div class="nav-mega-col">
+                      {col.groups.map((g) => (
+                        <div class="nav-mega-group">
+                          {/* 组标题即分类页入口，点击进 /category/<id>/ */}
+                          <a class="nav-dropdown-head" class:list={[active === g.id && 'is-active']} href={langPath(lang, g.path)}>
+                            <span>{groupLabel(g)}</span>
+                            <Icon name="arrow-right" size={12} />
+                          </a>
+                          {g.items.map((it) =>
+                            it.soon ? (
+                              /* 参数没核实完的计算器：不给 href，避免制造死链或 404 */
+                              <span class="nav-dropdown-soon" aria-disabled="true">
+                                <span>{itemLabel(it)}</span>
+                                <em>{dict.nav.comingSoon}</em>
+                              </span>
+                            ) : (
+                              <a href={langPath(lang, it.path)}>{itemLabel(it)}</a>
+                            )
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ))
+                : entry.group.items.map((it) => {
+                    const label = dict.nav[it.labelKey] || it.labelKey;
+                    /* 分组小标题：本身是栏目首页链接，不参与 active 判断 */
+                    if (it.type === 'section') {
+                      return (
+                        <a class="nav-dropdown-head" class:list={[active === it.id && 'is-active']} href={langPath(lang, it.path)}>
+                          <span>{label}</span>
+                          <Icon name="arrow-right" size={12} />
+                        </a>
+                      );
+                    }
+                    /* 参数没核实完的计算器：不给 href，避免制造死链或 404 */
+                    if (it.soon) {
+                      return (
+                        <span class="nav-dropdown-soon" aria-disabled="true">
+                          <span>{label}</span>
+                          <em>{dict.nav.comingSoon}</em>
+                        </span>
+                      );
+                    }
+                    return (
+                      <a
+                        href={langPath(lang, it.path)}
+                        class:list={[it.sub && 'nav-dropdown-sub', active === it.id && 'active']}
+                      >
+                        {label}
+                      </a>
+                    );
+                  })}
             </div>
           </div>
         ) : (
