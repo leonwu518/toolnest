@@ -19,6 +19,10 @@ export const features = {
   games: true,      // 棋类游戏（2026-12-03 上线，阶段一：中国象棋本地双人；不计入工具数）
 
   // ---- 规划中：未开发，保持 false ----
+  /* 网站导航 Directory：2026-12-04 纳入长期规划。
+   * 数据规范已落地在 src/data/directory/，页面目录 Phase 1 才建，
+   * 届时本开关与 src/pages/directory/ 必须同步启用。 */
+  directory: false,
   knowledge: false,
   family: false,
   resources: false,

@@ -28,6 +28,9 @@ export const MODULES = [
   { id: 'resources', path: 'resources', labelKey: 'resources', activeKey: 'resources', primary: false, order: 9 },
   { id: 'learning',  path: 'learning',  labelKey: 'learning',  activeKey: 'learning',  primary: false, order: 10 },
   { id: 'minnan',    path: 'minnan',    labelKey: 'minnan',    activeKey: 'minnan',    primary: false, order: 11 },
+  /* 网站导航：2026-12-04 纳入长期规划，features.directory 仍为 false。
+   * 先放在「更多」位是刻意选择——启用后若数据规模不够，不必占用顶栏位置。 */
+  { id: 'directory', path: 'directory', labelKey: 'directory', activeKey: 'directory', primary: false, order: 12 },
 ];
 
 /** 已启用的模块，按 order 排序 */

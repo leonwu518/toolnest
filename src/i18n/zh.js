@@ -24,6 +24,7 @@ export default {
     productivity: '效率工具',
     business: '外贸工厂',
     more: '更多',
+    directory: '网站导航',
     ...financeNavZh,
     ...ssNavZh,
     ...gamesNavZh,

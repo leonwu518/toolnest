@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-04",
+  "note": "专题合集是跨分类的人工策展，对应需求点名的五组学习教育站点。一个站点可出现在多个合集里。",
+  "collections": [
+    {
+      "id": "comprehensive-learning",
+      "name": "Comprehensive Learning",
+      "nameZh": "综合学习",
+      "description": "Full curricula and structured courses for school-age learners.",
+      "descriptionZh": "面向学龄学习者的完整课程体系与系统学习平台。",
+      "siteIds": ["khan-academy", "bbc-bitesize", "national-smart-education"],
+      "ageRange": ["5-8", "9-12", "13-18"],
+      "featured": true,
+      "order": 1,
+      "verifiedAt": "2026-12-04"
+    },
+    {
+      "id": "science-for-kids",
+      "name": "Science for Kids",
+      "nameZh": "科普知识",
+      "description": "Space, nature and hands-on science for curious minds.",
+      "descriptionZh": "面向好奇心的太空、自然与动手科学资源。",
+      "siteIds": ["nasa-space-place", "natgeo-kids", "ted-ed", "phet"],
+      "ageRange": ["5-8", "9-12", "13-18"],
+      "featured": true,
+      "order": 2,
+      "verifiedAt": "2026-12-04"
+    },
+    {
+      "id": "coding-for-kids",
+      "name": "Coding for Kids",
+      "nameZh": "编程启蒙",
+      "description": "From block-based puzzles to real programming concepts.",
+      "descriptionZh": "从积木式谜题过渡到真正的编程概念。",
+      "siteIds": ["scratch", "code-org", "blockly-games"],
+      "ageRange": ["5-8", "9-12", "13-18"],
+      "featured": true,
+      "order": 3,
+      "verifiedAt": "2026-12-04"
+    },
+    {
+      "id": "english-reading",
+      "name": "English Reading",
+      "nameZh": "阅读英语",
+      "description": "Phonics, leveled readers and read-aloud stories.",
+      "descriptionZh": "自然拼读、分级读物与朗读故事。",
+      "siteIds": ["oxford-owl", "starfall", "storyline-online"],
+      "ageRange": ["5-8", "9-12"],
+      "featured": true,
+      "order": 4,
+      "verifiedAt": "2026-12-04"
+    },
+    {
+      "id": "math-and-logic",
+      "name": "Math & Logic",
+      "nameZh": "数学逻辑",
+      "description": "Games, simulations and enrichment problems for mathematical thinking.",
+      "descriptionZh": "用游戏、仿真与拓展题训练数学思维。",
+      "siteIds": ["math-playground", "nrich", "phet", "khan-academy"],
+      "ageRange": ["5-8", "9-12", "13-18"],
+      "featured": true,
+      "order": 5,
+      "verifiedAt": "2026-12-04"
+    }
+  ]
+}

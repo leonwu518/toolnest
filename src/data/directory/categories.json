@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-04",
+  "note": "规划阶段数据样板。主分类对应导航架构图的八张卡片；子分类用于站点条目的第二级归类，站点条目的 categories 数组为 [主分类, 子分类]。",
+  "categories": [
+    {
+      "id": "education",
+      "name": "Education",
+      "nameZh": "教育学习",
+      "description": "Online courses, tutoring and structured learning for every age.",
+      "descriptionZh": "面向各年龄段的在线课程、辅导与系统化学习资源。",
+      "icon": "graduation-cap",
+      "accent": "blue",
+      "order": 1,
+      "subcategories": [
+        { "id": "online-courses", "name": "Online Courses", "nameZh": "在线课程" },
+        { "id": "kids-learning", "name": "Kids Learning", "nameZh": "少儿学习" },
+        { "id": "exam-prep", "name": "Exam Prep", "nameZh": "考试备考" },
+        { "id": "language-learning", "name": "Language Learning", "nameZh": "语言学习" }
+      ]
+    },
+    {
+      "id": "ai-tools",
+      "name": "AI & Tools",
+      "nameZh": "AI 与工具",
+      "description": "AI assistants and practical utilities that save time.",
+      "descriptionZh": "AI 助手与能真正省时间的实用工具。",
+      "icon": "wand-sparkles",
+      "accent": "violet",
+      "order": 2,
+      "subcategories": [
+        { "id": "ai-chat", "name": "AI Chat", "nameZh": "AI 对话" },
+        { "id": "ai-image", "name": "AI Image", "nameZh": "AI 绘图" },
+        { "id": "ai-code", "name": "AI Coding", "nameZh": "AI 编程" },
+        { "id": "productivity", "name": "Productivity", "nameZh": "效率工具" }
+      ]
+    },
+    {
+      "id": "developer",
+      "name": "Developer",
+      "nameZh": "开发者资源",
+      "description": "Documentation, frameworks and tools for building software.",
+      "descriptionZh": "构建软件所需的文档、框架与开发工具。",
+      "icon": "code",
+      "accent": "green",
+      "order": 3,
+      "subcategories": [
+        { "id": "docs", "name": "Documentation", "nameZh": "开发文档" },
+        { "id": "frameworks", "name": "Frameworks", "nameZh": "框架" },
+        { "id": "dev-tools", "name": "Dev Tools", "nameZh": "开发工具" },
+        { "id": "communities", "name": "Communities", "nameZh": "开发者社区" }
+      ]
+    },
+    {
+      "id": "design-media",
+      "name": "Design & Media",
+      "nameZh": "设计与媒体",
+      "description": "Design, image, video and audio creation resources.",
+      "descriptionZh": "设计、图片、视频与音频创作资源。",
+      "icon": "palette",
+      "accent": "pink",
+      "order": 4,
+      "subcategories": [
+        { "id": "design", "name": "Design", "nameZh": "设计" },
+        { "id": "images", "name": "Images", "nameZh": "图片素材" },
+        { "id": "video", "name": "Video", "nameZh": "视频" },
+        { "id": "audio", "name": "Audio", "nameZh": "音频" }
+      ]
+    },
+    {
+      "id": "games",
+      "name": "Games",
+      "nameZh": "游戏娱乐",
+      "description": "External game portals and playful learning sites.",
+      "descriptionZh": "站外游戏门户与寓教于乐的互动网站。",
+      "icon": "zap",
+      "accent": "amber",
+      "order": 5,
+      "subcategories": [
+        { "id": "puzzles", "name": "Puzzles", "nameZh": "益智游戏" },
+        { "id": "kids-games", "name": "Kids Games", "nameZh": "儿童游戏" },
+        { "id": "casual", "name": "Casual", "nameZh": "休闲娱乐" }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "name": "Knowledge",
+      "nameZh": "知识阅读",
+      "description": "Reading, reference and general knowledge resources.",
+      "descriptionZh": "阅读、工具书与通识知识资源。",
+      "icon": "book-open",
+      "accent": "cyan",
+      "order": 6,
+      "subcategories": [
+        { "id": "reading", "name": "Reading", "nameZh": "阅读" },
+        { "id": "reference", "name": "Reference", "nameZh": "百科参考" },
+        { "id": "science", "name": "Science", "nameZh": "科普" }
+      ]
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "nameZh": "财务商业",
+      "description": "Personal finance, investing and money management.",
+      "descriptionZh": "个人理财、投资与资金管理。",
+      "icon": "wallet",
+      "accent": "emerald",
+      "order": 7,
+      "subcategories": [
+        { "id": "calculators", "name": "Calculators", "nameZh": "财务计算器" },
+        { "id": "investing", "name": "Investing", "nameZh": "投资" },
+        { "id": "banking", "name": "Banking", "nameZh": "银行服务" }
+      ]
+    },
+    {
+      "id": "lifestyle",
+      "name": "Lifestyle",
+      "nameZh": "生活服务",
+      "description": "Health, travel and everyday services.",
+      "descriptionZh": "健康、出行与日常生活服务。",
+      "icon": "heart",
+      "accent": "rose",
+      "order": 8,
+      "subcategories": [
+        { "id": "health", "name": "Health", "nameZh": "健康" },
+        { "id": "travel", "name": "Travel", "nameZh": "出行" },
+        { "id": "daily", "name": "Daily Services", "nameZh": "日常服务" }
+      ]
+    }
+  ]
+}

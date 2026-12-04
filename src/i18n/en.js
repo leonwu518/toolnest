@@ -24,6 +24,7 @@ export default {
     productivity: 'Productivity',
     business: 'Business Tools',
     more: 'More',
+    directory: 'Website Directory',
     ...financeNavEn,
     ...ssNavEn,
     ...gamesNavEn,
