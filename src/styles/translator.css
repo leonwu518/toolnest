@@ -83,7 +83,8 @@
 .tr-output.is-error { color: var(--text-muted); font-size: .9rem; }
 
 .tr-pane-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px 10px;
+  flex-wrap: wrap;
   min-height: 40px; padding: 7px 12px;
   border-top: 1px solid var(--border);
   background: var(--bg-subtle);
@@ -115,7 +116,7 @@
 .tr-notice p { margin: 3px 0 0; color: var(--text-soft); }
 .tr-notice svg { color: var(--warning); }
 .tr .alert-error { margin: 0 0 14px; }
-.tr-fallback { font-size: .75rem; line-height: 1.5; color: #b45309; }
+.tr-fallback { flex: 1 1 100%; font-size: .75rem; line-height: 1.5; color: #b45309; }
 .tr-fallback[hidden] { display: none !important; }
 .tr-notice[hidden], .tr .alert[hidden] { display: none !important; }
 
