@@ -686,7 +686,7 @@ export default {
       langNote: '可选语言取决于本站当前配置的翻译服务商。',
       unavailableTitle: '翻译服务暂不可用',
       unavailableBody: '服务器尚未接入翻译服务商，因此无法生成译文。输入、字数统计和本地历史仍然可以正常使用。',
-      freeNote: '当前使用免费机器翻译通道：文本仅用于生成译文，会转发给 Google 翻译处理，本站不保存原文和译文。',
+      freeNote: '当前使用免费机器翻译通道：文本仅用于生成译文，会转发给机器翻译引擎处理（优先 Google 翻译，其繁忙时改用站内 AI 模型），本站不保存原文和译文。',
       errorUnavailable: '翻译服务暂不可用，本次没有生成任何译文。',
       errorEmpty: '请先输入要翻译的内容。',
       errorTooLong: '文本超出长度限制，单次最多 {max} 字符。',

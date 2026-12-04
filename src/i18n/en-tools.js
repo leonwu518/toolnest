@@ -686,7 +686,7 @@ export default {
       langNote: 'Language availability depends on the translation provider configured for this site.',
       unavailableTitle: 'Translation service is temporarily unavailable',
       unavailableBody: 'The server is not connected to a translation provider yet, so no translation can be generated. Typing, character counting and history still work.',
-      freeNote: 'Free machine translation is on. Your text is forwarded to Google Translate only to produce this result; it is not stored on our server.',
+      freeNote: 'Free machine translation is on. Your text is sent to a machine translation engine (Google Translate, or an on-network AI model if that engine is busy) only to produce this result. It is not stored on our server.',
       errorUnavailable: 'Translation is unavailable right now — no translation was generated.',
       errorEmpty: 'Enter some text to translate.',
       errorTooLong: 'This text is too long. The limit is {max} characters per translation.',

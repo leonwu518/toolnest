@@ -60,6 +60,8 @@ export function statusPayload(env) {
     providerLabel: provider ? provider.label : null,
     providerTier: provider ? (provider.free ? 'free' : 'official') : null,
     free: Boolean(provider && provider.free),
+    /* 是否绑定了 Workers AI 兜底通道（绑定后即使免费通道被限流也能翻译） */
+    aiFallback: hasWorkersAI(env),
     maxChars: maxChars(env),
     rateLimit: { requests: lim.requests, windowSeconds: lim.windowSeconds },
     languages: publicLanguages(provider),
@@ -126,34 +128,47 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: false, error: 'unsupported_language', field: 'source' }, 400);
   }
 
+  /* 诊断入口：transport=ai 时强制走本机模型，用来确认兜底链路真的接上了 */
+  const forceAi = body?.transport === 'ai' && provider.free && hasWorkersAI(env);
+
   const controller = new AbortController();
   const timeoutMs = Math.min(25000, Math.max(2000, Number(env.TRANSLATE_TIMEOUT_MS) || 12000));
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     let result;
-    try {
-      result = await callProvider(provider, {
-        text,
-        source: source === 'auto' ? '' : source,
-        target: target.code,
-        signal: controller.signal,
-      });
-    } catch (err) {
-      // 免费通道被机房出口限流时，若绑定了 Workers AI，就换本机模型兜底
-      const hintCode = hintRaw ? (getLanguage(hintRaw)?.code || '') : '';
-      const canUseAI = provider.free && hasWorkersAI(env)
-        && err instanceof ProviderError
-        && (err.code === 'provider_busy' || err.code === 'provider_error')
-        && (source !== 'auto' || hintCode);
-      if (!canUseAI) throw err;
+    if (forceAi) {
       result = await callWorkersAI(env, {
         text,
-        source: source === 'auto' ? hintCode : source,
+        source: source === 'auto' ? (hintRaw ? getLanguage(hintRaw)?.code || '' : '') : source,
         target: target.code,
       });
       result.providerId = 'workers-ai';
       result.providerLabel = 'Workers AI';
+    } else {
+      try {
+        result = await callProvider(provider, {
+          text,
+          source: source === 'auto' ? '' : source,
+          target: target.code,
+          signal: controller.signal,
+        });
+      } catch (err) {
+        // 免费通道被机房出口限流时，若绑定了 Workers AI，就换本机模型兜底
+        const hintCode = hintRaw ? (getLanguage(hintRaw)?.code || '') : '';
+        const canUseAI = provider.free && hasWorkersAI(env)
+          && err instanceof ProviderError
+          && (err.code === 'provider_busy' || err.code === 'provider_error')
+          && (source !== 'auto' || hintCode);
+        if (!canUseAI) throw err;
+        result = await callWorkersAI(env, {
+          text,
+          source: source === 'auto' ? hintCode : source,
+          target: target.code,
+        });
+        result.providerId = 'workers-ai';
+        result.providerLabel = 'Workers AI';
+      }
     }
 
     // 自动检测出的源语言与目标相同时，供应商通常原样返回。宁可明确报错，
@@ -172,6 +187,7 @@ export async function onRequestPost({ request, env }) {
       provider: result.providerId || provider.id,
       providerLabel: result.providerLabel || provider.label,
       chars,
+      viaFallback: result.providerId === 'workers-ai',
     });
   } catch (err) {
     await refundRateLimit(ip, env);

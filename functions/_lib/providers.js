@@ -227,31 +227,72 @@ async function callFreeResilient({ text, source, targetCode, signal }) {
  * m2m100 需要显式源语言，调用方会带上浏览器端检测出的语言作为提示。
  * 它不依赖外部接口，不会被机房出口限流影响，适合作为免费通道的兜底。
  * ------------------------------------------------------------------------- */
-const M2M_CODES = { 'zh-CN': 'zh', 'zh-TW': 'zh' };
+/* m2m100 要的是语言全名（"chinese"），不是 ISO 码；简繁都归到 chinese */
+const M2M_NAMES = { zh: 'chinese', 'zh-CN': 'chinese', 'zh-TW': 'chinese' };
+const AI_CHUNK_CHARS = 900;
+const AI_TIMEOUT_MS = 12000;
 
-function m2mCode(code) {
+function m2mName(code) {
   if (!code) return '';
-  return M2M_CODES[code] || code;
+  if (M2M_NAMES[code]) return M2M_NAMES[code];
+  const hit = LANGUAGES.find((l) => l.code === code);
+  if (!hit) return '';
+  return String(hit.en).replace(/\s*\([^)]*\)\s*/g, ' ').trim().toLowerCase();
 }
 
 export function hasWorkersAI(env = {}) {
   return Boolean(env && env.AI && typeof env.AI.run === 'function');
 }
 
+/** 单块推理，带超时；模型不支持该语言时抛 unsupported_language */
+async function runM2M(env, text, sourceName, targetName) {
+  let timer = null;
+  const guard = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new ProviderError('provider_busy', 503, 'workers-ai timeout')), AI_TIMEOUT_MS);
+  });
+  try {
+    const out = await Promise.race([
+      env.AI.run('@cf/meta/m2m100-1.2b', {
+        text,
+        source_lang: sourceName,
+        target_lang: targetName,
+      }),
+      guard,
+    ]);
+    const translation = typeof out === 'string' ? out : (out && (out.translated_text || out.text)) || '';
+    if (!translation || !String(translation).trim()) {
+      throw new ProviderError('provider_busy', 503, 'workers-ai empty');
+    }
+    return String(translation);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Cloudflare Workers AI 兜底：在 Pages 里绑定变量名 AI 即生效。
+ *
+ * 优点是完全不经过外部接口，不受机房出口 IP 限流影响；
+ * 代价是 m2m100 质量低于 Google/DeepL，且单次上下文有限，所以按 900 字符切块。
+ */
 export async function callWorkersAI(env, { text, source, target }) {
   if (!hasWorkersAI(env)) throw new ProviderError('not_configured', 503);
-  const targetCode = m2mCode(target);
-  const sourceCode = m2mCode(source) || 'en';
-  if (!targetCode) throw new ProviderError('unsupported_language', 400);
+  const targetName = m2mName(target);
+  if (!targetName) throw new ProviderError('unsupported_language', 400);
+  const sourceName = m2mName(source) || 'english';
 
-  const out = await env.AI.run('@cf/meta/m2m100-1.2b', {
-    text,
-    source_lang: sourceCode,
-    target_lang: targetCode,
-  });
-  const translation = typeof out === 'string' ? out : (out && (out.translated_text || out.text)) || '';
-  if (!translation) throw new ProviderError('provider_error', 502, 'workers-ai empty');
-  return { translation: String(translation).trim(), detectedSource: source || '' };
+  const chunks = splitForFree(text, AI_CHUNK_CHARS);
+  const parts = [];
+  for (const chunk of chunks) {
+    if (!chunk.trim()) {
+      parts.push(chunk);
+      continue;
+    }
+    parts.push(await runM2M(env, chunk, sourceName, targetName));
+  }
+  const translation = parts.join('');
+  if (!translation.trim()) throw new ProviderError('provider_error', 502, 'workers-ai empty');
+  return { translation, detectedSource: source || '' };
 }
 
 async function callFree({ text, source, target, signal }) {

@@ -492,8 +492,8 @@ test('免费通道被限流且绑定了 Workers AI：改用本机模型翻译', 
   });
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], '@cf/meta/m2m100-1.2b');
-  assert.equal(calls[0][1].source_lang, 'en');
-  assert.equal(calls[0][1].target_lang, 'zh');
+  assert.equal(calls[0][1].source_lang, 'english', 'm2m100 要语言全名而不是 ISO 码');
+  assert.equal(calls[0][1].target_lang, 'chinese');
 });
 
 test('没有语言提示时不硬用 Workers AI（避免按错误源语言翻译）', async () => {
@@ -508,4 +508,81 @@ test('没有语言提示时不硬用 Workers AI（避免按错误源语言翻译
     assert.equal(res.status, 503);
   });
   assert.equal(aiCalls, 0);
+});
+
+
+test('状态回显是否绑定了 Workers AI 兜底', async () => {
+  assert.equal(statusPayload({}).aiFallback, false);
+  assert.equal(statusPayload({ AI: { run: async () => ({}) } }).aiFallback, true);
+  const res = await onRequestGet({ env: { AI: { run: async () => ({}) } } });
+  assert.equal((await res.json()).aiFallback, true);
+});
+
+test('长文本走 Workers AI 时按 900 字符切块，且不丢空行', async () => {
+  resetRateLimit();
+  const sizes = [];
+  const env = {
+    AI: {
+      run: async (_model, args) => {
+        sizes.push(args.text.length);
+        return { translated_text: args.text.replace(/[^\n]/g, '译') };
+      },
+    },
+  };
+  const long = `${'A sentence for chunk testing. '.repeat(60)}\n\n尾段。`;
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: long, source: 'en', target: 'zh' }, { ip: '198.51.100.43' }),
+      env,
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.ok(sizes.length >= 2, '应切成多块');
+    assert.ok(sizes.every((n) => n <= 900), '单块不超过 900 字符');
+    assert.ok(data.translation.includes('\n\n'), '段落分隔应保留');
+    assert.equal(data.viaFallback, true);
+  });
+});
+
+test('transport=ai 可强制走本机模型，用于确认兜底链路', async () => {
+  resetRateLimit();
+  let mainCalls = 0;
+  const env = { AI: { run: async () => ({ translated_text: '你好' }) } };
+  await withFetch(async () => { mainCalls += 1; return new Response('should-not-be-called', { status: 500 }); }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh', hint: 'en', transport: 'ai' }, { ip: '198.51.100.44' }),
+      env,
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.provider, 'workers-ai');
+    assert.equal(data.translation, '你好');
+  });
+  assert.equal(mainCalls, 0, '强制 AI 时不应再打外部接口');
+});
+
+test('未绑定 AI 时 transport=ai 被忽略，仍走正常通道', async () => {
+  resetRateLimit();
+  await withFetch(async () => freeJson('你好'), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh', transport: 'ai' }, { ip: '198.51.100.45' }),
+      env: {},
+    });
+    const data = await res.json();
+    assert.equal(data.provider, 'google-free');
+    assert.equal(data.viaFallback, false);
+  });
+});
+
+test('Workers AI 超时或空结果时回到 provider_busy，不返回空译文', async () => {
+  resetRateLimit();
+  const env = { AI: { run: async () => ({ translated_text: '   ' }) } };
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'en', target: 'zh' }, { ip: '198.51.100.46' }),
+      env,
+    });
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).error, 'provider_busy');
+  });
 });
