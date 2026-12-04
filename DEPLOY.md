@@ -230,7 +230,25 @@ CSP 允许 `'unsafe-inline'` 脚本，仅用于 `<head>` 中防止主题闪烁�
 >
 > 只有显式设置 `TRANSLATE_FREE_FALLBACK=off` 且无官方密钥时，接口才返回 503 `not_configured`，页面显示「翻译服务暂不可用」并禁用按钮——**任何情况下都不会返回伪造译文**。
 
-### 3. 可选：跨实例限流
+### 3. 让翻译稳定下来（推荐做一次）
+
+免费通道（google-free）没有服务等级保证。Cloudflare 的机房出口 IP 是共享的，Google 会周期性对这些 IP 限流，表现为「翻译引擎当前繁忙」。代码已经做了两轮并发换入口重试，但无法根治。
+
+有两个办法，任选其一：
+
+**A. 绑定 Workers AI（免费、免密钥，1 分钟）**
+
+1. Cloudflare Dashboard → Workers & Pages → 选中本站 Pages 项目 → Settings → **Functions** → **Bindings**（部分界面在 *Workers AI* 分组下）
+2. Add → 选择 **Workers AI** → 变量名填 `AI` → Save
+3. 回到 Deployments，点一次 **Retry deployment**（或随便推一次提交）
+
+绑定后，`google-free` 被限流时会自动改用 `@cf/meta/m2m100-1.2b` 在本机推理，结果里的服务商名称会显示 `Workers AI`。免费额度 10,000 Neurons/天，按短句翻译的量级够用；质量不如 Google/DeepL，但不会再出现「点翻译没反应」。
+
+**B. 配一个官方密钥（质量最好）**
+
+DeepL API Free 每月 50 万字符、免信用卡：注册后把 key 填到环境变量 `DEEPL_API_KEY`，`TRANSLATE_PROVIDER` 保持 `auto` 即可，代码会自动优先用它。
+
+### 4. 可选：跨实例限流
 
 默认限流存在 Worker 实例内存里，冷启动会重置，属于尽力而为。需要更严格时：
 
@@ -238,7 +256,7 @@ CSP 允许 `'unsafe-inline'` 脚本，仅用于 `<head>` 中防止主题闪烁�
 2. 在 Pages 项目 Settings → Functions → KV namespace bindings 绑定变量名 `TRANSLATE_KV`
 3. 代码会自动改用 KV 计数，无需改动
 
-### 4. 配置后的验收
+### 5. 配置后的验收
 
 ```bash
 curl -s https://www.toolwild.com/api/translate | head -c 300        # configured 应为 true

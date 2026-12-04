@@ -233,7 +233,7 @@ export default function init() {
       const res = await fetch('/api/translate', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, source, target }),
+        body: JSON.stringify({ text, source, target, hint: detectLanguage(text) || '' }),
       });
       let data = null;
       try { data = await res.json(); } catch { data = null; }
@@ -265,7 +265,7 @@ export default function init() {
       output.classList.remove('is-error');
       copyBtn.disabled = false;
       metaEl.textContent = fmt('resultMeta', {
-        provider: state.providerLabel || String(data.provider || ''),
+        provider: data.providerLabel || state.providerLabel || String(data.provider || ''),
         n: nf(data.chars || chars),
       });
 

@@ -8,7 +8,7 @@
  * 3. 单次字符上限、按 IP 限流、12 秒超时、固定错误码。
  */
 import { LANGUAGES, getLanguage, providerCode, languagesFor } from '../_lib/languages.js';
-import { resolveProvider, callProvider, ProviderError } from '../_lib/providers.js';
+import { resolveProvider, callProvider, ProviderError, hasWorkersAI, callWorkersAI } from '../_lib/providers.js';
 import { checkRateLimit, refundRateLimit } from '../_lib/rate-limit.js';
 
 const DEFAULT_MAX_CHARS = 5000;
@@ -102,6 +102,8 @@ export async function onRequestPost({ request, env }) {
   const text = typeof body?.text === 'string' ? body.text : '';
   const sourceRaw = typeof body?.source === 'string' ? body.source : 'auto';
   const targetRaw = typeof body?.target === 'string' ? body.target : '';
+  /* 浏览器端本地检测的源语言，只作为兜底通道（Workers AI）的提示 */
+  const hintRaw = typeof body?.hint === 'string' ? body.hint : '';
 
   if (!text.trim()) return json({ ok: false, error: 'invalid_request' }, 400);
   if (text.length > MAX_BODY_BYTES) return json({ ok: false, error: 'too_long' }, 413);
@@ -129,12 +131,30 @@ export async function onRequestPost({ request, env }) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const result = await callProvider(provider, {
-      text,
-      source: source === 'auto' ? '' : source,
-      target: target.code,
-      signal: controller.signal,
-    });
+    let result;
+    try {
+      result = await callProvider(provider, {
+        text,
+        source: source === 'auto' ? '' : source,
+        target: target.code,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      // 免费通道被机房出口限流时，若绑定了 Workers AI，就换本机模型兜底
+      const hintCode = hintRaw ? (getLanguage(hintRaw)?.code || '') : '';
+      const canUseAI = provider.free && hasWorkersAI(env)
+        && err instanceof ProviderError
+        && (err.code === 'provider_busy' || err.code === 'provider_error')
+        && (source !== 'auto' || hintCode);
+      if (!canUseAI) throw err;
+      result = await callWorkersAI(env, {
+        text,
+        source: source === 'auto' ? hintCode : source,
+        target: target.code,
+      });
+      result.providerId = 'workers-ai';
+      result.providerLabel = 'Workers AI';
+    }
 
     // 自动检测出的源语言与目标相同时，供应商通常原样返回。宁可明确报错，
     // 也不要让用户以为「翻译完成」却拿到一段和原文一模一样的内容。
@@ -149,7 +169,8 @@ export async function onRequestPost({ request, env }) {
       detectedSource: result.detectedSource || '',
       source,
       target: target.code,
-      provider: provider.id,
+      provider: result.providerId || provider.id,
+      providerLabel: result.providerLabel || provider.label,
       chars,
     });
   } catch (err) {

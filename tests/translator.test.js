@@ -470,3 +470,42 @@ test('源语言显式指定时不做同语种拦截（保留供应商结果）',
     assert.equal(res.status, 200);
   });
 });
+
+/* ---------------- Workers AI 兜底 ---------------- */
+
+test('免费通道被限流且绑定了 Workers AI：改用本机模型翻译', async () => {
+  resetRateLimit();
+  const calls = [];
+  const env = {
+    AI: { run: async (model, args) => { calls.push([model, args]); return { translated_text: '你好' }; } },
+  };
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh', hint: 'en' }, { ip: '198.51.100.41' }),
+      env,
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.translation, '你好');
+    assert.equal(data.provider, 'workers-ai');
+    assert.equal(data.detectedSource, 'en');
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], '@cf/meta/m2m100-1.2b');
+  assert.equal(calls[0][1].source_lang, 'en');
+  assert.equal(calls[0][1].target_lang, 'zh');
+});
+
+test('没有语言提示时不硬用 Workers AI（避免按错误源语言翻译）', async () => {
+  resetRateLimit();
+  let aiCalls = 0;
+  const env = { AI: { run: async () => { aiCalls += 1; return { translated_text: 'x' }; } } };
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.42' }),
+      env,
+    });
+    assert.equal(res.status, 503);
+  });
+  assert.equal(aiCalls, 0);
+});

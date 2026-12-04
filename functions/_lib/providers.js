@@ -220,6 +220,40 @@ async function callFreeResilient({ text, source, targetCode, signal }) {
   throw new ProviderError('provider_busy', 503, String((last && last.detail) || (last && last.message) || ''));
 }
 
+
+/* ---------------------------------------------------------------------------
+ * 可选第二通道：Cloudflare Workers AI（在 Pages 里绑定变量名 AI 即生效）
+ *
+ * m2m100 需要显式源语言，调用方会带上浏览器端检测出的语言作为提示。
+ * 它不依赖外部接口，不会被机房出口限流影响，适合作为免费通道的兜底。
+ * ------------------------------------------------------------------------- */
+const M2M_CODES = { 'zh-CN': 'zh', 'zh-TW': 'zh' };
+
+function m2mCode(code) {
+  if (!code) return '';
+  return M2M_CODES[code] || code;
+}
+
+export function hasWorkersAI(env = {}) {
+  return Boolean(env && env.AI && typeof env.AI.run === 'function');
+}
+
+export async function callWorkersAI(env, { text, source, target }) {
+  if (!hasWorkersAI(env)) throw new ProviderError('not_configured', 503);
+  const targetCode = m2mCode(target);
+  const sourceCode = m2mCode(source) || 'en';
+  if (!targetCode) throw new ProviderError('unsupported_language', 400);
+
+  const out = await env.AI.run('@cf/meta/m2m100-1.2b', {
+    text,
+    source_lang: sourceCode,
+    target_lang: targetCode,
+  });
+  const translation = typeof out === 'string' ? out : (out && (out.translated_text || out.text)) || '';
+  if (!translation) throw new ProviderError('provider_error', 502, 'workers-ai empty');
+  return { translation: String(translation).trim(), detectedSource: source || '' };
+}
+
 async function callFree({ text, source, target, signal }) {
   const targetEntry = LANGUAGES.find((l) => l.code === target);
   const targetCode = providerCode(targetEntry, 'google-free', 'target');
