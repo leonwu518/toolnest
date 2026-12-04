@@ -1,7 +1,7 @@
 /* 棋类游戏文案（中文）
  * 与 games-en.js 结构一一对应；英文为底，中文覆盖。 */
 
-export const nav = { games: '棋类游戏' };
+export const nav = { games: '游戏' };
 
 export const gamesIndex = {
   name: '经典棋类游戏',
@@ -17,6 +17,29 @@ export const gamesIndex = {
   boardGamesCta: '比较这些棋',
   privacyTitle: '你的对局只留在本机',
   privacyNote: '走子、棋盘与棋谱只存在于浏览器内存中。刷新页面局面就消失——不存储，也不上传。',
+
+  puzzleGamesTitle: '益智游戏',
+  puzzleGamesShort: '两个不用对手的数字游戏：2048 拼手速和结构感，数独拼推理和耐心。',
+  puzzleGamesCta: '进入益智游戏',
+  puzzleGamesH1: '数字与逻辑益智游戏，打开就能玩',
+  puzzleGamesSeoTitle: '免费在线益智游戏：2048 与数独 | ToolWild',
+  puzzleGamesSeoDesc: '免费在线玩 2048 和数独。无需注册、不用下载，进度保存在你的设备上。',
+  puzzleGamesLead: '两个游戏，两种思考方式。2048 考验结构感，一步走错就可能满盘皆输；数独考验推理与耐心。两者都在本地运行，进度只存在这台设备上。',
+  puzzleListTitle: '可玩的益智游戏',
+  puzzleListNote: '都是单人游戏，不和别人比时间，也不需要账号。',
+  puzzleCompareTitle: '一眼看懂',
+  puzzleCompareCaption: '益智游戏对比',
+  puzzleColGame: '游戏',
+  puzzleColBoard: '棋盘',
+  puzzleColGoal: '目标',
+  puzzleColTime: '一局时长',
+  puzzleRows: [
+    { game: '2048', board: '4×4 方格', goal: '合并出 2048 方块', time: '2–10 分钟' },
+    { game: '数独', board: '9×9 网格', goal: '每行、每列、每宫填满 1–9', time: '5–30 分钟' },
+  ],
+  puzzleBoardTitle: '想下棋？',
+  puzzleBoardText: '棋类栏目有中国象棋、围棋、五子棋和国际象棋，都可以在同一块屏幕上和朋友对弈。',
+  puzzleBoardCta: '去看棋类游戏',
 };
 
 export const boardGamesPage = {

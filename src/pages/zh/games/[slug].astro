@@ -4,7 +4,9 @@ import BoardGamePage from '../../../templates/BoardGamePage.astro';
 import { liveGames } from '../../../data/games.js';
 
 export function getStaticPaths() {
-  return liveGames.map((g) => ({ params: { slug: g.slug } }));
+  return liveGames
+    .filter((g) => g.category === 'board')
+    .map((g) => ({ params: { slug: g.slug } }));
 }
 
 const { slug } = Astro.params;

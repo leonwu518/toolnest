@@ -2,6 +2,7 @@ import { nav as ssNavZh, socialSecurityIndex as ssIndexZh, socialSecurity as ssZ
 import zhTools from './zh-tools.js';
 import financeZh, { nav as financeNavZh } from './finance-zh.js';
 import gamesZh, { nav as gamesNavZh } from './games-zh.js';
+import { puzzle2048 as puzzle2048Zh, sudoku as sudokuZh } from './puzzle-zh.js';
 
 export default {
   locale: 'zh',
@@ -527,7 +528,7 @@ export default {
   finance: financeZh.finance,
   gamesIndex: gamesZh.gamesIndex,
   boardGamesPage: gamesZh.boardGamesPage,
-  games: { chess: gamesZh.chess, 'chinese-chess': gamesZh.chineseChess, go: gamesZh.go, gomoku: gamesZh.gomoku },
+  games: { chess: gamesZh.chess, 'chinese-chess': gamesZh.chineseChess, go: gamesZh.go, gomoku: gamesZh.gomoku, '2048': puzzle2048Zh, sudoku: sudokuZh },
   socialSecurityIndex: ssIndexZh,
   socialSecurity: ssZhDict,
   guidesPage: ssGuidesZh,

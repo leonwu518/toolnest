@@ -1,7 +1,7 @@
 /* Classic Board Games copy (English)
  * Kept apart from en.js: board rules, piece guides and FAQs dwarf the rest. */
 
-export const nav = { games: 'Board Games' };
+export const nav = { games: 'Games' };
 
 export const gamesIndex = {
   name: 'Classic Board Games',
@@ -17,6 +17,29 @@ export const gamesIndex = {
   boardGamesCta: 'Compare the games',
   privacyTitle: 'Your game stays on your device',
   privacyNote: 'Moves, board state and move history live in browser memory only. Reload the page and the position is gone — nothing is stored, nothing is sent.',
+
+  puzzleGamesTitle: 'Puzzle games',
+  puzzleGamesShort: 'Two quiet number puzzles, no opponent required: 2048 for quick reflexes, Sudoku for slow deduction.',
+  puzzleGamesCta: 'Browse puzzle games',
+  puzzleGamesH1: 'Number and logic puzzles, in your browser',
+  puzzleGamesSeoTitle: 'Free Online Puzzle Games: 2048 and Sudoku | ToolWild',
+  puzzleGamesSeoDesc: 'Play 2048 and Sudoku free in your browser. No sign-up, no downloads, and your progress stays on your device.',
+  puzzleGamesLead: 'Two puzzles, two different kinds of thinking. 2048 rewards a steady structure and punishes one careless direction; Sudoku rewards deduction and patience. Both run entirely on your device and save your progress locally.',
+  puzzleListTitle: 'Available puzzles',
+  puzzleListNote: 'Both are single-player. Nothing is timed against other people, and no account is needed.',
+  puzzleCompareTitle: 'At a glance',
+  puzzleCompareCaption: 'Comparison of the puzzle games',
+  puzzleColGame: 'Game',
+  puzzleColBoard: 'Board',
+  puzzleColGoal: 'Objective',
+  puzzleColTime: 'Typical game',
+  puzzleRows: [
+    { game: '2048', board: '4 x 4 grid', goal: 'Merge tiles into a 2048 tile', time: '2–10 minutes' },
+    { game: 'Sudoku', board: '9 x 9 grid', goal: 'Fill every row, column and box with 1-9', time: '5-30 minutes' },
+  ],
+  puzzleBoardTitle: 'Prefer a board game?',
+  puzzleBoardText: 'The board game section has Chess, Chinese Chess, Go and Gomoku, all playable against a friend on one screen.',
+  puzzleBoardCta: 'See the board games',
 };
 
 export const boardGamesPage = {

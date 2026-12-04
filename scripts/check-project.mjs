@@ -43,11 +43,47 @@ const gamesEn = (await import('../src/i18n/games-en.js')).default;
 const gamesZh = (await import('../src/i18n/games-zh.js')).default;
 const bigEn = (await import('../src/i18n/en.js')).default;
 const bigZh = (await import('../src/i18n/zh.js')).default;
+/* 益智游戏文案在独立文件里，导出名不能用 slug 直接转换（'2048' 不是合法标识符） */
+const puzzleEn = await import('../src/i18n/puzzle-en.js');
+const puzzleZh = await import('../src/i18n/puzzle-zh.js');
+const puzzleKey = { '2048': 'puzzle2048', sudoku: 'sudoku' };
 /* chinese-chess 在文案文件里导出为 chineseChess */
 const gameKey = (slug) => slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+const PUZZLE_FIELDS = ['name', 'h1', 'tagline', 'seoTitle', 'seoDesc', 'lead', 'howto', 'rules', 'tips', 'faqs', 'ui', 'disclaimer'];
+
 for (const game of liveGames) {
   const ui = `src/games/${game.slug}.astro`;
-  if (!exists(ui)) errors.push(`缺少棋盘 UI: ${ui}`);
+  if (!exists(ui)) errors.push(`缺少游戏 UI: ${ui}`);
+
+  if (game.category === 'puzzle') {
+    if (!exists('src/styles/puzzle.css')) errors.push('益智游戏样式缺失: src/styles/puzzle.css');
+    if (!exists('src/templates/PuzzleGamePage.astro')) errors.push('益智游戏模板缺失: src/templates/PuzzleGamePage.astro');
+    const key = puzzleKey[game.slug];
+    if (!key) { errors.push(`益智游戏缺少文案映射: ${game.slug}`); continue; }
+    for (const [name, mod] of [['en', puzzleEn], ['zh', puzzleZh]]) {
+      const entry = mod[key];
+      if (!entry) { errors.push(`${name} 益智文案缺少 ${game.slug}（puzzle-${name}.js）`); continue; }
+      for (const field of PUZZLE_FIELDS) {
+        if (!entry[field] || (Array.isArray(entry[field]) && entry[field].length === 0)) {
+          errors.push(`${name}.${game.slug} 缺少字段 ${field}`);
+        }
+      }
+      if ((entry.howto || []).length < 3) errors.push(`${name}.${game.slug} 玩法说明少于 3 步`);
+      if ((entry.rules || []).length < 4) errors.push(`${name}.${game.slug} 规则少于 4 条`);
+      if ((entry.tips || []).length < 3) errors.push(`${name}.${game.slug} 技巧少于 3 条`);
+      if ((entry.faqs || []).length < 4) errors.push(`${name}.${game.slug} FAQ 少于 4 条`);
+      for (const field of ['score', 'best', 'newGame', 'undo']) {
+        if (game.slug === '2048' && !entry.ui?.[field]) errors.push(`${name}.${game.slug} 缺少界面文案 ${field}`);
+      }
+      for (const field of ['difficulty', 'newPuzzle', 'undo', 'hint', 'check', 'notes']) {
+        if (game.slug === 'sudoku' && !entry.ui?.[field]) errors.push(`${name}.${game.slug} 缺少界面文案 ${field}`);
+      }
+    }
+    if (!bigEn.games?.[game.slug]) errors.push(`en.games 未注册 ${game.slug}（i18n/en.js）`);
+    if (!bigZh.games?.[game.slug]) errors.push(`zh.games 未注册 ${game.slug}（i18n/zh.js）`);
+    continue;
+  }
+
   if (game.slug === 'go' && !exists('src/styles/go.css')) errors.push('围棋样式缺失: src/styles/go.css');
   for (const [name, dict, big] of [['en', gamesEn, bigEn], ['zh', gamesZh, bigZh]]) {
     const entry = dict[gameKey(game.slug)];

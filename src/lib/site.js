@@ -44,6 +44,11 @@ export const gamesUrl = (lang) => langPath(lang, 'games');
 export const gameUrl = (lang, slug) => langPath(lang, `games/${slug}`);
 export const boardGamesUrl = (lang) => langPath(lang, 'games/board-games');
 
+/* 益智游戏：/games/puzzle-games/ 与 /games/puzzle-games/<slug>/
+ * 比棋类多一层分类段，避免和 /games/board-games/ 的总览抢占同一命名空间。 */
+export const puzzleGamesUrl = (lang) => langPath(lang, 'games/puzzle-games');
+export const puzzleGameUrl = (lang, slug) => langPath(lang, `games/puzzle-games/${slug}`);
+
 export function absoluteUrl(path) {
   return new URL(path, SITE).href;
 }

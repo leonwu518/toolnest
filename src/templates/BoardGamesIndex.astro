@@ -6,7 +6,7 @@ import Breadcrumb from '../components/Breadcrumb.astro';
 import '../styles/games.css';
 import { getDict } from '../i18n/index.js';
 import { liveGames, plannedGames } from '../data/games.js';
-import { langPath, gamesUrl, gameUrl, boardGamesUrl, absoluteUrl } from '../lib/site.js';
+import { langPath, gamesUrl, gameUrl, boardGamesUrl, puzzleGamesUrl, absoluteUrl } from '../lib/site.js';
 
 const { lang } = Astro.props;
 const dict = getDict(lang);
@@ -19,7 +19,7 @@ const crumb = [
   { label: t.name },
 ];
 
-const items = liveGames.map((g) => ({
+const items = liveGames.filter((g) => g.category === 'board').map((g) => ({
   ...g,
   name: g.name[lang],
   /* 每款棋的简介来自各自文案，新增游戏不必再改这里 */
@@ -99,6 +99,14 @@ const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
         <h3>{t.boardGamesTitle}</h3>
         <p>{t.privacyNote}</p>
         <p><a href={boardGamesUrl(lang)}>{t.boardGamesCta} →</a></p>
+      </div>
+    </section>
+
+    <section class="game-section">
+      <div class="game-callout is-plain">
+        <h3>{t.puzzleGamesTitle}</h3>
+        <p>{t.puzzleGamesShort}</p>
+        <p><a href={puzzleGamesUrl(lang)}>{t.puzzleGamesCta} →</a></p>
       </div>
     </section>
 

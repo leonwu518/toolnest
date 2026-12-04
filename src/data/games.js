@@ -6,7 +6,7 @@
  *
  * 字段：
  *   slug      URL 段，同时用于 /games/<slug>/
- *   category  board / puzzle（预留分类，当前只有 board）
+ *   category  board / puzzle（puzzle 走 /games/puzzle-games/<slug>/）
  *   icon      icons.json 里的图标名（仅用于卡片，棋盘由 SVG 绘制）
  *   accent    卡片配色
  *   order     显示顺序
@@ -62,6 +62,26 @@ export const GAMES = [
     order: 4,
     status: 'live',
     mode: 'pvp', // 第一阶段仅本地双人；Stockfish WASM 在第二阶段接入
+    updatedAt: '2026-12-04',
+  },
+  {
+    slug: '2048',
+    name: { en: '2048', zh: '2048' },
+    category: 'puzzle',
+    icon: 'hash',
+    accent: 'amber',
+    order: 5,
+    status: 'live',
+    updatedAt: '2026-12-04',
+  },
+  {
+    slug: 'sudoku',
+    name: { en: 'Sudoku', zh: '数独' },
+    category: 'puzzle',
+    icon: 'table',
+    accent: 'blue',
+    order: 6,
+    status: 'live',
     updatedAt: '2026-12-04',
   },
 ];

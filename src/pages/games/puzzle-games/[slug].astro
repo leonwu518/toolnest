@@ -1,0 +1,14 @@
+---
+/* 英文：/games/puzzle-games/<slug>/ 益智游戏详情 */
+import PuzzleGamePage from '../../../templates/PuzzleGamePage.astro';
+import { liveGames } from '../../../data/games.js';
+
+export function getStaticPaths() {
+  return liveGames
+    .filter((g) => g.category === 'puzzle')
+    .map((g) => ({ params: { slug: g.slug } }));
+}
+
+const { slug } = Astro.params;
+---
+<PuzzleGamePage lang="en" slug={slug} />

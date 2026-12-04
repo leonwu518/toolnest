@@ -2,6 +2,7 @@ import { nav as ssNavEn, socialSecurityIndex as ssIndexEn, socialSecurity as ssE
 import enTools from './en-tools.js';
 import financeEn, { nav as financeNavEn } from './finance-en.js';
 import gamesEn, { nav as gamesNavEn } from './games-en.js';
+import { puzzle2048 as puzzle2048En, sudoku as sudokuEn } from './puzzle-en.js';
 
 export default {
   locale: 'en',
@@ -527,7 +528,7 @@ export default {
   finance: financeEn.finance,
   gamesIndex: gamesEn.gamesIndex,
   boardGamesPage: gamesEn.boardGamesPage,
-  games: { chess: gamesEn.chess, 'chinese-chess': gamesEn.chineseChess, go: gamesEn.go, gomoku: gamesEn.gomoku },
+  games: { chess: gamesEn.chess, 'chinese-chess': gamesEn.chineseChess, go: gamesEn.go, gomoku: gamesEn.gomoku, '2048': puzzle2048En, sudoku: sudokuEn },
   socialSecurityIndex: ssIndexEn,
   socialSecurity: ssEnDict,
   guidesPage: ssGuidesEn,

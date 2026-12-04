@@ -5,7 +5,7 @@ import { SOFTWARE, activeSoftwareCategories } from '../data/software.js';
 import { liveCalculators as ssCalculators } from '../data/social-security/calculators.js';
 import { liveGames } from '../data/games.js';
 import { isEnabled } from '../config/features.js';
-import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, gamesUrl, gameUrl, boardGamesUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
+import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, gamesUrl, gameUrl, boardGamesUrl, puzzleGamesUrl, puzzleGameUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
 
 export const prerender = true;
 
@@ -51,11 +51,17 @@ export function GET() {
       for (const c of ssCalculators) urls.push(entry(socialSecurityCalculatorUrl(lang, c.slug), { priority: '0.8' }));
       urls.push(entry(socialSecurityGuidesUrl(lang), { priority: '0.6' }));
     }
-    /* 棋类游戏：栏目首页 + 总览页 + 已发布游戏。开关关闭时整段不输出。 */
+    /* 游戏：栏目首页 + 棋类总览 + 益智总览 + 已发布游戏。
+     * 棋盘游戏在 /games/<slug>/，益智游戏在 /games/puzzle-games/<slug>/，路径按 category 分流。
+     * 开关关闭时整段不输出。 */
     if (isEnabled('games')) {
       urls.push(entry(gamesUrl(lang), { priority: '0.8', changefreq: 'weekly' }));
       urls.push(entry(boardGamesUrl(lang), { priority: '0.6' }));
-      for (const g of liveGames) urls.push(entry(gameUrl(lang, g.slug), { priority: '0.8', lastmod: g.updatedAt }));
+      urls.push(entry(puzzleGamesUrl(lang), { priority: '0.7' }));
+      for (const g of liveGames) {
+        const url = g.category === 'puzzle' ? puzzleGameUrl(lang, g.slug) : gameUrl(lang, g.slug);
+        urls.push(entry(url, { priority: '0.8', lastmod: g.updatedAt }));
+      }
     }
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }

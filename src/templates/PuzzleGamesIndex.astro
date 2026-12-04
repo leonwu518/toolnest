@@ -1,0 +1,130 @@
+---
+/* 益智游戏板块首页 /games/puzzle-games/ */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/games.css';
+import { getDict } from '../i18n/index.js';
+import { liveGames } from '../data/games.js';
+import { langPath, gamesUrl, boardGamesUrl, puzzleGamesUrl, puzzleGameUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.gamesIndex;
+const path = puzzleGamesUrl(lang);
+
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: t.name, href: gamesUrl(lang) },
+  { label: t.puzzleGamesTitle },
+];
+
+const items = liveGames
+  .filter((g) => g.category === 'puzzle')
+  .map((g) => ({
+    ...g,
+    name: g.name[lang],
+    tagline: (dict.games?.[g.slug]?.tagline) || '',
+    href: puzzleGameUrl(lang, g.slug),
+  }));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.puzzleGamesH1} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.puzzleGamesSeoDesc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.puzzleListTitle,
+      itemListElement: items.map((it, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: it.name,
+        url: absoluteUrl(it.href),
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.puzzleGamesSeoTitle} description={t.puzzleGamesSeoDesc} path={path} active="games">
+  <div class="game-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="fin-head">
+      <h1>{t.puzzleGamesH1}</h1>
+      <p class="game-lead">{t.puzzleGamesLead}</p>
+    </header>
+
+    <section class="game-section">
+      <h2>{t.puzzleListTitle}</h2>
+      <p class="game-sub">{t.puzzleListNote}</p>
+      <div class="game-grid">
+        {items.map((it) => (
+          <a class="game-card" href={it.href}>
+            <span class="game-card-icon"><Icon name={it.icon} size={22} /></span>
+            <h3>{it.name}</h3>
+            <p>{it.tagline}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="game-section">
+      <h2>{t.puzzleCompareTitle}</h2>
+      <div class="game-table-wrap">
+        <table class="game-table">
+          <caption class="sr-only">{t.puzzleCompareCaption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.puzzleColGame}</th>
+              <th scope="col">{t.puzzleColBoard}</th>
+              <th scope="col">{t.puzzleColGoal}</th>
+              <th scope="col">{t.puzzleColTime}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(t.puzzleRows || []).map((row) => (
+              <tr>
+                <td>{row.game}</td>
+                <td>{row.board}</td>
+                <td>{row.goal}</td>
+                <td>{row.time}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="game-section">
+      <div class="game-callout">
+        <h3>{t.puzzleBoardTitle}</h3>
+        <p>{t.puzzleBoardText}</p>
+        <p>
+          <a href={boardGamesUrl(lang)}>{t.puzzleBoardCta} →</a>
+          {' · '}
+          <a href={gamesUrl(lang)}>{t.name} →</a>
+        </p>
+      </div>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>
