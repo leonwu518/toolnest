@@ -695,7 +695,7 @@ export default {
       errorRateLimited: 'Too many requests from your network. Please wait a moment and try again.',
       retryAfter: 'Try again in {n} seconds.',
       errorTimeout: 'The translation service took too long to respond. Please try again.',
-      errorBusy: 'The translation engine is busy right now. Please try again in a moment.',
+      errorBusy: 'The free translation channel is rate-limited right now. Please try again in about a minute.',
       retrying: 'Retrying…',
       errorProvider: 'The translation provider could not complete this request. Please try again later.',
       errorNetwork: 'Network error. Check your connection and try again.',

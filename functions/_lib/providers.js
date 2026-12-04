@@ -102,7 +102,6 @@ const FREE_HOSTS = [
   'https://translate.googleapis.cn/translate_a/single',
 ];
 const FREE_CHUNK_CHARS = 1800;
-const FREE_ATTEMPTS = 4;
 
 /** 把长文本切成 ≤ max 的块，块内保留原始空白，便于拼回时还原换行 */
 export function splitForFree(text, max = FREE_CHUNK_CHARS) {
@@ -192,28 +191,33 @@ async function callFreeOnce({ text, source, targetCode, signal, hostIndex }) {
   return parsed;
 }
 
-/** 依次切换入口 + 退避重试，把机房出口被限流的抖动挡在用户看不到的地方 */
+/** 两轮并发入口竞速：机房出口被限流时，不同连接偶尔会落到可用 IP 上 */
 async function callFreeResilient({ text, source, targetCode, signal }) {
+  const indexes = FREE_HOSTS.map((_, i) => i);
   let last = null;
-  for (let attempt = 0; attempt < FREE_ATTEMPTS; attempt += 1) {
-    try {
-      return await callFreeOnce({ text, source, targetCode, signal, hostIndex: attempt });
-    } catch (err) {
-      if (err instanceof ProviderError && err.code === 'unsupported_language') throw err;
-      if (err?.name === 'AbortError') throw err;
-      last = err;
-      if (attempt < FREE_ATTEMPTS - 1) {
-        const wait = 350 * 2 ** attempt + Math.round(Math.random() * 200);
-        try {
-          await sleep(wait, signal);
-        } catch (e) {
-          throw e;
-        }
+
+  for (let wave = 0; wave < 2; wave += 1) {
+    if (wave > 0) {
+      try {
+        await sleep(700, signal);
+      } catch (e) {
+        throw e;
       }
     }
+    try {
+      return await Promise.any(indexes.map((hostIndex) => callFreeOnce({
+        text, source, targetCode, signal, hostIndex,
+      })));
+    } catch (err) {
+      const errors = (err && err.errors) || [err];
+      last = errors[errors.length - 1] || err;
+      if (errors.some((e) => e instanceof ProviderError && e.code === 'unsupported_language')) {
+        throw new ProviderError('unsupported_language', 400);
+      }
+      if (errors.some((e) => e && e.name === 'AbortError')) throw new ProviderError('timeout', 504);
+    }
   }
-  if (last instanceof ProviderError && last.code === 'provider_busy') throw last;
-  throw new ProviderError('provider_busy', 503, String(last && last.detail || last && last.message || ''));
+  throw new ProviderError('provider_busy', 503, String((last && last.detail) || (last && last.message) || ''));
 }
 
 async function callFree({ text, source, target, signal }) {

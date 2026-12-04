@@ -350,7 +350,7 @@ test('免费通道：请求发往 gtx 公开接口，返回译文与检测语言
     assert.equal(data.provider, 'google-free');
     assert.equal(data.detectedSource, 'en');
   });
-  assert.match(captured.url, /translate\.googleapis\.com\/translate_a\/single/);
+  assert.match(captured.url, /(translate\.googleapis\.(com|cn)|translate\.google\.com)\/translate_a\/single/);
   assert.match(captured.url, /client=gtx/);
   assert.match(captured.url, /tl=zh-CN/);
   assert.equal(captured.init.headers['Content-Type'], 'application/x-www-form-urlencoded;charset=UTF-8');
@@ -388,7 +388,7 @@ test('免费通道：上游持续 429 → provider_busy（不冒充用户限流�
     assert.equal(res.status, 503);
     assert.equal((await res.json()).error, 'provider_busy');
   });
-  assert.equal(hits, 4, '应对同一段文本最多重试 4 个入口');
+  assert.equal(hits, 6, '两轮 × 三个入口，共 6 次尝试');
 });
 
 test('免费通道：首次 429、重试成功 → 正常返回译文', async () => {
@@ -407,7 +407,7 @@ test('免费通道：首次 429、重试成功 → 正常返回译文', async ()
     assert.equal(res.status, 200);
     assert.equal(data.translation, '你好');
   });
-  assert.equal(hits, 2);
+  assert.ok(hits >= 2, '首个入口失败后其余入口应给出译文');
 });
 
 test('免费通道：异常响应 → provider_busy，不返回原文冒充译文', async () => {
