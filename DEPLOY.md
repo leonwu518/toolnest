@@ -236,13 +236,28 @@ CSP 允许 `'unsafe-inline'` 脚本，仅用于 `<head>` 中防止主题闪烁�
 
 有两个办法，任选其一：
 
-**A. 绑定 Workers AI（免费、免密钥，1 分钟）**
+**A. 绑定 Workers AI（免费、免密钥，1 分钟）—— 本站已绑定**
 
 1. Cloudflare Dashboard → Workers & Pages → 选中本站 Pages 项目 → Settings → **Functions** → **Bindings**（部分界面在 *Workers AI* 分组下）
 2. Add → 选择 **Workers AI** → 变量名填 `AI` → Save
 3. 回到 Deployments，点一次 **Retry deployment**（或随便推一次提交）
 
-绑定后，`google-free` 被限流时会自动改用 `@cf/meta/m2m100-1.2b` 在本机推理，结果里的服务商名称会显示 `Workers AI`。免费额度 10,000 Neurons/天，按短句翻译的量级够用；质量不如 Google/DeepL，但不会再出现「点翻译没反应」。
+绑定后，`google-free` 被限流时会自动改用 `@cf/meta/m2m100-1.2b` 在本机推理。验证方式：
+
+```bash
+curl -s https://www.toolwild.com/api/translate | grep -o '"aiFallback":[a-z]*'
+# true 表示绑定已生效
+
+# 强制走本机模型，确认这条链路真的通
+curl -s -X POST https://www.toolwild.com/api/translate \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Hello","source":"auto","target":"zh","hint":"en","transport":"ai"}'
+# 期望：provider=workers-ai、viaFallback=true，并返回译文
+```
+
+免费额度 10,000 Neurons/天，按短句翻译的量级够用。**质量明显弱于 Google/DeepL**（m2m100 是 2021 年的模型，短句、含数字的片段偶有编造），所以走兜底时页面会在结果下方标注「本次由备用引擎翻译」，让用户知道质量差异，而不是默默降级。
+
+> 为什么不换成 Llama 3.1 做兜底：Workers AI 上的 Llama 系列需要先在控制台接受 Meta 的许可协议，未接受时调用直接返回 502；即便可用，token 成本与延迟也高于兜底所需的量级。要质量就配官方通道，不要把兜底做成主力。
 
 **B. 配一个官方密钥（质量最好）**
 
