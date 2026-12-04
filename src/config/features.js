@@ -18,6 +18,11 @@ export const features = {
 
   games: true,      // 棋类游戏（2026-12-03 上线，阶段一：中国象棋本地双人；不计入工具数）
 
+  /* My Links：个人网址收藏与管理工具（2026-12-04 上线，阶段二至八）。
+   * 收藏数据只存浏览器 IndexedDB，不写入任何静态文件；
+   * 与公开导航模块（directory / education）严格分离。 */
+  myLinks: true,
+
   // ---- 规划中：未开发，保持 false ----
   /* 网站导航 Directory：2026-12-04 纳入长期规划。
    * 数据规范已落地在 src/data/directory/，页面目录 Phase 1 才建，

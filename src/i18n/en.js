@@ -25,6 +25,7 @@ export default {
     business: 'Business Tools',
     more: 'More',
     directory: 'Website Directory',
+    myLinks: 'My Links',
     ...financeNavEn,
     ...ssNavEn,
     ...gamesNavEn,

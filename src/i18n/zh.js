@@ -25,6 +25,7 @@ export default {
     business: '外贸工厂',
     more: '更多',
     directory: '网站导航',
+    myLinks: '我的收藏',
     ...financeNavZh,
     ...ssNavZh,
     ...gamesNavZh,

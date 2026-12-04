@@ -5,7 +5,7 @@ import { SOFTWARE, activeSoftwareCategories } from '../data/software.js';
 import { liveCalculators as ssCalculators } from '../data/social-security/calculators.js';
 import { liveGames } from '../data/games.js';
 import { isEnabled } from '../config/features.js';
-import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, gamesUrl, gameUrl, boardGamesUrl, puzzleGamesUrl, puzzleGameUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
+import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, gamesUrl, gameUrl, boardGamesUrl, puzzleGamesUrl, puzzleGameUrl, myLinksUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
 
 export const prerender = true;
 
@@ -63,6 +63,8 @@ export function GET() {
         urls.push(entry(url, { priority: '0.8', lastmod: g.updatedAt }));
       }
     }
+    /* My Links 是工具页，本身可收录；私人收藏数据永远不进 sitemap。 */
+    if (isEnabled('myLinks')) urls.push(entry(myLinksUrl(lang), { priority: '0.5', changefreq: 'monthly' }));
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }
 

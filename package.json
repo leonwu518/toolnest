@@ -22,7 +22,8 @@
     "smoke:gomoku": "node scripts/gomoku-smoke.mjs",
     "smoke:go": "node scripts/go-smoke.mjs",
     "smoke:chess": "node scripts/chess-smoke.mjs",
-    "smoke:puzzle": "node scripts/puzzle-smoke.mjs"
+    "smoke:puzzle": "node scripts/puzzle-smoke.mjs",
+    "smoke:my-links": "node scripts/my-links-smoke.mjs"
   },
   "dependencies": {
     "astro": "^5.13.0",

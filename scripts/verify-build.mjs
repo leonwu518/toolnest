@@ -238,6 +238,7 @@ for (const lang of ['zh', 'en']) {
     for (const s of SOFTWARE) required.push(`${pre}software/${s.slug}/index.html`);
     for (const c of activeSoftwareCategories) required.push(`${pre}software/${c.id}/index.html`);
   }
+  if (isEnabled('myLinks')) required.push(`${pre}my-links/index.html`);
   if (isEnabled('games')) {
     required.push(`${pre}games/index.html`, `${pre}games/board-games/index.html`, `${pre}games/puzzle-games/index.html`);
     for (const g of liveGames) {
@@ -257,7 +258,8 @@ const swPageCount = isEnabled('software') ? 1 + SOFTWARE.length + activeSoftware
 const ssPageCount = isEnabled('socialSecurity') ? 2 + ssCalculators.length : 0;
 /* 棋类：栏目首页 + 总览页 + 已发布游戏（planned 不生成、不进 sitemap） */
 const gamesPageCount = isEnabled('games') ? 3 + liveGames.length : 0;
-const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount + gamesPageCount);
+const myLinksPageCount = isEnabled('myLinks') ? 1 : 0;
+const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount + gamesPageCount + myLinksPageCount);
 if (sitemapUrls !== expectedUrls) errors.push(`sitemap URL 数应为 ${expectedUrls}，实际 ${sitemapUrls}`);
 if (sitemap.includes('/en/')) errors.push('sitemap 仍包含 /en/ URL');
 const loc = (u) => `<loc>https://www.toolwild.com${u}</loc>`;
@@ -287,6 +289,11 @@ for (const c of plannedCalculators) {
   if (sitemap.includes(loc(`/finance/${c.slug}/`))) errors.push(`未发布的计算器 ${c.slug} 出现在 sitemap`);
   for (const pre of ['', 'zh/']) {
     if (fs.existsSync(path.join(DIST, `${pre}finance/${c.slug}/index.html`))) errors.push(`未发布的计算器 ${c.slug} 生成了页面（${pre}finance/）`);
+  }
+}
+if (isEnabled('myLinks')) {
+  for (const pre of ['', 'zh/']) {
+    if (!sitemap.includes(loc(`/${pre}my-links/`))) errors.push(`sitemap 缺少 /${pre}my-links/`);
   }
 }
 if (isEnabled('games')) {

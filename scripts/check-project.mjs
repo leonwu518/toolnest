@@ -414,6 +414,40 @@ if (isEnabled('socialSecurity')) {
   }
 }
 
+/* My Links：启用时数据层、UI 与文案必须齐全；公开导出限定字段白名单 */
+if (features.myLinks) {
+  for (const f of [
+    'src/data/my-links/defaults.js', 'src/data/my-links/public-fields.js',
+    'src/scripts/my-links/db.js', 'src/scripts/my-links/normalize-url.js',
+    'src/scripts/my-links/bookmarks.js', 'src/scripts/my-links/search.js',
+    'src/scripts/my-links/backup.js', 'src/scripts/my-links/ui.js',
+    'src/components/my-links/MyLinksApp.astro', 'src/templates/MyLinksPage.astro',
+    'src/styles/my-links.css',
+  ]) if (!exists(f)) errors.push(`My Links 缺少文件: ${f}`);
+
+  const { CATEGORIES, TAGS } = await import('../src/data/my-links/defaults.js');
+  const { PUBLIC_FIELDS, PRIVATE_FIELDS } = await import('../src/data/my-links/public-fields.js');
+  if (CATEGORIES.length < 8) errors.push('My Links 默认分类少于 8 个');
+  if (TAGS.length < 10) errors.push('My Links 默认标签少于 10 个');
+  const ids = new Set();
+  for (const c of CATEGORIES) {
+    if (ids.has(c.id)) errors.push(`My Links 分类 id 重复: ${c.id}`);
+    ids.add(c.id);
+    if (!icons[c.icon]) errors.push(`My Links 分类 ${c.id} 的图标不存在: ${c.icon}`);
+  }
+  for (const privateField of PRIVATE_FIELDS) {
+    if (PUBLIC_FIELDS.includes(privateField)) errors.push(`My Links 私人字段误入公开白名单: ${privateField}`);
+  }
+  for (const [name, mod] of [['en', await import('../src/i18n/my-links-en.js')], ['zh', await import('../src/i18n/my-links-zh.js')]]) {
+    const t = mod.myLinks;
+    if (!t?.seoTitle || !t?.seoDesc) errors.push(`${name} My Links 缺少 SEO 文案`);
+    for (const key of ['navDashboard', 'navAll', 'addWebsite', 'searchPlaceholder', 'frequentOnly', 'selectFirst', 'exportPublic', 'btnImport']) {
+      if (!t?.ui?.[key]) errors.push(`${name} My Links 缺少界面文案 ${key}`);
+    }
+    if ((t?.faqs || []).length < 3) errors.push(`${name} My Links FAQ 少于 3 条`);
+  }
+}
+
 // 4. 构建产物校验（可选）
 if (exists('dist')) {
   const expected = [];

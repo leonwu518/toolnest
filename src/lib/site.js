@@ -49,6 +49,10 @@ export const boardGamesUrl = (lang) => langPath(lang, 'games/board-games');
 export const puzzleGamesUrl = (lang) => langPath(lang, 'games/puzzle-games');
 export const puzzleGameUrl = (lang, slug) => langPath(lang, `games/puzzle-games/${slug}`);
 
+/* My Links：个人网址管理器 /my-links/。
+ * 只暴露工具页本身；用户收藏永远留在浏览器 IndexedDB，不参与任何静态路由。 */
+export const myLinksUrl = (lang) => langPath(lang, 'my-links');
+
 export function absoluteUrl(path) {
   return new URL(path, SITE).href;
 }

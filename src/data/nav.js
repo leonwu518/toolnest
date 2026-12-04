@@ -31,6 +31,8 @@ export const MODULES = [
   /* 网站导航：2026-12-04 纳入长期规划，features.directory 仍为 false。
    * 先放在「更多」位是刻意选择——启用后若数据规模不够，不必占用顶栏位置。 */
   { id: 'directory', path: 'directory', labelKey: 'directory', activeKey: 'directory', primary: false, order: 12 },
+  /* My Links 是个人管理工具，放「更多」位而非公开顶栏。 */
+  { id: 'myLinks', path: 'my-links', labelKey: 'myLinks', activeKey: 'myLinks', primary: false, order: 13 },
 ];
 
 /** 已启用的模块，按 order 排序 */
