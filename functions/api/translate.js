@@ -142,6 +142,7 @@ export async function onRequestPost({ request, env }) {
         text,
         source: source === 'auto' ? (hintRaw ? getLanguage(hintRaw)?.code || '' : '') : source,
         target: target.code,
+        model: typeof body?.model === 'string' ? body.model : undefined,
       });
       result.providerId = 'workers-ai';
       result.providerLabel = 'Workers AI';
