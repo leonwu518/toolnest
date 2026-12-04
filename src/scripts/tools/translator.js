@@ -202,6 +202,8 @@ export default function init() {
   }
 
   async function translate(attempt = 0) {
+    // 点击事件会作为第一个参数传进来，这里兜底成数字
+    if (typeof attempt !== 'number') attempt = 0;
     clearError();
     if (!state.configured) { showNotice(); return; }
     if (state.busy) return;
@@ -411,7 +413,7 @@ export default function init() {
     clearError();
   });
 
-  on(goBtn, 'click', translate);
+  on(goBtn, 'click', () => translate());
 
   on(clearBtn, 'click', () => {
     input.value = '';
