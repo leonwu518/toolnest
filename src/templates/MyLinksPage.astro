@@ -1,0 +1,76 @@
+---
+/* My Links 页面外壳：SEO 与面包屑与普通工具页一致，正文是纯客户端应用。 */
+import MainLayout from '../layouts/MainLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import MyLinksApp from '../components/my-links/MyLinksApp.astro';
+import { getDict, getMyLinksI18n } from '../i18n/index.js';
+import { langPath, myLinksUrl, absoluteUrl } from '../lib/site.js';
+import '../styles/my-links.css';
+
+const { lang = 'en' } = Astro.props;
+const dict = getDict(lang);
+const t = getMyLinksI18n(lang);
+const path = myLinksUrl(lang);
+const crumb = [
+  { label: dict.toolPage.breadcrumbHome, href: langPath(lang) },
+  { label: t.name },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: `${t.name} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.seoDesc,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any (web browser)',
+      browserRequirements: 'Requires JavaScript and IndexedDB',
+      isAccessibleForFree: true,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@type': 'Organization', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem', position: i + 1, name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.seoTitle} description={t.seoDesc} path={path} active="myLinks" toolI18n={t}>
+  <div class="ml-page">
+    <Breadcrumb items={crumb} dict={dict} />
+    <header class="ml-page-head">
+      <div>
+        <h1>{t.h1}</h1>
+        <p class="ml-subtitle">{t.subtitle}</p>
+        <p class="ml-tagline">{t.tagline}</p>
+      </div>
+    </header>
+
+    <MyLinksApp lang={lang} />
+
+    <section class="ml-info">
+      <h2>{lang === 'zh' ? '关于我的收藏' : 'About My Links'}</h2>
+      <p>{t.lead}</p>
+      <div class="ml-faq">
+        {t.faqs.map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+      <p class="ml-disclaimer">{t.disclaimer}</p>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

@@ -1,5 +1,7 @@
 import zh from './zh.js';
 import en from './en.js';
+import { myLinks as myLinksEn } from './my-links-en.js';
+import { myLinks as myLinksZh } from './my-links-zh.js';
 import { toolCount } from '../lib/counts.js';
 import { LANGS, DEFAULT_LANG } from '../lib/site.js';
 
@@ -79,6 +81,12 @@ export function getGameI18n(lang, slug) {
     faqs: own.faqs || base.faqs || [],
     howto: own.howto || base.howto || [],
   };
+}
+
+/** My Links 文案：英文兜底，中文覆盖；ui 做浅合并后由 MainLayout 注入 data-ui */
+export function getMyLinksI18n(lang) {
+  const own = lang === 'zh' ? myLinksZh : myLinksEn;
+  return { ...myLinksEn, ...own, ui: { ...myLinksEn.ui, ...own.ui } };
 }
 
 /** 分类文案 */

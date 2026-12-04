@@ -1,0 +1,32 @@
+---
+/* My Links 应用骨架。所有文案由 data-ui 注入，交互全在 src/scripts/my-links/ui.js。 */
+const { lang = 'en' } = Astro.props;
+---
+
+<div class="ml-app" data-role="app" data-lang={lang}>
+  <aside class="ml-sidebar">
+    <div class="ml-sidebar-top">
+      <span class="ml-brand"><span class="ml-brand-mark">TW</span><span>My Links</span></span>
+      <button type="button" class="btn btn-ghost ml-side-close" data-action="toggle-sidebar" aria-label="Close menu">×</button>
+    </div>
+    <nav class="ml-nav" data-role="nav" aria-label="My Links navigation"></nav>
+    <p class="ml-side-foot">Local-first · No account · No upload</p>
+  </aside>
+
+  <section class="ml-main">
+    <header class="ml-topbar">
+      <button type="button" class="btn btn-ghost ml-menu-btn" data-action="toggle-sidebar" aria-label="Open menu">☰</button>
+      <input type="search" class="ml-search" data-role="search" autocomplete="off" spellcheck="false" />
+      <button type="button" class="btn btn-primary" data-role="add-btn" data-action="add"></button>
+    </header>
+    <div class="ml-toolbar" data-role="toolbar"></div>
+    <div class="ml-content" data-role="content" aria-live="polite"></div>
+  </section>
+
+  <div class="ml-backdrop" data-action="toggle-sidebar" aria-hidden="true"></div>
+</div>
+
+<dialog class="ml-dialog" data-role="dialog" aria-label="My Links dialog"></dialog>
+<noscript><p class="ml-hint">My Links requires JavaScript. Your data stays in this browser.</p></noscript>
+
+<script>import '../../scripts/my-links/ui.js';</script>
