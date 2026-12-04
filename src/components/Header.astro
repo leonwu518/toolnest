@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import ThemeToggle from './ThemeToggle.astro';
-import { primaryNav } from '../data/nav.js';
+import { primaryNav, moreNav } from '../data/nav.js';
 import { langPath, pageUrl } from '../lib/site.js';
 
 const { lang, dict, path, active = '' } = Astro.props;
@@ -32,6 +32,11 @@ const { lang, dict, path, active = '' } = Astro.props;
       <a class:list={['only-mobile', active === 'about' && 'active']} href={pageUrl(lang, 'about')}>{dict.footer.links.about}</a>
       <a class:list={['only-mobile', active === 'suggest' && 'active']} href={pageUrl(lang, 'suggest')}>{dict.footer.links.suggest}</a>
       <a class="only-mobile" href={pageUrl(lang, 'data')}>{dict.footer.links.data}</a>
+      {/* 「更多」位模块（如 My Links）：桌面窄屏与移动端的汉堡菜单里统一列出，
+          避免个人工具占用公开顶栏，同时保证全站每个页面都能找到入口。 */}
+      {moreNav.map((m) => (
+        <a class:list={['only-mobile', active === m.activeKey && 'active']} href={langPath(lang, m.path)}>{dict.nav[m.labelKey]}</a>
+      ))}
     </nav>
 
     <div class="header-actions">

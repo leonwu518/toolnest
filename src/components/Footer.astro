@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import { activeCategories } from '../data/categories.js';
-import { primaryNav } from '../data/nav.js';
+import { primaryNav, moreNav } from '../data/nav.js';
 import { langPath, categoryUrl, pageUrl } from '../lib/site.js';
 const { lang, dict } = Astro.props;
 const year = new Date().getFullYear();
@@ -26,6 +26,10 @@ const suggestUrl = `${feedbackUrl}?type=suggest`;
         <a href={langPath(lang, m.path)}>{dict.nav[m.labelKey]}</a>
       ))}
       <a href={langPath(lang, 'tools')}>{dict.nav.allTools}</a>
+      {/* 「更多」位模块（如 My Links）在页脚同样给出入口，桌面宽屏用户无需展开汉堡菜单即可到达 */}
+      {moreNav.map((m) => (
+        <a href={langPath(lang, m.path)}>{dict.nav[m.labelKey]}</a>
+      ))}
       {activeCategories.map((c) => <a href={categoryUrl(lang, c.id)}>{dict.categories[c.id].name}</a>)}
     </div>
     <div class="footer-col">
