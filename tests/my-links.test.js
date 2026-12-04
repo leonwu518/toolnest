@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 import { parseUrl, normalizeUrl, dedupeKey, isValidUrl, domainFromUrl, suggestName } from '../src/scripts/my-links/normalize-url.js';
 import { parseBookmarksHtml, decodeEntities, mapFolderToCategory } from '../src/scripts/my-links/bookmarks.js';
+import { inferCategoryFromUrl, inferCategoryFromDomain, ruleCount } from '../src/scripts/my-links/domain-categories.js';
 import { filterLinks, sortLinks, computeStats, countByCategory, matchesQuery } from '../src/scripts/my-links/search.js';
 import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson } from '../src/scripts/my-links/backup.js';
 import { createLink } from '../src/scripts/my-links/db.js';
@@ -75,6 +76,38 @@ test('实体解码支持数值与命名实体', () => {
 test('文件夹名映射到分类', () => {
   assert.equal(mapFolderToCategory('AI & Technology', CATEGORIES), 'ai-technology');
   assert.equal(mapFolderToCategory('Unknown folder', CATEGORIES), '');
+});
+
+/* ---------- 域名 → 分类推断 ---------- */
+test('域名推断：主流站点命中一级与二级分类', () => {
+  assert.deepEqual(inferCategoryFromUrl('https://chatgpt.com/', CATEGORIES), { categoryId: 'ai-technology', subCategoryId: 'ai-chat' });
+  assert.deepEqual(inferCategoryFromUrl('https://github.com/openai/x', CATEGORIES), { categoryId: 'ai-technology', subCategoryId: 'developer-tools' });
+  assert.deepEqual(inferCategoryFromUrl('https://khanacademy.org/math', CATEGORIES), { categoryId: 'education-learning', subCategoryId: 'online-courses' });
+  assert.deepEqual(inferCategoryFromUrl('https://docs.google.com/document', CATEGORIES), { categoryId: 'productivity-office', subCategoryId: 'documents' });
+  assert.deepEqual(inferCategoryFromUrl('https://unsplash.com/photos', CATEGORIES), { categoryId: 'design-creative', subCategoryId: 'photography' });
+  assert.deepEqual(inferCategoryFromUrl('https://amazon.com/dp/x', CATEGORIES), { categoryId: 'business-commerce', subCategoryId: 'e-commerce' });
+});
+
+test('域名推断：子域回退且更具体规则优先', () => {
+  // docs.google.com 命中 documents，而非父域 google.com 的 search-engines
+  assert.equal(inferCategoryFromDomain('docs.google.com', CATEGORIES).subCategoryId, 'documents');
+  // 未单独收录的子域回退到父域规则
+  assert.deepEqual(inferCategoryFromDomain('www.github.com', CATEGORIES), { categoryId: 'ai-technology', subCategoryId: 'developer-tools' });
+  assert.deepEqual(inferCategoryFromDomain('en.wikipedia.org', CATEGORIES), { categoryId: 'search-information', subCategoryId: 'encyclopedia' });
+});
+
+test('域名推断：未知域名与非法 URL 返回 null', () => {
+  assert.equal(inferCategoryFromUrl('https://some-random-site.xyz', CATEGORIES), null);
+  assert.equal(inferCategoryFromUrl('not a url', CATEGORIES), null);
+  assert.equal(inferCategoryFromDomain('', CATEGORIES), null);
+  assert.ok(ruleCount > 100);
+});
+
+test('域名推断：分类被用户删除时不采用，二级失效时降级为一级', () => {
+  const trimmed = CATEGORIES.filter((c) => c.id !== 'ai-technology');
+  assert.equal(inferCategoryFromUrl('https://chatgpt.com', trimmed), null);
+  const noSub = CATEGORIES.map((c) => c.id === 'ai-technology' ? { ...c, subcategories: [] } : c);
+  assert.deepEqual(inferCategoryFromUrl('https://chatgpt.com', noSub), { categoryId: 'ai-technology', subCategoryId: '' });
 });
 
 /* ---------- 搜索 / 筛选 / 排序 ---------- */

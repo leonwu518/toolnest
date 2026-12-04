@@ -13,6 +13,7 @@ import {
 } from './db.js';
 import { dedupeKey, isValidUrl } from './normalize-url.js';
 import { parseBookmarksHtml, mapFolderToCategory } from './bookmarks.js';
+import { inferCategoryFromUrl } from './domain-categories.js';
 import { SORTS, filterLinks, sortLinks, computeStats, countByCategory } from './search.js';
 import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson } from './backup.js';
 
@@ -355,6 +356,7 @@ function renderBackupPanel() {
         <h3>${M('importJson')}</h3>
         <label class="ml-field"><span>${M('importJson')}</span><input type="file" data-role="import-json" accept=".json,application/json" /></label>
         <label class="ml-field"><span>${M('importBookmarks')}</span><input type="file" data-role="import-bookmarks" accept=".html,.htm,text/html" /></label>
+        <p class="ml-hint">${M('bookmarkAutoCategory')}</p>
         <div class="ml-mode">
           <label class="ml-check"><input type="radio" name="import-mode" value="merge" checked /><span>${M('mergeMode')}</span></label>
           <label class="ml-check"><input type="radio" name="import-mode" value="replace" /><span>${M('replaceMode')}</span></label>
@@ -570,10 +572,17 @@ async function handleImportFile(input, kind) {
     } else {
       const bookmarks = parseBookmarksHtml(text);
       incoming = {
-        links: bookmarks.map((b) => ({
-          name: b.name, url: b.url, createdAt: b.addedAt || undefined,
-          categoryId: mapFolderToCategory(b.folder, state.categories),
-        })),
+        links: bookmarks.map((b) => {
+          /* 分类两步走：先用书签文件夹名匹配，匹配不到再按域名推断。
+           * 两者都不命中则留空，用户导入后可手动归类。 */
+          const byFolder = mapFolderToCategory(b.folder, state.categories);
+          const guessed = byFolder ? null : inferCategoryFromUrl(b.url, state.categories);
+          return {
+            name: b.name, url: b.url, createdAt: b.addedAt || undefined,
+            categoryId: byFolder || guessed?.categoryId || '',
+            subCategoryId: guessed?.subCategoryId || '',
+          };
+        }),
         categories: [], tags: [],
       };
     }

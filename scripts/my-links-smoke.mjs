@@ -311,6 +311,32 @@ await check('删除收藏：二次确认后移除', async () => {
   assert.equal((await state()).links, 4);
 });
 
+await check('书签导入：文件夹不匹配时按域名推断分类', async () => {
+  const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n<DT><H3>随手收藏</H3>\n<DL><p>\n<DT><A HREF="https://github.com/some/repo">GitHub Repo</A>\n<DT><A HREF="https://some-random-site.xyz">Unknown Site</A>\n</DL><p>\n</DL><p>`;
+  const file = '/tmp/toolwild-bookmarks-domain.html';
+  fs.writeFileSync(file, html);
+  await goView('importExport');
+  (await page.$('[data-role="import-bookmarks"]')).uploadFile(file);
+  await wait(500);
+  await page.click('[data-action="confirm-import"]');
+  await wait(400);
+  assert.equal((await state()).links, 6);
+  const guessed = await page.evaluate(() => window.__myLinks.state.links.find((l) => l.name === 'GitHub Repo'));
+  assert.equal(guessed.categoryId, 'ai-technology');
+  assert.equal(guessed.subCategoryId, 'developer-tools');
+  const unknown = await page.evaluate(() => window.__myLinks.state.links.find((l) => l.name === 'Unknown Site'));
+  assert.equal(unknown.categoryId, '');
+  // 清理：删除刚导入的两条，恢复为 4 条
+  for (const name of ['GitHub Repo', 'Unknown Site']) {
+    const id = await page.evaluate((n) => window.__myLinks.state.links.find((l) => l.name === n).id, name);
+    await goView('all');
+    await page.click(`.ml-card[data-id="${id}"] [data-action="delete"]`);
+    await page.click('[data-action="confirm-yes"]');
+    await wait(300);
+  }
+  assert.equal((await state()).links, 4);
+});
+
 await check('移动端 390px：侧栏抽屉可开合、无横向溢出', async () => {
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await open();

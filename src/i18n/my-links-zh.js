@@ -129,6 +129,7 @@ export const myLinks = {
     exportCsv: '导出为 CSV',
     importJson: '导入备份（JSON）',
     importBookmarks: '导入浏览器书签（HTML）',
+    bookmarkAutoCategory: '优先按书签文件夹名自动归类，匹配不到时再按网址域名推断；未识别的网站会留在「未分类」，可手动调整。',
     mergeMode: '合并到现有数据',
     replaceMode: '覆盖现有数据',
     previewTitle: '导入预览',

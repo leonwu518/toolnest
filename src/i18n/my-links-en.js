@@ -136,6 +136,7 @@ export const myLinks = {
     exportCsv: 'Export as CSV',
     importJson: 'Import backup (JSON)',
     importBookmarks: 'Import browser bookmarks (HTML)',
+    bookmarkAutoCategory: 'Auto-sorted by folder name, then by domain when the folder does not match. Unknown sites stay uncategorized for you to sort manually.',
     mergeMode: 'Merge into existing data',
     replaceMode: 'Replace existing data',
     previewTitle: 'Import preview',
