@@ -28,6 +28,7 @@ export default function init() {
   const historyList = role('history', root);
   const clearHistoryBtn = role('clear-history', root);
   const langChips = role('lang-chips', root);
+  const fallbackNote = role('fallback-note', root);
   const serviceNote = role('service-note', root);
 
   if (!input || !output || !sourceSel || !targetSel) return;
@@ -205,6 +206,7 @@ export default function init() {
     // 点击事件会作为第一个参数传进来，这里兜底成数字
     if (typeof attempt !== 'number') attempt = 0;
     clearError();
+    if (fallbackNote) fallbackNote.hidden = true;
     if (!state.configured) { showNotice(); return; }
     if (state.busy) return;
 
@@ -266,6 +268,7 @@ export default function init() {
       output.dir = 'auto';
       output.classList.remove('is-error');
       copyBtn.disabled = false;
+      if (fallbackNote) fallbackNote.hidden = data.viaFallback !== true;
       metaEl.textContent = fmt('resultMeta', {
         provider: data.providerLabel || state.providerLabel || String(data.provider || ''),
         n: nf(data.chars || chars),

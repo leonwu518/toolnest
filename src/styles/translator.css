@@ -115,6 +115,8 @@
 .tr-notice p { margin: 3px 0 0; color: var(--text-soft); }
 .tr-notice svg { color: var(--warning); }
 .tr .alert-error { margin: 0 0 14px; }
+.tr-fallback { font-size: .75rem; line-height: 1.5; color: #b45309; }
+.tr-fallback[hidden] { display: none !important; }
 .tr-notice[hidden], .tr .alert[hidden] { display: none !important; }
 
 /* 免费通道说明：常驻一行，避免「免费」与「数据去向」含糊 */

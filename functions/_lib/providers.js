@@ -244,47 +244,6 @@ export function hasWorkersAI(env = {}) {
   return Boolean(env && env.AI && typeof env.AI.run === 'function');
 }
 
-export const AI_MODELS = {
-  m2m: '@cf/meta/m2m100-1.2b',
-  llm: '@cf/meta/llama-3.1-8b-instruct',
-};
-
-function cleanLlmOutput(text) {
-  let out = String(text || '').trim();
-  // 模型偶尔会加「Translation:」前缀或包裹引号，去掉
-  out = out.replace(/^(translation|译文|翻譯|translated text)\s*[:：]\s*/i, '');
-  out = out.replace(/^["'“”「『](.*)["'“”」』]$/s, '$1');
-  return out.trim();
-}
-
-async function runLlm(env, text, sourceName, targetName) {
-  const messages = [
-    {
-      role: 'system',
-      content: 'You are a professional translation engine. Translate the text the user sends. '
-        + 'Output only the translation itself, with no notes, explanations, quotation marks or labels. '
-        + 'Keep line breaks and paragraph structure.',
-    },
-    { role: 'user', content: `Translate from ${sourceName} to ${targetName}:\n\n${text}` },
-  ];
-
-  let timer = null;
-  const guard = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new ProviderError('provider_busy', 503, 'workers-ai timeout')), AI_TIMEOUT_MS);
-  });
-  try {
-    const out = await Promise.race([
-      env.AI.run(AI_MODELS.llm, { messages, max_tokens: 2048, temperature: 0.2 }),
-      guard,
-    ]);
-    const translation = cleanLlmOutput(typeof out === 'string' ? out : (out && out.response));
-    if (!translation) throw new ProviderError('provider_busy', 503, 'workers-ai empty');
-    return translation;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
 /** 单块推理，带超时；模型不支持该语言时抛 unsupported_language */
 async function runM2M(env, text, sourceName, targetName) {
   let timer = null;
@@ -316,23 +275,20 @@ async function runM2M(env, text, sourceName, targetName) {
  * 优点是完全不经过外部接口，不受机房出口 IP 限流影响；
  * 代价是 m2m100 质量低于 Google/DeepL，且单次上下文有限，所以按 900 字符切块。
  */
-export async function callWorkersAI(env, { text, source, target, model }) {
+export async function callWorkersAI(env, { text, source, target }) {
   if (!hasWorkersAI(env)) throw new ProviderError('not_configured', 503);
   const targetName = m2mName(target);
   if (!targetName) throw new ProviderError('unsupported_language', 400);
   const sourceName = m2mName(source) || 'english';
-  const useLlm = model === AI_MODELS.llm;
 
-  const chunks = splitForFree(text, useLlm ? 1200 : AI_CHUNK_CHARS);
+  const chunks = splitForFree(text, AI_CHUNK_CHARS);
   const parts = [];
   for (const chunk of chunks) {
     if (!chunk.trim()) {
       parts.push(chunk);
       continue;
     }
-    parts.push(useLlm
-      ? await runLlm(env, chunk, sourceName, targetName)
-      : await runM2M(env, chunk, sourceName, targetName));
+    parts.push(await runM2M(env, chunk, sourceName, targetName));
   }
   const translation = parts.join('');
   if (!translation.trim()) throw new ProviderError('provider_error', 502, 'workers-ai empty');
