@@ -41,6 +41,7 @@ export default function init() {
     busy: false,
     output: '',
     detected: '',
+    targetTouched: false,
     history: loadHistory(),
   };
 
@@ -188,6 +189,17 @@ export default function init() {
     return msg('errorProvider');
   }
 
+  /* 目标语言默认取「另一个语种」。若用户没动过下拉框，而输入文本恰好就是
+   * 目标语言（例如在英文页粘贴中文），自动切到对向，避免出现「译文＝原文」。 */
+  function alignTarget(text) {
+    if (sourceSel.value !== 'auto' || state.targetTouched) return;
+    const current = targetSel.value;
+    if (current !== 'en' && current !== 'zh') return;
+    if (detectLanguage(text) !== current) return;
+    const other = current === 'en' ? 'zh' : 'en';
+    if (hasOption(other)) targetSel.value = other;
+  }
+
   async function translate() {
     clearError();
     if (!state.configured) { showNotice(); return; }
@@ -204,6 +216,8 @@ export default function init() {
       setError(fmt('errorTooLong', { max: nf(state.maxChars) }));
       return;
     }
+
+    alignTarget(text);
 
     const source = sourceSel.value;
     const target = targetSel.value;
@@ -352,6 +366,7 @@ export default function init() {
     if (hasOption(item.from)) sourceSel.value = item.from;
     else sourceSel.value = 'auto';
     if (hasOption(item.to)) targetSel.value = item.to;
+    state.targetTouched = true;
     state.output = item.out;
     output.textContent = item.out;
     output.dir = 'auto';
@@ -382,7 +397,10 @@ export default function init() {
     updateDetected();
     clearError();
   });
-  on(targetSel, 'change', clearError);
+  on(targetSel, 'change', () => {
+    state.targetTouched = true;
+    clearError();
+  });
 
   on(goBtn, 'click', translate);
 
@@ -413,6 +431,7 @@ export default function init() {
     }
     sourceSel.value = to;
     targetSel.value = other;
+    state.targetTouched = true;
     updateDetected();
     clearError();
     input.focus();

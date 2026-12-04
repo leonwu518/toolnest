@@ -135,6 +135,14 @@ export async function onRequestPost({ request, env }) {
       target: target.code,
       signal: controller.signal,
     });
+
+    // 自动检测出的源语言与目标相同时，供应商通常原样返回。宁可明确报错，
+    // 也不要让用户以为「翻译完成」却拿到一段和原文一模一样的内容。
+    const detectedCode = result.detectedSource || '';
+    if (source === 'auto' && detectedCode === target.code && result.translation.trim() === text.trim()) {
+      return json({ ok: false, error: 'same_language', detectedSource: detectedCode }, 400);
+    }
+
     return json({
       ok: true,
       translation: result.translation,

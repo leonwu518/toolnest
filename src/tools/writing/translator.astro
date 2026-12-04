@@ -7,7 +7,7 @@ import '../../styles/translator.css';
  * 语言下拉框在构建期输出，未启用 JS 时也能看到支持范围。 */
 const { tool, lang } = Astro.props;
 const ui = tool.ui;
-const defaultTarget = lang === 'zh' ? 'zh' : 'en';
+const defaultTarget = lang === 'zh' ? 'en' : 'zh';
 const label = (l) => (lang === 'zh' ? l.zh : l.en);
 ---
 <div class="tool-ui tr" data-role="translator">
