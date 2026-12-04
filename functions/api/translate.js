@@ -34,7 +34,7 @@ function maxChars(env) {
 
 function rateConfig(env) {
   return {
-    requests: Math.max(1, Number(env.TRANSLATE_RATE_LIMIT) || 30),
+    requests: Math.max(1, Number(env.TRANSLATE_RATE_LIMIT) || 60),
     windowSeconds: Math.max(60, Number(env.TRANSLATE_RATE_WINDOW) || 600),
   };
 }

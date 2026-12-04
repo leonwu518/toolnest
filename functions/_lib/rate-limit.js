@@ -23,7 +23,7 @@ function prune(now, windowMs) {
  * @returns {Promise<{ok: boolean, retryAfter: number, remaining: number}>}
  */
 export async function checkRateLimit(ip, env = {}, now = Date.now()) {
-  const limit = Math.max(1, Number(env.TRANSLATE_RATE_LIMIT) || 30);
+  const limit = Math.max(1, Number(env.TRANSLATE_RATE_LIMIT) || 60);
   const windowSeconds = Math.max(60, Number(env.TRANSLATE_RATE_WINDOW) || 600);
   const windowMs = windowSeconds * 1000;
   const key = `rl:${ip || 'unknown'}`;

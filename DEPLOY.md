@@ -213,17 +213,22 @@ CSP 允许 `'unsafe-inline'` 脚本，仅用于 `<head>` 中防止主题闪烁�
 
 | 变量 | 必填 | 说明 |
 |---|---|---|
-| `TRANSLATE_PROVIDER` | 否 | `auto`（默认）/ `deepl` / `google` / `libre`；`auto` 按 DeepL → Google → Libre 取第一个已配置的 |
+| `TRANSLATE_PROVIDER` | 否 | `auto`（默认）/ `deepl` / `google` / `libre` / `google-free`；`auto` 按 DeepL → Google → Libre → google-free 取第一个可用的 |
+| `TRANSLATE_FREE_FALLBACK` | 否 | 免费兜底开关，默认 `on`；设成 `off` 后，没有官方密钥时回到 503「暂不可用」 |
 | `DEEPL_API_KEY` | 三选一 | DeepL API key；以 `:fx` 结尾自动走 `api-free.deepl.com`，否则走 `api.deepl.com` |
 | `GOOGLE_TRANSLATE_API_KEY` | 三选一 | Google Cloud Translation v2 的 API Key（需在 GCP 启用 Cloud Translation API 并绑定结算） |
 | `LIBRETRANSLATE_URL` | 三选一 | 自建实例地址，如 `https://lt.example.com`；不要填公共实例 |
 | `LIBRETRANSLATE_API_KEY` | 否 | 自建实例开启了 API key 时填写 |
 | `TRANSLATE_MAX_CHARS` | 否 | 单次字符上限，默认 5000，硬上限 10000 |
-| `TRANSLATE_RATE_LIMIT` | 否 | 每 IP 窗口内请求数，默认 30 |
+| `TRANSLATE_RATE_LIMIT` | 否 | 每 IP 窗口内请求数，默认 60 |
 | `TRANSLATE_RATE_WINDOW` | 否 | 限流窗口秒数，默认 600 |
 | `TRANSLATE_TIMEOUT_MS` | 否 | 调用供应商超时，默认 12000 |
 
-> 未配置任何供应商时，接口返回 503 `not_configured`，页面显示「翻译服务暂不可用」并禁用翻译按钮，**不会返回任何伪造译文**。这是预期行为，不是故障。
+> 默认 `TRANSLATE_FREE_FALLBACK=on`：即使一个密钥都没配，翻译也能用。此时走 `google-free`——Google 翻译网页端的公开接口，无需密钥、支持全部 29 种语言。页面会在输入框上方明确标注「免费机器翻译通道，文本会转发给 Google 处理」。
+>
+> 该通道没有服务等级保证，Google 侧可能限流（返 429）。正式商用建议至少配置一家官方通道，配置后 `auto` 会自动切到官方通道，页面文案随之切换，无需改代码。
+>
+> 只有显式设置 `TRANSLATE_FREE_FALLBACK=off` 且无官方密钥时，接口才返回 503 `not_configured`，页面显示「翻译服务暂不可用」并禁用按钮——**任何情况下都不会返回伪造译文**。
 
 ### 3. 可选：跨实例限流
 

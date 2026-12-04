@@ -404,3 +404,28 @@ test('关闭免费兜底后仍优先官方通道；官方密钥存在时不走�
   assert.equal(statusPayload({ DEEPL_API_KEY: 'k', TRANSLATE_FREE_FALLBACK: 'off' }).provider, 'deepl');
   assert.equal(statusPayload({ LIBRETRANSLATE_URL: 'https://lt.example.com' }).provider, 'libre');
 });
+
+test('自动检测与目标相同且原样返回：不冒充译文，明确报 same_language', async () => {
+  resetRateLimit();
+  await withFetch(async () => freeJson('这是一段中文。', 'zh'), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: '这是一段中文。', source: 'auto', target: 'zh' }, { ip: '198.51.100.31' }),
+      env: {},
+    });
+    const data = await res.json();
+    assert.equal(res.status, 400);
+    assert.equal(data.error, 'same_language');
+    assert.equal(data.detectedSource, 'zh');
+  });
+});
+
+test('源语言显式指定时不做同语种拦截（保留供应商结果）', async () => {
+  resetRateLimit();
+  await withFetch(async () => freeJson('hello', 'en'), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'en', target: 'zh' }, { ip: '198.51.100.32' }),
+      env: {},
+    });
+    assert.equal(res.status, 200);
+  });
+});
