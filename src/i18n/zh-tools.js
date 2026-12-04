@@ -695,6 +695,8 @@ export default {
       errorRateLimited: '当前网络请求过于频繁，请稍后再试。',
       retryAfter: '请在 {n} 秒后重试。',
       errorTimeout: '翻译服务响应超时，请重试。',
+      errorBusy: '翻译引擎当前繁忙，请稍后重试。',
+      retrying: '正在重试…',
       errorProvider: '翻译服务暂时无法完成这次请求，请稍后再试。',
       errorNetwork: '网络异常，请检查连接后重试。',
     },

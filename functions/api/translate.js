@@ -9,7 +9,7 @@
  */
 import { LANGUAGES, getLanguage, providerCode, languagesFor } from '../_lib/languages.js';
 import { resolveProvider, callProvider, ProviderError } from '../_lib/providers.js';
-import { checkRateLimit } from '../_lib/rate-limit.js';
+import { checkRateLimit, refundRateLimit } from '../_lib/rate-limit.js';
 
 const DEFAULT_MAX_CHARS = 5000;
 const HARD_MAX_CHARS = 10000;
@@ -153,9 +153,11 @@ export async function onRequestPost({ request, env }) {
       chars,
     });
   } catch (err) {
+    await refundRateLimit(ip, env);
     if (err?.name === 'AbortError') return json({ ok: false, error: 'timeout' }, 504);
     if (err instanceof ProviderError) {
-      if (err.code === 'rate_limited') return json({ ok: false, error: 'rate_limited', retryAfter: 30 }, 429);
+      if (err.code === 'provider_busy') return json({ ok: false, error: 'provider_busy' }, 503);
+      if (err.code === 'rate_limited') return json({ ok: false, error: 'rate_limited', retryAfter: 15 }, 429);
       if (err.code === 'unsupported_language') return json({ ok: false, error: 'unsupported_language' }, 400);
       console.error('[translate] provider error', provider.id, err.code, String(err.detail || '').slice(0, 200));
       return json({ ok: false, error: 'provider_error' }, 502);

@@ -377,26 +377,67 @@ test('免费通道：长文本分块请求，块间保留原换行', async () =>
   });
 });
 
-test('免费通道：上游 429 → rate_limited；异常响应 → provider_error', async () => {
+test('免费通道：上游持续 429 → provider_busy（不冒充用户限流）', async () => {
   resetRateLimit();
-  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+  let hits = 0;
+  await withFetch(async () => { hits += 1; return new Response('quota', { status: 429 }); }, async () => {
     const res = await onRequestPost({
       request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.23' }),
       env: {},
     });
-    assert.equal(res.status, 429);
-    assert.equal((await res.json()).error, 'rate_limited');
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).error, 'provider_busy');
   });
+  assert.equal(hits, 3, '应对同一段文本最多重试 3 个入口');
+});
 
+test('免费通道：首次 429、重试成功 → 正常返回译文', async () => {
+  resetRateLimit();
+  let hits = 0;
+  await withFetch(async () => {
+    hits += 1;
+    if (hits === 1) return new Response('quota', { status: 429 });
+    return freeJson('你好');
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.25' }),
+      env: {},
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.translation, '你好');
+  });
+  assert.equal(hits, 2);
+});
+
+test('免费通道：异常响应 → provider_busy，不返回原文冒充译文', async () => {
   resetRateLimit();
   await withFetch(async () => new Response(JSON.stringify({ nope: 1 }), { status: 200 }), async () => {
     const res = await onRequestPost({
       request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.24' }),
       env: {},
     });
-    assert.equal(res.status, 502);
-    assert.equal((await res.json()).error, 'provider_error');
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).error, 'provider_busy');
   });
+});
+
+test('翻译失败会退回限流额度，连续重试不会被自己锁死', async () => {
+  resetRateLimit();
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    for (let i = 0; i < 3; i += 1) {
+      await onRequestPost({
+        request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.26' }),
+        env: { TRANSLATE_RATE_LIMIT: '1' },
+      });
+    }
+  });
+  // 3 次失败全部退款；第 4 次仍应被允许进入限流判断（而不是直接 429）
+  const res = await onRequestPost({
+    request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.26' }),
+    env: { TRANSLATE_RATE_LIMIT: '1' },
+  });
+  assert.notEqual(res.status, 429);
 });
 
 test('关闭免费兜底后仍优先官方通道；官方密钥存在时不走免费通道', async () => {

@@ -172,6 +172,7 @@ export default function init() {
 
   function serverError(status, data) {
     const code = data && data.error ? data.error : '';
+    if (code === 'provider_busy') return msg('errorBusy');
     if (status === 503 || code === 'not_configured') {
       showNotice();
       return msg('errorUnavailable');
@@ -200,7 +201,7 @@ export default function init() {
     if (hasOption(other)) targetSel.value = other;
   }
 
-  async function translate() {
+  async function translate(attempt = 0) {
     clearError();
     if (!state.configured) { showNotice(); return; }
     if (state.busy) return;
@@ -238,6 +239,14 @@ export default function init() {
       try { data = await res.json(); } catch { data = null; }
 
       if (!res.ok || !data || data.ok !== true) {
+        const code = data && data.error;
+        // 引擎抖动：静默重试一次，别让用户第一次点就看到红字
+        if (code === 'provider_busy' && attempt === 0) {
+          metaEl.textContent = msg('retrying');
+          setBusy(false);
+          await new Promise((r) => setTimeout(r, 1200));
+          return translate(1);
+        }
         setError(serverError(res.status, data));
         metaEl.textContent = '';
         return;

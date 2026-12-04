@@ -57,3 +57,26 @@ export async function checkRateLimit(ip, env = {}, now = Date.now()) {
   buckets.set(key, list);
   return { ok: true, retryAfter: 0, remaining: limit - list.length };
 }
+
+/**
+ * 退回一次计数：供应商抖动导致翻译失败时不该占用用户的额度，
+ * 否则连续重试几次就会被自己的限流锁住十分钟。
+ */
+export async function refundRateLimit(ip, env = {}, now = Date.now()) {
+  const key = `rl:${ip || 'unknown'}`;
+  if (env.TRANSLATE_KV && typeof env.TRANSLATE_KV.get === 'function') {
+    try {
+      const list = (await env.TRANSLATE_KV.get(key, 'json')) || [];
+      if (list.length) {
+        list.pop();
+        const windowSeconds = Math.max(60, Number(env.TRANSLATE_RATE_WINDOW) || 600);
+        await env.TRANSLATE_KV.put(key, JSON.stringify(list), { expirationTtl: windowSeconds + 60 });
+      }
+    } catch {
+      /* 忽略：退款失败不影响主流程 */
+    }
+    return;
+  }
+  const list = buckets.get(key);
+  if (list && list.length) list.pop();
+}

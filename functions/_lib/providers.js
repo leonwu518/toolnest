@@ -96,8 +96,13 @@ async function readError(res) {
  * 长文本按段落/句子切块串行请求，避免单次 URL 或请求体超限。
  * ------------------------------------------------------------------------- */
 
-const FREE_ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
+const FREE_HOSTS = [
+  'https://translate.googleapis.com/translate_a/single',
+  'https://translate.google.com/translate_a/single',
+  'https://translate.googleapis.cn/translate_a/single',
+];
 const FREE_CHUNK_CHARS = 1800;
+const FREE_ATTEMPTS = 3;
 
 /** 把长文本切成 ≤ max 的块，块内保留原始空白，便于拼回时还原换行 */
 export function splitForFree(text, max = FREE_CHUNK_CHARS) {
@@ -133,8 +138,16 @@ export function parseFreePayload(data, fallbackText = '') {
   throw new ProviderError('provider_error', 502, 'unexpected free payload');
 }
 
-async function callFreeOnce({ text, source, targetCode, signal }) {
-  const url = new URL(FREE_ENDPOINT);
+const sleep = (ms, signal) => new Promise((resolve, reject) => {
+  if (signal && signal.aborted) { reject(new ProviderError('timeout', 504)); return; }
+  const timer = setTimeout(resolve, ms);
+  if (signal && typeof signal.addEventListener === 'function') {
+    signal.addEventListener('abort', () => { clearTimeout(timer); reject(new ProviderError('timeout', 504)); }, { once: true });
+  }
+});
+
+async function callFreeOnce({ text, source, targetCode, signal, hostIndex }) {
+  const url = new URL(FREE_HOSTS[hostIndex % FREE_HOSTS.length]);
   url.searchParams.set('client', 'gtx');
   url.searchParams.set('sl', source || 'auto');
   url.searchParams.set('tl', targetCode);
@@ -160,7 +173,10 @@ async function callFreeOnce({ text, source, targetCode, signal }) {
 
   if (!res.ok) {
     const detail = await readError(res);
-    if (res.status === 429) throw new ProviderError('rate_limited', 429, detail);
+    // 429/403/5xx 通常是机房出口被临时限流或抖动，换入口重试即可；对用户不能说成「你的网络太频繁」
+    if (res.status === 429 || res.status === 403 || res.status >= 500) {
+      throw new ProviderError('provider_busy', 503, `free ${res.status} ${detail}`);
+    }
     if (res.status === 400) throw new ProviderError('unsupported_language', 400, detail);
     throw new ProviderError('provider_error', 502, `free ${res.status} ${detail}`);
   }
@@ -169,11 +185,35 @@ async function callFreeOnce({ text, source, targetCode, signal }) {
   try {
     data = await res.json();
   } catch {
-    throw new ProviderError('provider_error', 502, 'free invalid json');
+    throw new ProviderError('provider_busy', 503, 'free invalid json');
   }
   const parsed = parseFreePayload(data, '');
-  if (!parsed.translation) throw new ProviderError('provider_error', 502, 'free empty');
+  if (!parsed.translation) throw new ProviderError('provider_busy', 503, 'free empty');
   return parsed;
+}
+
+/** 依次切换入口 + 退避重试，把机房出口被限流的抖动挡在用户看不到的地方 */
+async function callFreeResilient({ text, source, targetCode, signal }) {
+  let last = null;
+  for (let attempt = 0; attempt < FREE_ATTEMPTS; attempt += 1) {
+    try {
+      return await callFreeOnce({ text, source, targetCode, signal, hostIndex: attempt });
+    } catch (err) {
+      if (err instanceof ProviderError && err.code === 'unsupported_language') throw err;
+      if (err?.name === 'AbortError') throw err;
+      last = err;
+      if (attempt < FREE_ATTEMPTS - 1) {
+        const wait = 220 + attempt * 380 + Math.round(Math.random() * 160);
+        try {
+          await sleep(wait, signal);
+        } catch (e) {
+          throw e;
+        }
+      }
+    }
+  }
+  if (last instanceof ProviderError && last.code === 'provider_busy') throw last;
+  throw new ProviderError('provider_busy', 503, String(last && last.detail || last && last.message || ''));
 }
 
 async function callFree({ text, source, target, signal }) {
@@ -192,7 +232,7 @@ async function callFree({ text, source, target, signal }) {
     if (!core) { out += chunk; continue; }
     const lead = chunk.slice(0, chunk.indexOf(core));
     const trail = chunk.slice(lead.length + core.length);
-    const parsed = await callFreeOnce({
+    const parsed = await callFreeResilient({
       text: core,
       source: sourceCode,
       targetCode,
