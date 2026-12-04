@@ -380,6 +380,32 @@ await check('中文页面：界面文案本地化', async () => {
   assert.equal(await count('[data-view]'), 10);
 });
 
+await check('覆盖导入：replace 前必须二次确认，取消不清数据', async () => {
+  const backup = {
+    version: 1, exportedAt: new Date().toISOString(),
+    categories: [], tags: [],
+    links: [{ name: 'Overwrite Me', url: 'https://overwrite.example' }],
+  };
+  const file = '/tmp/toolwild-overwrite.json';
+  fs.writeFileSync(file, JSON.stringify(backup));
+  const before = (await state()).links;
+  await goView('importExport');
+  (await page.$('[data-role="import-json"]')).uploadFile(file);
+  await wait(500);
+  // 预览框里切换到覆盖模式
+  await page.click('input[name="preview-mode"][value="replace"]');
+  await page.click('[data-action="confirm-import"]');
+  await wait(300);
+  // 应弹出二次确认，且此刻数据尚未被清空
+  const dlgText = await page.$eval('[data-role="dialog"]', (el) => el.textContent || '');
+  assert.match(dlgText, /覆盖现有数据/);
+  assert.equal((await state()).links, before);
+  // 取消：数据保持不变
+  await page.click('[data-role="dialog"] [data-action="close-dialog"]');
+  await wait(200);
+  assert.equal((await state()).links, before);
+});
+
 await check('无 JS 异常', async () => {
   assert.deepEqual(jsErrors, []);
 });

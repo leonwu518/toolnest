@@ -289,7 +289,8 @@ function renderDashboard() {
       <strong>${escapeHtml(lang() === 'zh' ? (c.nameZh || c.name) : c.name)}</strong>
       <span>${fmt('linksCount', { n: byCat[c.id] || 0 })}</span>
     </button>`).join('');
-  return `<div class="ml-stats">
+  return `${backupStaleBanner()}
+    <div class="ml-stats">
       ${stat('statTotal', stats.total)}${stat('statFavorites', stats.favorite)}
       ${stat('statVisited', stats.visited)}${stat('statReview', stats.review)}
     </div>
@@ -336,6 +337,16 @@ function renderTagManager() {
           <button type="button" class="btn btn-ghost btn-sm btn-danger" data-action="tag-delete" data-id="${attr(t.id)}">${M('remove')}</button>
         </div>
       </div>`).join('')}</div>`;
+}
+
+/* 备份过期提醒：超过 30 天未导出（或从未导出但已有收藏）时显示，点击直达备份页 */
+function backupStaleBanner() {
+  const staleDays = 30 * 86400000;
+  const stale = state.lastBackupAt
+    ? Date.now() - state.lastBackupAt > staleDays
+    : state.links.length > 0; // 从未备份但已有收藏，也应提醒
+  if (!stale) return '';
+  return `<button type="button" class="ml-warn ml-backup-banner" data-view="importExport">${M('backupReminder')}</button>`;
 }
 
 /* ---------- 备份面板 ---------- */
@@ -503,6 +514,7 @@ function previewDialog(preview, mode) {
       <li>${fmt('previewLinks', { n: preview.links.length })}</li>
       <li>${fmt('previewDuplicates', { n: preview.duplicates })}</li>
       <li>${fmt('previewErrors', { n: preview.errors.length })}</li>
+      ${preview.truncated ? `<li class="ml-warn">${fmt('previewTruncated', { n: preview.links.length })}</li>` : ''}
     </ul>
     ${preview.links.length ? `<div class="ml-preview-sample">${preview.links.slice(0, 8).map((l) => `<div><strong>${escapeHtml(l.name)}</strong><span>${escapeHtml(l.domain)}</span></div>`).join('')}</div>` : ''}`;
   openDialog(dialogShell(M('previewTitle'), body, `
@@ -554,16 +566,26 @@ async function doImport() {
   const mode = checked?.value || 'merge';
   const preview = state.preview;
   if (!preview) return;
-  if (mode === 'replace') await resetAll(state.db);
-  const base = mode === 'replace' ? { links: [], categories: [], tags: [] } : state;
-  const merged = mergeBackup(base, preview);
-  await bulkPut(state.db, 'links', merged.links);
-  await bulkPut(state.db, 'categories', merged.categories);
-  await bulkPut(state.db, 'tags', merged.tags);
-  state.preview = null;
-  closeDialog();
-  await refresh();
-  toast(fmt('toastImported', { n: preview.links.length }), 'success');
+
+  const perform = async () => {
+    if (mode === 'replace') await resetAll(state.db);
+    const base = mode === 'replace' ? { links: [], categories: [], tags: [] } : state;
+    const merged = mergeBackup(base, preview);
+    await bulkPut(state.db, 'links', merged.links);
+    await bulkPut(state.db, 'categories', merged.categories);
+    await bulkPut(state.db, 'tags', merged.tags);
+    state.preview = null;
+    closeDialog();
+    await refresh();
+    toast(fmt('toastImported', { n: preview.links.length }), 'success');
+  };
+
+  /* 覆盖模式会清空现有全部数据，必须再确认一次（confirmReplace 文案此前定义却未使用） */
+  if (mode === 'replace') {
+    confirmDialog(M('confirmReplace'), perform);
+    return;
+  }
+  await perform();
 }
 
 async function handleImportFile(input, kind) {
@@ -796,9 +818,18 @@ function bindEvents() {
       case 'sub-delete': {
         const cat = state.categories.find((c) => c.id === id);
         if (!cat) break;
-        cat.subcategories = (cat.subcategories || []).filter((s) => s.id !== actionEl.dataset.sub);
-        await putOne(state.db, 'categories', cat);
-        await refresh();
+        const subId = actionEl.dataset.sub;
+        const sub = (cat.subcategories || []).find((s) => s.id === subId);
+        if (!sub) break;
+        confirmDialog(fmt('confirmDeleteSubcategory', { name: lang() === 'zh' ? (sub.nameZh || sub.name) : sub.name }), async () => {
+          cat.subcategories = (cat.subcategories || []).filter((s) => s.id !== subId);
+          await putOne(state.db, 'categories', cat);
+          /* 清理关联收藏的二级分类引用，避免编辑时选择落空的孤儿引用 */
+          for (const l of state.links.filter((x) => x.subCategoryId === subId)) {
+            await putOne(state.db, 'links', { ...l, subCategoryId: '' });
+          }
+          await refresh(); toast(M('toastDeleted'), 'success');
+        });
         break;
       }
       case 'tag-delete': {

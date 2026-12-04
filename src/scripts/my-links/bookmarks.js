@@ -25,6 +25,21 @@ const stripTags = (s) => String(s ?? '').replace(/<[^>]*>/g, '');
 const count = (line, re) => (line.match(re) || []).length;
 
 /**
+ * 把书签 ADD_DATE 归一化为毫秒时间戳。
+ * 主流浏览器用秒，Firefox 部分版本用微秒；异常/超范围值归 0（不写入 createdAt）。
+ */
+export function normalizeBookmarkDate(rawSeconds) {
+  const n = Number(rawSeconds);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  let ms = n;
+  if (n < 1e11) ms = n * 1000;        // 秒级（约 < 公元 5138 年）
+  else if (n > 1e14) ms = Math.round(n / 1000); // 微秒级
+  // 过滤未来过远或溢出的值（书签时间不应晚于约 2096 年），避免 toISOString 抛 RangeError
+  if (ms > 4e12) return 0;
+  return ms;
+}
+
+/**
  * @returns {Array<{name:string,url:string,folder:string,addedAt:number,favicon:string}>}
  */
 export function parseBookmarksHtml(html) {
@@ -58,7 +73,7 @@ export function parseBookmarksHtml(html) {
           name,
           url,
           folder: stack.length ? stack[stack.length - 1].name : '',
-          addedAt: date ? Number(date[1]) * 1000 : 0,
+          addedAt: date ? normalizeBookmarkDate(date[1]) : 0,
           favicon: decodeEntities(icon ? (icon[1] ?? icon[2] ?? icon[3] ?? '') : '').trim(),
         });
       }

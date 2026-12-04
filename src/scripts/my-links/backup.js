@@ -8,6 +8,8 @@ import { dedupeKey, parseUrl } from './normalize-url.js';
 import { exportPublicResources } from '../../data/my-links/public-fields.js';
 
 export const BACKUP_VERSION = 1;
+/** 单次导入收藏上限，防止超大文件导致浏览器卡死 */
+export const MAX_IMPORT_LINKS = 5000;
 
 export function createBackup({ links = [], categories = [], tags = [] } = {}) {
   return {
@@ -46,7 +48,11 @@ export function previewImport(current = [], incoming = {}) {
   const errors = [];
   let duplicates = 0;
 
-  for (const raw of incoming.links || []) {
+  const rawLinks = Array.isArray(incoming.links) ? incoming.links : [];
+  let truncated = 0;
+  for (let i = 0; i < rawLinks.length; i += 1) {
+    if (toImport.length >= MAX_IMPORT_LINKS) { truncated = rawLinks.length - i; break; }
+    const raw = rawLinks[i];
     const parsed = parseUrl(raw?.url);
     if (!parsed) { errors.push({ name: raw?.name || '', url: raw?.url || '' }); continue; }
     const key = dedupeKey(parsed.normalized);
@@ -55,12 +61,17 @@ export function previewImport(current = [], incoming = {}) {
     toImport.push(createLink({ ...raw, url: parsed.normalized }));
   }
 
+  /* 分类/标签元素级校验：只保留带有效 id 的对象，杜绝 null/字符串/数组入库 */
+  const cleanEntities = (list) => (Array.isArray(list) ? list : [])
+    .filter((x) => x && typeof x === 'object' && !Array.isArray(x) && typeof x.id === 'string' && x.id);
+
   return {
     links: toImport,
-    categories: Array.isArray(incoming.categories) ? incoming.categories : [],
-    tags: Array.isArray(incoming.tags) ? incoming.tags : [],
+    categories: cleanEntities(incoming.categories),
+    tags: cleanEntities(incoming.tags),
     duplicates,
     errors,
+    truncated,
   };
 }
 
@@ -75,6 +86,13 @@ export function mergeBackup(current = {}, preview = {}) {
   return { links, categories: [...categories.values()], tags: [...tags.values()] };
 }
 
+/** 安全日期格式化：脏/溢出时间戳返回空串，避免 toISOString 抛 RangeError 中断整个 CSV 导出 */
+function safeDate(ms) {
+  const n = Number(ms);
+  if (!n || !Number.isFinite(n) || n < 0 || n > 8.64e15) return '';
+  try { return new Date(n).toISOString().slice(0, 10); } catch { return ''; }
+}
+
 const CSV_COLUMNS = [
   ['Name', (l) => l.name],
   ['URL', (l) => l.url],
@@ -86,7 +104,7 @@ const CSV_COLUMNS = [
   ['Favorite', (l) => (l.isFavorite ? 'yes' : 'no')],
   ['Visited', (l) => (l.isVisited ? 'yes' : 'no')],
   ['Visit Count', (l) => l.visitCount || 0],
-  ['Created At', (l) => (l.createdAt ? new Date(l.createdAt).toISOString().slice(0, 10) : '')],
+  ['Created At', (l) => safeDate(l.createdAt)],
   ['Public Candidate', (l) => (l.isPublicCandidate ? 'yes' : 'no')],
   ['Notes', (l) => l.personalNotes],
 ];

@@ -104,6 +104,7 @@ export const myLinks = {
     btnDelete: 'Delete',
     confirmDelete: 'Delete “{name}”? This cannot be undone.',
     confirmDeleteCategory: 'Delete category “{name}”? Its links will move to Uncategorized.',
+    confirmDeleteSubcategory: 'Delete subcategory “{name}”? Its links will keep their category but lose this subcategory.',
     confirmDeleteTag: 'Delete tag “{name}”? It will be removed from all links.',
     confirmReplace: 'Replace all current data with the imported backup? This cannot be undone.',
 
@@ -145,6 +146,7 @@ export const myLinks = {
     previewLinks: '{n} links to import',
     previewDuplicates: '{n} duplicates skipped',
     previewErrors: '{n} rows could not be read',
+    previewTruncated: 'Only the first {n} links are imported (single-import limit).',
     btnImport: 'Confirm import',
     btnPreview: 'Preview file',
     publicExportHint: 'Only public fields are exported. Personal notes, ratings, visits and private tags are stripped.',
@@ -157,7 +159,7 @@ export const myLinks = {
     themeLabel: 'Theme',
     themeAuto: 'Follow system',
     privacyTitle: 'Privacy',
-    privacyText: 'No account, no server, no tracking of your bookmarks. Opening a website is recorded locally only when you click the Open button.',
+    privacyText: 'Your bookmarks are stored only in this browser (IndexedDB) — no account, no server, no cloud sync. Clearing site data, using private/incognito mode, or switching browsers will lose them, so export a JSON backup regularly. Site icons load from the bookmark file or each site\'s own favicon.ico, never a third-party service. Opening a website is recorded locally only when you click the Open button.',
 
     /* 提示 */
     toastAdded: 'Link added',

@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { parseUrl, normalizeUrl, dedupeKey, isValidUrl, domainFromUrl, suggestName } from '../src/scripts/my-links/normalize-url.js';
-import { parseBookmarksHtml, decodeEntities, mapFolderToCategory } from '../src/scripts/my-links/bookmarks.js';
+import { parseBookmarksHtml, decodeEntities, mapFolderToCategory, normalizeBookmarkDate } from '../src/scripts/my-links/bookmarks.js';
 import { inferCategoryFromUrl, inferCategoryFromDomain, ruleCount } from '../src/scripts/my-links/domain-categories.js';
 import { isSafeDataIcon, siteFaviconUrl, resolveIconSrc, MAX_DATA_ICON_LENGTH } from '../src/scripts/my-links/favicon.js';
 import { filterLinks, sortLinks, computeStats, countByCategory, matchesQuery } from '../src/scripts/my-links/search.js';
-import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson } from '../src/scripts/my-links/backup.js';
+import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson, MAX_IMPORT_LINKS } from '../src/scripts/my-links/backup.js';
 import { createLink } from '../src/scripts/my-links/db.js';
 import { CATEGORIES, TAGS, defaultCategories, defaultTags } from '../src/data/my-links/defaults.js';
 import { PUBLIC_FIELDS, PRIVATE_FIELDS, toPublicResource, exportPublicResources } from '../src/data/my-links/public-fields.js';
@@ -66,6 +66,20 @@ test('书签解析：还原文件夹路径与 HTML 实体', () => {
   assert.equal(rows[0].name, 'A & B');
   assert.equal(rows[0].addedAt, 1700000000000);
   assert.equal(rows[1].url, 'https://b.example/');
+});
+
+test('书签时间戳归一化：秒/微秒转换与异常值归零', () => {
+  assert.equal(normalizeBookmarkDate(1700000000), 1700000000000);       // 秒
+  assert.equal(normalizeBookmarkDate(1700000000000000), 1700000000000); // 微秒
+  assert.equal(normalizeBookmarkDate(0), 0);
+  assert.equal(normalizeBookmarkDate(1.3e18), 0);                       // 溢出归零
+  assert.equal(normalizeBookmarkDate('abc'), 0);
+});
+
+test('CSV 导出：脏 createdAt 不抛异常', () => {
+  const dirty = [createLink({ name: 'Dirty', url: 'https://d.example', createdAt: 1.3e18 })];
+  const csv = linksToCSV(dirty, CATEGORIES, TAGS);
+  assert.ok(csv.includes('Dirty')); // 仍成功导出，日期列为空
 });
 
 test('实体解码支持数值与命名实体', () => {
@@ -220,6 +234,22 @@ test('导入预览：去重、非法网址与分类合并', () => {
   assert.equal(merged.tags.length, TAGS.length + 1);
 });
 
+test('导入预览：过滤非法分类/标签元素，超限截断', () => {
+  const preview = previewImport([], {
+    links: [{ name: 'Valid', url: 'https://ok.example' }],
+    categories: [{ id: 'ok', name: 'OK' }, null, 'garbage', 42, [], { name: 'no id' }],
+    tags: [{ id: 't', name: 'T' }, null, { id: '' }],
+  });
+  assert.equal(preview.categories.length, 1);
+  assert.equal(preview.tags.length, 1);
+  assert.equal(preview.truncated, 0);
+
+  const huge = Array.from({ length: MAX_IMPORT_LINKS + 10 }, (_, i) => ({ name: `L${i}`, url: `https://l${i}.example` }));
+  const capped = previewImport([], { links: huge });
+  assert.equal(capped.links.length, MAX_IMPORT_LINKS);
+  assert.equal(capped.truncated, 10);
+});
+
 test('CSV 导出：BOM、表头、分类名与备注', () => {
   const csv = linksToCSV(links, CATEGORIES, TAGS);
   assert.ok(csv.startsWith('\uFEFF'));
@@ -249,6 +279,15 @@ test('公开候选字段白名单：剔除全部私人字段', () => {
   const json = publicExportJson([link], CATEGORIES);
   assert.ok(!json.includes('very private'));
   assert.equal(exportPublicResources([createLink({ name: 'X', url: 'https://x.example' })], {}).length, 0);
+
+  // 归档收藏即使标记公开候选，也不能进入公开导出
+  const archived = createLink({ name: 'Archived', url: 'https://a.example', isPublicCandidate: true, status: 'archived' });
+  assert.equal(exportPublicResources([archived], {}).length, 0);
+  // 数组字段中的非字符串对象被剔除，不泄漏到公开 JSON
+  const injected = createLink({ name: 'Injected', url: 'https://i.example', isPublicCandidate: true, ageGroup: ['kids', { secret: 'x' }] });
+  const clean = toPublicResource(injected, {});
+  assert.deepEqual(clean.ageGroup, ['kids']);
+  assert.ok(!JSON.stringify(clean).includes('secret'));
 });
 
 /* ---------- 默认数据 ---------- */

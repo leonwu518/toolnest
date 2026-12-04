@@ -99,6 +99,7 @@ export const myLinks = {
     btnDelete: '删除',
     confirmDelete: '确定删除「{name}」？此操作不可撤销。',
     confirmDeleteCategory: '确定删除分类「{name}」？其中的收藏会移到「未分类」。',
+    confirmDeleteSubcategory: '确定删除子分类「{name}」？其中的收藏会保留原分类，但清除此子分类。',
     confirmDeleteTag: '确定删除标签「{name}」？它会从所有收藏中移除。',
     confirmReplace: '确定用导入的备份覆盖现有数据？此操作不可撤销。',
 
@@ -138,6 +139,7 @@ export const myLinks = {
     previewLinks: '将导入 {n} 条收藏',
     previewDuplicates: '跳过 {n} 条重复',
     previewErrors: '{n} 行无法识别',
+    previewTruncated: '单次最多导入 {n} 条，超出部分已忽略。',
     btnImport: '确认导入',
     btnPreview: '预览文件',
     publicExportHint: '只导出公开字段。个人备注、评分、访问记录和私人标签都会被剔除。',
@@ -149,7 +151,7 @@ export const myLinks = {
     themeLabel: '主题',
     themeAuto: '跟随系统',
     privacyTitle: '隐私说明',
-    privacyText: '无需账号、不上传服务器、不追踪你的收藏。只有点击「打开」按钮时，才会在本地记录一次访问时间与次数。',
+    privacyText: '收藏只保存在当前浏览器（IndexedDB）中，无需账号、不上传服务器、不做云端同步。清除站点数据、使用无痕/隐私模式或更换浏览器都会导致收藏丢失，请定期导出 JSON 备份。网站图标仅取自书签文件或网站自身的 favicon.ico，不经过任何第三方服务。只有点击「打开」按钮时，才会在本地记录一次访问时间与次数。',
 
     toastAdded: '收藏已添加',
     toastUpdated: '收藏已更新',
