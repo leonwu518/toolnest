@@ -1,0 +1,110 @@
+---
+/* 2048 棋盘 UI（纯前端，无第三方 iframe / 引擎）
+ * 结构固定输出，棋子由 ui.ts 渲染；规则与计分在 engine.ts。
+ */
+import { getGameI18n } from '../i18n/index.js';
+import '../styles/puzzle.css';
+
+const { lang = 'en' } = Astro.props;
+const t = getGameI18n(lang, '2048');
+const ui = t.ui;
+const cells = Array.from({ length: 16 }, (_, i) => i);
+---
+
+<div class="pz pz-2048" data-role="app" data-lang={lang}>
+  <div class="pz-bar">
+    <div class="pz-scores">
+      <div class="pz-score">
+        <span class="pz-score-label">{ui.score}</span>
+        <strong class="pz-score-value" data-role="score">0</strong>
+      </div>
+      <div class="pz-score">
+        <span class="pz-score-label">{ui.best}</span>
+        <strong class="pz-score-value" data-role="best">0</strong>
+      </div>
+    </div>
+
+    <div class="pz-actions">
+      <button type="button" class="pz-btn" data-action="undo" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13" />
+        </svg>
+        <span>{ui.undo}</span>
+      </button>
+      <button type="button" class="pz-btn is-primary" data-action="new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14" /><path d="M5 12h14" />
+        </svg>
+        <span>{ui.newGame}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="pz-stage">
+    <div
+      class="pz-board"
+      data-role="board"
+      tabindex="0"
+      role="application"
+      aria-label={ui.boardAria}
+      aria-describedby="pz2048-help"
+    >
+      <div class="pz-cells" aria-hidden="true">
+        {cells.map(() => <span class="pz-cell" />)}
+      </div>
+      <div class="pz-tiles" data-role="tiles" aria-hidden="true"></div>
+
+      <div class="pz-overlay" data-role="overlay" hidden>
+        <div class="pz-dialog" role="dialog" aria-modal="true" aria-labelledby="pz-overlay-title">
+          <h2 id="pz-overlay-title" data-role="overlay-title"></h2>
+          <p class="pz-dialog-text" data-role="overlay-text"></p>
+          <div class="pz-dialog-actions">
+            <button type="button" class="pz-btn" data-action="keep" hidden>{ui.keepGoing}</button>
+            <button type="button" class="pz-btn is-primary" data-action="new">{ui.tryAgain}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pz-side">
+      <p class="pz-hint" id="pz2048-help">{ui.keyboardHint}</p>
+      <div class="pz-pad" role="group" aria-label={ui.touchPad}>
+        <button type="button" class="pz-pad-btn pz-pad-up" data-move="up" aria-label={ui.padUp}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5" /><path d="M5 12l7-7 7 7" /></svg>
+        </button>
+        <button type="button" class="pz-pad-btn pz-pad-left" data-move="left" aria-label={ui.padLeft}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
+        </button>
+        <button type="button" class="pz-pad-btn pz-pad-down" data-move="down" aria-label={ui.padDown}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M19 12l-7 7-7-7" /></svg>
+        </button>
+        <button type="button" class="pz-pad-btn pz-pad-right" data-move="right" aria-label={ui.padRight}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+      <p class="pz-tip">{ui.swipeHint}</p>
+    </div>
+  </div>
+
+  <p class="pz-status" data-role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <div
+    data-role="strings"
+    hidden
+    data-win-title={ui.winTitle}
+    data-win-text={ui.winText}
+    data-over-title={ui.overTitle}
+    data-over-text={ui.overText}
+    data-announce-win={ui.announceWin}
+    data-announce-over={ui.announceOver}
+    data-announce-merge={ui.announceMerge}
+    data-announce-new={ui.announceNew}
+    data-announce-undo={ui.announceUndo}
+    data-announce-blocked={ui.announceBlocked}
+    data-announce-best={ui.announceBest}
+  ></div>
+</div>
+
+<script>
+  import '../scripts/games/puzzle/2048/ui';
+</script>
