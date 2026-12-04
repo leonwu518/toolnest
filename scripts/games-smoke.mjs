@@ -1,6 +1,6 @@
 /**
  * 棋类游戏浏览器冒烟测试（需要 dist 已构建、/usr/bin/chromium 可用）
- * 覆盖：棋盘渲染、选子落子、吃子、人机对弈、悔棋、重开、换边、全屏、棋谱、复制、移动端布局
+ * 覆盖：棋盘渲染、选子落子、吃子、人机对弈、悔棋、重开、换边、全屏、棋谱、复制、音效、移动端布局
  * 用法：node scripts/games-smoke.mjs
  */
 import puppeteer from 'puppeteer-core';
@@ -34,12 +34,24 @@ await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 const browser = await puppeteer.launch({
   executablePath: '/usr/bin/chromium',
   headless: true,
-  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--autoplay-policy=no-user-gesture-required'],
 });
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 960 });
 const ctx = await browser.defaultBrowserContext();
 await ctx.overridePermissions(BASE, ['clipboard-read', 'clipboard-write']);
+
+/* 统计真实 Web Audio 调用，证明落子确实排了声音而不只是换了按钮图标 */
+await page.evaluateOnNewDocument(() => {
+  window.__audio = { ctx: 0, osc: 0, buf: 0 };
+  const Real = window.AudioContext;
+  if (!Real) return;
+  window.AudioContext = class extends Real {
+    constructor(...args) { super(...args); window.__audio.ctx += 1; }
+    createOscillator() { window.__audio.osc += 1; return super.createOscillator(); }
+    createBufferSource() { window.__audio.buf += 1; return super.createBufferSource(); }
+  };
+});
 
 const jsErrors = [];
 let current = 'startup';
@@ -76,6 +88,7 @@ const moveCount = () => page.$$eval('.xq-move-row', (rows) => rows.reduce(
 const countHints = () => page.$$eval('.xq-move-dot, .xq-move-capture', (els) => els.length);
 const turnText = () => page.$eval('[data-role="turn-text"]', (e) => e.textContent);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const audioCount = () => page.evaluate(() => ({ ...window.__audio }));
 
 await check('板块首页与棋盘页可访问', async () => {
   await go('/games/');
@@ -175,6 +188,39 @@ await check('全屏按钮生效且棋盘变大', async () => {
   assert.ok(after > before, `棋盘应放大: ${before} -> ${after}`);
   await page.click('[data-action="fullscreen"]');
   await wait(300);
+});
+
+await check('音效默认开启，落子发声；可关闭并记住选择', async () => {
+  await go('/games/chinese-chess/');
+  await page.click('[data-mode="pvp"]');
+  await wait(200);
+
+  const btn = '[data-role="sound-btn"]';
+  assert.equal(await page.$eval(btn, (el) => el.getAttribute('aria-pressed')), 'true', '默认应为开启');
+
+  const before = await audioCount();
+  await clickAt(7, 7); // 红炮
+  await clickAt(4, 7); // 炮二平五
+  await wait(120);
+  const after = await audioCount();
+  assert.ok(after.osc > before.osc, '落子应当排程振荡器');
+  assert.ok(after.buf > before.buf, '落子应当有敲击噪声层');
+  assert.equal(after.ctx, 1, '整局只应建一个 AudioContext');
+
+  await page.click(btn);
+  assert.equal(await page.$eval(btn, (el) => el.getAttribute('aria-pressed')), 'false');
+  assert.equal(await page.evaluate(() => localStorage.getItem('toolwild:xiangqi:sound')), '0');
+  assert.equal(await page.$eval('.xq-sound', (el) => el.classList.contains('is-muted')), true);
+
+  const silentBefore = await audioCount();
+  await clickAt(7, 0); // 黑马
+  await clickAt(6, 2);
+  await wait(120);
+  const silentAfter = await audioCount();
+  assert.equal(silentAfter.osc, silentBefore.osc, '关闭后不应再发声');
+
+  await page.click(btn);
+  assert.equal(await page.$eval(btn, (el) => el.getAttribute('aria-pressed')), 'true', '恢复开启');
 });
 
 await check('复制局面写入剪贴板', async () => {

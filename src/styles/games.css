@@ -138,6 +138,7 @@
 .xq-btn.is-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
 .xq-btn.is-primary:hover { background: color-mix(in srgb, var(--blue) 88%, #000); color: #fff; }
 .xq-btn.is-active { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+.xq-btn.is-muted { color: var(--text-muted); }
 .xq-btn-icon span { display: none; }
 .xq:fullscreen .xq-btn-icon span,
 .xq.is-immersive .xq-btn-icon span { display: inline; }

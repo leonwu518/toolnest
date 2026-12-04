@@ -24,7 +24,7 @@ const crumb = [
 /* 按 slug 动态加载棋盘 UI，缺失时构建失败 */
 const uiModules = import.meta.glob('../games/*.astro', { eager: true });
 const GameUI = uiModules[`../games/${slug}.astro`]?.default;
-if (slug === 'chinese-chess' && !GameUI) throw new Error(`棋盘 UI 缺失: src/games/${slug}.astro`);
+if (!GameUI) throw new Error(`棋盘 UI 缺失: src/games/${slug}.astro`);
 
 const jsonLd = {
   '@context': 'https://schema.org',

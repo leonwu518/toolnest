@@ -11,6 +11,9 @@ import {
   createGame, movesFrom, playMove, undo, currentPosition, notationText,
 } from './game.js';
 import { chooseMove } from './ai.js';
+import { createSoundKit, setHidden } from '../sound.js';
+
+const STORE_SOUND = 'toolwild:xiangqi:sound';
 
 // 棋盘像素布局：9 列 x 10 行交点
 const GAP = 52;
@@ -55,6 +58,10 @@ export function initChessUI(root, ui) {
   const toastEl = root.querySelector('[data-role="toast"]');
   const fsBtn = root.querySelector('[data-role="fs-btn"]');
   const fsText = root.querySelector('[data-role="fs-text"]');
+  const soundBtn = root.querySelector('[data-role="sound-btn"]');
+  const soundText = root.querySelector('[data-role="sound-text"]');
+  const soundOnIcon = soundBtn && soundBtn.querySelector('.xq-icon-on');
+  const soundOffIcon = soundBtn && soundBtn.querySelector('.xq-icon-off');
   const levelWrap = root.querySelector('[data-role="level-wrap"]');
   const sideWrap = root.querySelector('[data-role="side-wrap"]');
   const levelSelect = root.querySelector('[data-role="level"]');
@@ -76,6 +83,36 @@ export function initChessUI(root, ui) {
     targets: [],
     thinking: false,
   };
+
+  /* ---------------- 音效 ---------------- */
+
+  const sound = createSoundKit({ storageKey: STORE_SOUND });
+
+  function syncSoundButton() {
+    if (!soundBtn) return;
+    const on = sound.enabled;
+    const label = on ? ui.soundOn : ui.soundOff;
+    soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    soundBtn.setAttribute('aria-label', label);
+    soundBtn.title = label;
+    soundBtn.classList.toggle('is-muted', !on);
+    if (soundText) soundText.textContent = label;
+    setHidden(soundOnIcon, !on);
+    setHidden(soundOffIcon, on);
+  }
+
+  /** 一手棋的声响：主线一个音，将军与终局延后让位，避免叠成一片。 */
+  function cueForMove(game, entry) {
+    if (!entry) return;
+    if (entry.captured) sound.play('capture');
+    else sound.play('place');
+
+    if (game.result) {
+      sound.play(game.result.reason === 'checkmate' ? 'win' : 'draw', { delay: 0.3 });
+    } else if (game.status === 'check') {
+      sound.play('check', { delay: 0.16 });
+    }
+  }
 
   let aiToken = 0;
   let toastTimer = 0;
@@ -348,6 +385,7 @@ export function initChessUI(root, ui) {
     state.game = next;
     clearSelection();
     render();
+    cueForMove(state.game, state.game.moves[state.game.moves.length - 1]);
     if (!state.game.result) scheduleAi();
   }
 
@@ -404,6 +442,7 @@ export function initChessUI(root, ui) {
         const next = playMove(state.game, result.move.from, result.move.to);
         if (next) state.game = next;
         else console.error('[xiangqi] AI move rejected', result.move);
+        cueForMove(state.game, state.game.moves[state.game.moves.length - 1]);
       }
       clearSelection();
       render();
@@ -437,6 +476,7 @@ export function initChessUI(root, ui) {
     state.game = g;
     clearSelection();
     render();
+    sound.play('undo');
     // 人类执黑且撤到开局：仍由 AI 先行
     if (isAiTurn()) scheduleAi();
   }
@@ -519,6 +559,12 @@ export function initChessUI(root, ui) {
     const btn = ev.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.getAttribute('data-action');
+    if (action === 'sound') {
+      const on = sound.toggle();
+      syncSoundButton();
+      if (on) sound.play('place');
+      return;
+    }
     if (action === 'undo') handleUndo();
     else if (action === 'restart') newGame();
     else if (action === 'fullscreen') toggleFullscreen();
@@ -559,6 +605,7 @@ export function initChessUI(root, ui) {
   boardEl.addEventListener('click', onBoardClick);
   root.addEventListener('click', onAction);
 
+  syncSoundButton();
   drawStaticBoard();
   levelWrap.hidden = false;
   sideWrap.hidden = false;

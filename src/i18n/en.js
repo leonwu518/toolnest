@@ -527,7 +527,7 @@ export default {
   finance: financeEn.finance,
   gamesIndex: gamesEn.gamesIndex,
   boardGamesPage: gamesEn.boardGamesPage,
-  games: { 'chinese-chess': gamesEn.chineseChess, gomoku: gamesEn.gomoku },
+  games: { chess: gamesEn.chess, 'chinese-chess': gamesEn.chineseChess, go: gamesEn.go, gomoku: gamesEn.gomoku },
   socialSecurityIndex: ssIndexEn,
   socialSecurity: ssEnDict,
   guidesPage: ssGuidesEn,

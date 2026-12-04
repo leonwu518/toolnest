@@ -37,6 +37,23 @@ const ui = t.ui;
     <div class="xq-bar-actions">
       <button type="button" class="xq-btn" data-action="undo" title={ui.undo}>{ui.undo}</button>
       <button type="button" class="xq-btn" data-action="restart">{ui.restart}</button>
+      <button
+        type="button"
+        class="xq-btn xq-btn-icon xq-sound"
+        data-action="sound"
+        data-role="sound-btn"
+        aria-pressed="true"
+        title={ui.soundOn}
+        aria-label={ui.soundOn}
+      >
+        <svg class="xq-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </svg>
+        <svg class="xq-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="M16 9l5 6" /><path d="M21 9l-5 6" />
+        </svg>
+        <span data-role="sound-text">{ui.soundOn}</span>
+      </button>
       <button type="button" class="xq-btn xq-btn-icon" data-action="fullscreen" data-role="fs-btn" aria-label={ui.fullscreen} title={ui.fullscreen}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" />

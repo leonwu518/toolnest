@@ -35,6 +35,34 @@ for (const tool of tools) {
   }
 }
 
+// 1b. 已发布棋类：棋盘 UI、双语文案、SEO 字段缺一不可
+/* 棋类走的是 data/games.js 注册表 + i18n/games-*.js + i18n 大字典的三段式注册，
+ * 少注册任何一段都会出现「页面能构建但标题为空」的静默故障，所以在这里兜住。 */
+const { liveGames } = await import('../src/data/games.js');
+const gamesEn = (await import('../src/i18n/games-en.js')).default;
+const gamesZh = (await import('../src/i18n/games-zh.js')).default;
+const bigEn = (await import('../src/i18n/en.js')).default;
+const bigZh = (await import('../src/i18n/zh.js')).default;
+/* chinese-chess 在文案文件里导出为 chineseChess */
+const gameKey = (slug) => slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+for (const game of liveGames) {
+  const ui = `src/games/${game.slug}.astro`;
+  if (!exists(ui)) errors.push(`缺少棋盘 UI: ${ui}`);
+  if (game.slug === 'go' && !exists('src/styles/go.css')) errors.push('围棋样式缺失: src/styles/go.css');
+  for (const [name, dict, big] of [['en', gamesEn, bigEn], ['zh', gamesZh, bigZh]]) {
+    const entry = dict[gameKey(game.slug)];
+    if (!entry) { errors.push(`${name} 棋类文案缺少 ${game.slug}（games-${name}.js）`); continue; }
+    for (const key of ['name', 'h1', 'tagline', 'seoTitle', 'seoDesc', 'lead', 'howto', 'pieces', 'terms', 'faqs', 'ui', 'disclaimer']) {
+      if (!entry[key] || (Array.isArray(entry[key]) && entry[key].length === 0)) {
+        errors.push(`${name}.${game.slug} 缺少字段 ${key}`);
+      }
+    }
+    if ((entry.howto || []).length < 3) errors.push(`${name}.${game.slug} 使用说明少于 3 步`);
+    if ((entry.faqs || []).length < 3) errors.push(`${name}.${game.slug} FAQ 少于 3 条`);
+    if (!big.games || !big.games[game.slug]) errors.push(`${name}.games 未注册 ${game.slug}（i18n/${name}.js）`);
+  }
+}
+
 // 2. 所有 <Icon name="..."> 必须有对应图标数据
 const astroFiles = [];
 function walk(dir) {

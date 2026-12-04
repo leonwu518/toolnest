@@ -28,7 +28,7 @@ export const GAMES = [
     accent: 'red',
     order: 1,
     status: 'live',
-    mode: 'both', // both = 人机 + 本地双人
+    mode: 'both', // both = 人机 + 本地双人；pvp = 仅本地双人
     updatedAt: '2026-12-04',
   },
   {
@@ -38,8 +38,9 @@ export const GAMES = [
     icon: 'circle-dot',
     accent: 'blue',
     order: 2,
-    status: 'planned',
-    note: { en: 'Planned: full 19x19 rules and ko handling.', zh: '规划中：完整 19 路规则与劫争处理。' },
+    status: 'live',
+    mode: 'pvp', // pvp = 仅本地双人；AI 在第二阶段接入
+    updatedAt: '2026-12-04',
   },
   {
     slug: 'gomoku',
@@ -59,8 +60,9 @@ export const GAMES = [
     icon: 'layers',
     accent: 'amber',
     order: 4,
-    status: 'planned',
-    note: { en: 'Planned: full FIDE rules.', zh: '规划中：完整国际象棋规则。' },
+    status: 'live',
+    mode: 'pvp', // 第一阶段仅本地双人；Stockfish WASM 在第二阶段接入
+    updatedAt: '2026-12-04',
   },
 ];
 

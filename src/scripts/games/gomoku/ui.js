@@ -12,6 +12,7 @@ import {
   createGame, playMove, undo,
 } from './game.js';
 import { chooseMove } from './ai.js';
+import { setHidden } from '../sound.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STORE_SOUND = 'toolwild:gomoku:sound';
@@ -132,8 +133,8 @@ export function initGomokuUI(root, ui) {
     soundBtn.setAttribute('aria-label', label);
     soundBtn.title = label;
     soundText.textContent = label;
-    soundOnIcon.hidden = !state.sound;
-    soundOffIcon.hidden = state.sound;
+    setHidden(soundOnIcon, !state.sound);
+    setHidden(soundOffIcon, state.sound);
   }
 
   /* ---------------- AI 调度 ---------------- */
