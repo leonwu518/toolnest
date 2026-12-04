@@ -53,6 +53,10 @@ export const puzzleGameUrl = (lang, slug) => langPath(lang, `games/puzzle-games/
  * 只暴露工具页本身；用户收藏永远留在浏览器 IndexedDB，不参与任何静态路由。 */
 export const myLinksUrl = (lang) => langPath(lang, 'my-links');
 
+/* Coding & Computer Science 编程教育栏目：/learn/education/coding/。
+ * 阶段一只有栏目首页，子页面尚未建立，故只暴露这一条路由。 */
+export const codingUrl = (lang) => langPath(lang, 'learn/education/coding');
+
 export function absoluteUrl(path) {
   return new URL(path, SITE).href;
 }

@@ -1,0 +1,248 @@
+---
+/* Coding & Computer Science 栏目首页 /learn/education/coding/
+ * 阶段一只有这一个页面：介绍 + 六大方向 + 精选路径 + 推荐网站。
+ * 所有文案来自 dict.codingIndex，结构数据来自 data/coding.js，模板内无硬编码文案。 */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/coding.css';
+import { getDict } from '../i18n/index.js';
+import { CODING_TRACKS, LEARNING_PATHS, CODING_RESOURCES } from '../data/coding.js';
+import { langPath, codingUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.codingIndex;
+const path = codingUrl(lang);
+
+const crumb = [
+  { label: t.crumbHome, href: langPath(lang) },
+  { label: t.name },
+];
+
+const tracks = [...CODING_TRACKS].sort((a, b) => a.order - b.order);
+const paths = [...LEARNING_PATHS].sort((a, b) => a.order - b.order);
+
+/* 资源：按 featured 优先、order 次之排序；文本从 i18n 取，结构字段来自 data */
+const resources = [...CODING_RESOURCES]
+  .sort((a, b) => (Number(b.featured) - Number(a.featured)) || (a.order - b.order))
+  .map((r) => ({ ...r, text: t.resources[r.id] || {} }));
+
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.h1} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.desc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.startTitle,
+      itemListElement: tracks.map((it, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: t.tracks[it.id]?.name || it.id,
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+    {
+      '@type': 'ItemList',
+      name: t.sitesTitle,
+      itemListElement: resources.map((r, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: r.text.name || r.id,
+        url: r.url,
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.title} description={t.desc} path={path} active="coding">
+  <div class="code-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="code-head">
+      <h1>{t.h1}</h1>
+      <p class="code-lead">{t.lead}</p>
+    </header>
+
+    {/* 六大学习方向 */}
+    <section class="code-section">
+      <h2>{t.startTitle}</h2>
+      <p class="code-sub">{t.startNote}</p>
+      <div class="code-track-grid">
+        {tracks.map((it) => {
+          const c = t.tracks[it.id] || {};
+          return (
+            <article class="code-track" style={`--accent:${it.accent}`}>
+              <div class="code-track-top">
+                <span class="code-track-icon"><Icon name={it.icon} size={24} /></span>
+                <h3>{c.name || it.id}</h3>
+              </div>
+              <p class="code-track-tagline">{c.tagline || ''}</p>
+              <ul class="code-points">
+                {(c.points || []).map((pt) => <li>{pt}</li>)}
+              </ul>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    {/* 精选学习路径 */}
+    <section class="code-section">
+      <h2>{t.pathsTitle}</h2>
+      <p class="code-sub">{t.pathsNote}</p>
+      <div class="code-path-grid">
+        {paths.map((it) => {
+          const p = t.paths[it.id] || {};
+          return (
+            <article class="code-path" style={`--accent:${it.accent}`}>
+              <div class="code-path-head">
+                <span class="code-path-icon"><Icon name={it.icon} size={22} /></span>
+                <div>
+                  <h3>{p.name || it.id}</h3>
+                  <p class="code-path-sub">{p.subtitle || ''}</p>
+                </div>
+              </div>
+              <ol class="code-steps">
+                {(p.steps || []).map((s) => <li>{s}</li>)}
+              </ol>
+              <a class="btn btn-outline btn-sm" href="#sites">{t.viewResources}</a>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    {/* 推荐编程学习网站 / 资源库 */}
+    <section class="code-section" id="sites">
+      <h2>{t.sitesTitle}</h2>
+      <p class="code-sub">{t.sitesNote}</p>
+
+      {/* 三组筛选 */}
+      <div class="code-filters">
+        <div class="code-filter-row">
+          <span class="code-filter-label">{t.filterCategory}</span>
+          <div class="code-chips" role="group" aria-label={t.filterCategory}>
+            <button type="button" class="code-chip active" data-role="code-res-cat" data-cat="all">{t.filterAll}</button>
+            {tracks.map((tr) => (
+              <button type="button" class="code-chip" data-role="code-res-cat" data-cat={tr.id}>
+                {t.categoryNames[tr.id] || tr.id}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="code-filter-row">
+          <span class="code-filter-label">{t.filterAudience}</span>
+          <div class="code-chips" role="group" aria-label={t.filterAudience}>
+            <button type="button" class="code-chip active" data-role="code-res-aud" data-aud="all">{t.filterAll}</button>
+            {['kids', 'teens', 'adults'].map((a) => (
+              <button type="button" class="code-chip" data-role="code-res-aud" data-aud={a}>{t.audiences[a]}</button>
+            ))}
+          </div>
+        </div>
+        <div class="code-filter-row">
+          <span class="code-filter-label">{t.filterDifficulty}</span>
+          <div class="code-chips" role="group" aria-label={t.filterDifficulty}>
+            <button type="button" class="code-chip active" data-role="code-res-diff" data-diff="all">{t.filterAll}</button>
+            {['beginner', 'intermediate', 'advanced'].map((d) => (
+              <button type="button" class="code-chip" data-role="code-res-diff" data-diff={d}>{t.difficulties[d]}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <p class="code-res-count" data-role="code-res-count" data-template={t.resultCount}>
+        {t.resultCount.replace('{n}', String(resources.length))}
+      </p>
+
+      {/* 资源卡片网格：每卡展示 name / category / description / targetAudience / difficulty / languages / price / registration / recommendedFor / verified / featured */}
+      <div class="code-res-grid" data-role="code-res-grid">
+        {resources.map((r) => {
+          const c = r.text;
+          const verified = r.lastVerified !== 'unverified';
+          return (
+            <article
+              class="code-res"
+              data-id={r.id}
+              data-category={r.category}
+              data-audience={r.targetAudience.join(' ')}
+              data-difficulty={r.difficulty}
+              style={`--accent:${r.accent || ''}`}
+            >
+              <div class="code-res-head">
+                <span class="code-res-icon"><Icon name={r.icon} size={20} /></span>
+                <div class="code-res-title">
+                  <h3>{c.name || r.id}</h3>
+                  <span class="code-res-cat">{t.categoryNames[r.category] || r.category}</span>
+                </div>
+                {r.featured && <span class="code-res-featured">{t.featuredBadge}</span>}
+              </div>
+
+              <p class="code-res-desc">{c.desc || ''}</p>
+
+              <dl class="code-res-meta">
+                <div><dt>{t.fieldTarget}</dt><dd>{r.targetAudience.map((a) => t.audiences[a]).join(' · ')}</dd></div>
+                <div><dt>{t.fieldDifficulty}</dt><dd>{t.difficulties[r.difficulty] || r.difficulty}</dd></div>
+                <div><dt>{t.fieldLanguages}</dt><dd>{r.languages.map((l) => t.langs[l] || l).join(' · ')}</dd></div>
+                <div><dt>{t.fieldPrice}</dt><dd>{t.prices[r.freeOrPaid] || r.freeOrPaid}</dd></div>
+                <div><dt>{t.fieldRegistration}</dt><dd>{t.registration[r.registrationRequired] || t.unverified}</dd></div>
+                <div><dt>{t.fieldVerified}</dt><dd class={verified ? '' : 'is-unverified'}>{verified ? r.lastVerified : t.unverified}</dd></div>
+              </dl>
+
+              {c.recommendedFor && <p class="code-res-for"><strong>{t.fieldTarget}:</strong> {c.recommendedFor}</p>}
+
+              <a class="code-res-link" href={r.url} target="_blank" rel="noopener noreferrer">
+                {t.visitSite}<Icon name="external-link" size={14} />
+              </a>
+            </article>
+          );
+        })}
+      </div>
+
+      <div class="code-res-empty" data-role="code-res-empty" hidden>
+        <h3>{t.emptyTitle}</h3>
+        <p>{t.emptyHint}</p>
+        <button type="button" class="code-chip" data-role="code-res-reset">{t.reset}</button>
+      </div>
+
+      <p class="code-note">
+        <Icon name="info" size={14} />
+        <span>{t.disclaimer}</span>
+      </p>
+    </section>
+
+    {/* CTA */}
+    <section class="code-section code-cta">
+      <div class="cta-band">
+        <div>
+          <h2>{t.ctaTitle}</h2>
+          <p>{t.ctaDesc}</p>
+        </div>
+      </div>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>
+
+<script>
+  import '../scripts/coding-resources.js';
+</script>

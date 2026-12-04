@@ -259,7 +259,9 @@ const ssPageCount = isEnabled('socialSecurity') ? 2 + ssCalculators.length : 0;
 /* 棋类：栏目首页 + 总览页 + 已发布游戏（planned 不生成、不进 sitemap） */
 const gamesPageCount = isEnabled('games') ? 3 + liveGames.length : 0;
 const myLinksPageCount = isEnabled('myLinks') ? 1 : 0;
-const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount + gamesPageCount + myLinksPageCount);
+/* Coding 编程教育栏目：阶段一只有栏目首页一条。 */
+const codingPageCount = isEnabled('coding') ? 1 : 0;
+const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount + gamesPageCount + myLinksPageCount + codingPageCount);
 if (sitemapUrls !== expectedUrls) errors.push(`sitemap URL 数应为 ${expectedUrls}，实际 ${sitemapUrls}`);
 if (sitemap.includes('/en/')) errors.push('sitemap 仍包含 /en/ URL');
 const loc = (u) => `<loc>https://www.toolwild.com${u}</loc>`;
@@ -294,6 +296,11 @@ for (const c of plannedCalculators) {
 if (isEnabled('myLinks')) {
   for (const pre of ['', 'zh/']) {
     if (!sitemap.includes(loc(`/${pre}my-links/`))) errors.push(`sitemap 缺少 /${pre}my-links/`);
+  }
+}
+if (isEnabled('coding')) {
+  for (const pre of ['', 'zh/']) {
+    if (!sitemap.includes(loc(`/${pre}learn/education/coding/`))) errors.push(`sitemap 缺少 /${pre}learn/education/coding/`);
   }
 }
 if (isEnabled('games')) {

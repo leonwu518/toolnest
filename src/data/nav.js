@@ -33,6 +33,8 @@ export const MODULES = [
   { id: 'directory', path: 'directory', labelKey: 'directory', activeKey: 'directory', primary: false, order: 12 },
   /* My Links 是个人管理工具，放「更多」位而非公开顶栏。 */
   { id: 'myLinks', path: 'my-links', labelKey: 'myLinks', activeKey: 'myLinks', primary: false, order: 13 },
+  /* Coding & Computer Science 编程教育栏目：阶段一只有栏目首页，先放「更多」位。 */
+  { id: 'coding', path: 'learn/education/coding', labelKey: 'coding', activeKey: 'coding', primary: false, order: 14 },
 ];
 
 /** 已启用的模块，按 order 排序 */

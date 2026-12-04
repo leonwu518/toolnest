@@ -3,6 +3,7 @@ import enTools from './en-tools.js';
 import financeEn, { nav as financeNavEn } from './finance-en.js';
 import gamesEn, { nav as gamesNavEn } from './games-en.js';
 import { puzzle2048 as puzzle2048En, sudoku as sudokuEn } from './puzzle-en.js';
+import { nav as codingNavEn, codingIndex as codingIndexEn } from './coding-en.js';
 
 export default {
   locale: 'en',
@@ -29,6 +30,7 @@ export default {
     ...financeNavEn,
     ...ssNavEn,
     ...gamesNavEn,
+    ...codingNavEn,
   },
 
   common: {
@@ -534,4 +536,5 @@ export default {
   socialSecurityIndex: ssIndexEn,
   socialSecurity: ssEnDict,
   guidesPage: ssGuidesEn,
+  codingIndex: codingIndexEn,
 };

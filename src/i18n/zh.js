@@ -3,6 +3,7 @@ import zhTools from './zh-tools.js';
 import financeZh, { nav as financeNavZh } from './finance-zh.js';
 import gamesZh, { nav as gamesNavZh } from './games-zh.js';
 import { puzzle2048 as puzzle2048Zh, sudoku as sudokuZh } from './puzzle-zh.js';
+import { nav as codingNavZh, codingIndex as codingIndexZh } from './coding-zh.js';
 
 export default {
   locale: 'zh',
@@ -29,6 +30,7 @@ export default {
     ...financeNavZh,
     ...ssNavZh,
     ...gamesNavZh,
+    ...codingNavZh,
   },
 
   common: {
@@ -534,4 +536,5 @@ export default {
   socialSecurityIndex: ssIndexZh,
   socialSecurity: ssZhDict,
   guidesPage: ssGuidesZh,
+  codingIndex: codingIndexZh,
 };
