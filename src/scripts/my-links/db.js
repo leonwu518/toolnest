@@ -80,7 +80,8 @@ export function createLink(input = {}) {
     name: String(input.name || suggestName(input.url || '') || 'Untitled').slice(0, 200),
     url: parsed?.normalized || String(input.url || '').trim(),
     domain: parsed?.domain || '',
-    favicon: String(input.favicon || '').slice(0, 500),
+    /* 允许书签自带的 data:image base64 图标（可达数百 KB），由 favicon.js 白名单校验 */
+    favicon: String(input.favicon || '').slice(0, 350000),
     description: String(input.description || '').slice(0, 2000),
     descriptionZh: String(input.descriptionZh || '').slice(0, 2000),
     categoryId: String(input.categoryId || ''),

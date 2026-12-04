@@ -14,6 +14,7 @@ import {
 import { dedupeKey, isValidUrl } from './normalize-url.js';
 import { parseBookmarksHtml, mapFolderToCategory } from './bookmarks.js';
 import { inferCategoryFromUrl } from './domain-categories.js';
+import { resolveIconSrc } from './favicon.js';
 import { SORTS, filterLinks, sortLinks, computeStats, countByCategory } from './search.js';
 import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson } from './backup.js';
 
@@ -98,8 +99,11 @@ function colorFor(text) {
 
 function avatar(link) {
   const letter = escapeHtml((link.name || link.domain || '?').trim().charAt(0).toUpperCase());
-  if (link.favicon && /^(data:|blob:|\/)/.test(link.favicon)) {
-    return `<img class="ml-favicon" src="${attr(link.favicon)}" alt="" data-fallback-id="${attr(link.id)}" /><span class="ml-avatar" style="background:${colorFor(link.domain)}" hidden>${letter}</span>`;
+  /* 图标源：书签自带 data 图标优先，否则直连目标站 /favicon.ico，
+   * 都不行则回退字母头像（加载失败由下方 error 监听切换）。全程不经第三方服务。 */
+  const src = resolveIconSrc(link);
+  if (src) {
+    return `<img class="ml-favicon" src="${attr(src)}" alt="" loading="lazy" data-fallback-id="${attr(link.id)}" /><span class="ml-avatar" style="background:${colorFor(link.domain)}" hidden>${letter}</span>`;
   }
   return `<span class="ml-avatar" style="background:${colorFor(link.domain)}">${letter}</span>`;
 }
@@ -357,6 +361,7 @@ function renderBackupPanel() {
         <label class="ml-field"><span>${M('importJson')}</span><input type="file" data-role="import-json" accept=".json,application/json" /></label>
         <label class="ml-field"><span>${M('importBookmarks')}</span><input type="file" data-role="import-bookmarks" accept=".html,.htm,text/html" /></label>
         <p class="ml-hint">${M('bookmarkAutoCategory')}</p>
+        <p class="ml-hint">${M('bookmarkFaviconHint')}</p>
         <div class="ml-mode">
           <label class="ml-check"><input type="radio" name="import-mode" value="merge" checked /><span>${M('mergeMode')}</span></label>
           <label class="ml-check"><input type="radio" name="import-mode" value="replace" /><span>${M('replaceMode')}</span></label>
@@ -579,6 +584,7 @@ async function handleImportFile(input, kind) {
           const guessed = byFolder ? null : inferCategoryFromUrl(b.url, state.categories);
           return {
             name: b.name, url: b.url, createdAt: b.addedAt || undefined,
+            favicon: b.favicon || '',
             categoryId: byFolder || guessed?.categoryId || '',
             subCategoryId: guessed?.subCategoryId || '',
           };

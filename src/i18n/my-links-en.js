@@ -137,6 +137,7 @@ export const myLinks = {
     importJson: 'Import backup (JSON)',
     importBookmarks: 'Import browser bookmarks (HTML)',
     bookmarkAutoCategory: 'Auto-sorted by folder name, then by domain when the folder does not match. Unknown sites stay uncategorized for you to sort manually.',
+    bookmarkFaviconHint: 'Site icons come only from the bookmark file or the site\'s own favicon.ico — no third-party icon service. Sites without an icon show a letter instead.',
     mergeMode: 'Merge into existing data',
     replaceMode: 'Replace existing data',
     previewTitle: 'Import preview',

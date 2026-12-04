@@ -130,6 +130,7 @@ export const myLinks = {
     importJson: '导入备份（JSON）',
     importBookmarks: '导入浏览器书签（HTML）',
     bookmarkAutoCategory: '优先按书签文件夹名自动归类，匹配不到时再按网址域名推断；未识别的网站会留在「未分类」，可手动调整。',
+    bookmarkFaviconHint: '网站图标仅取自书签文件或网站自身的 favicon.ico，不经过任何第三方服务；取不到图标时显示字母头像。',
     mergeMode: '合并到现有数据',
     replaceMode: '覆盖现有数据',
     previewTitle: '导入预览',

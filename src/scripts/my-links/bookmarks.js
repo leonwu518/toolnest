@@ -25,7 +25,7 @@ const stripTags = (s) => String(s ?? '').replace(/<[^>]*>/g, '');
 const count = (line, re) => (line.match(re) || []).length;
 
 /**
- * @returns {Array<{name:string,url:string,folder:string,addedAt:number}>}
+ * @returns {Array<{name:string,url:string,folder:string,addedAt:number,favicon:string}>}
  */
 export function parseBookmarksHtml(html) {
   const lines = String(html ?? '').split(/\r?\n/);
@@ -49,6 +49,8 @@ export function parseBookmarksHtml(html) {
       const attrs = anchor[1];
       const href = /HREF\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
       const date = /ADD_DATE\s*=\s*"?(\d+)"?/i.exec(attrs);
+      /* Chrome/Edge 导出的书签常带 ICON="data:image/png;base64,..."，直接作为本地图标源 */
+      const icon = /ICON\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
       const url = decodeEntities(href ? (href[1] ?? href[2] ?? href[3] ?? '') : '').trim();
       const name = decodeEntities(stripTags(anchor[2])).trim();
       if (url) {
@@ -57,6 +59,7 @@ export function parseBookmarksHtml(html) {
           url,
           folder: stack.length ? stack[stack.length - 1].name : '',
           addedAt: date ? Number(date[1]) * 1000 : 0,
+          favicon: decodeEntities(icon ? (icon[1] ?? icon[2] ?? icon[3] ?? '') : '').trim(),
         });
       }
       continue;

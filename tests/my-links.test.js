@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { parseUrl, normalizeUrl, dedupeKey, isValidUrl, domainFromUrl, suggestName } from '../src/scripts/my-links/normalize-url.js';
 import { parseBookmarksHtml, decodeEntities, mapFolderToCategory } from '../src/scripts/my-links/bookmarks.js';
 import { inferCategoryFromUrl, inferCategoryFromDomain, ruleCount } from '../src/scripts/my-links/domain-categories.js';
+import { isSafeDataIcon, siteFaviconUrl, resolveIconSrc, MAX_DATA_ICON_LENGTH } from '../src/scripts/my-links/favicon.js';
 import { filterLinks, sortLinks, computeStats, countByCategory, matchesQuery } from '../src/scripts/my-links/search.js';
 import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson } from '../src/scripts/my-links/backup.js';
 import { createLink } from '../src/scripts/my-links/db.js';
@@ -108,6 +109,44 @@ test('域名推断：分类被用户删除时不采用，二级失效时降级�
   assert.equal(inferCategoryFromUrl('https://chatgpt.com', trimmed), null);
   const noSub = CATEGORIES.map((c) => c.id === 'ai-technology' ? { ...c, subcategories: [] } : c);
   assert.deepEqual(inferCategoryFromUrl('https://chatgpt.com', noSub), { categoryId: 'ai-technology', subCategoryId: '' });
+});
+
+/* ---------- 图标 ---------- */
+const PNG_ICON = `data:image/png;base64,${'iVBORw0KGgo'.repeat(4)}`;
+
+test('书签解析：提取 ICON base64 图标属性', () => {
+  const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<DL><p>
+<DT><A HREF="https://github.com" ICON="${PNG_ICON}">GitHub</A>
+<DT><A HREF="https://no-icon.example">No Icon</A>
+</DL><p>`;
+  const rows = parseBookmarksHtml(html);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].favicon, PNG_ICON);
+  assert.equal(rows[1].favicon, '');
+});
+
+test('data 图标白名单：仅放行安全图片类型', () => {
+  assert.equal(isSafeDataIcon(PNG_ICON), true);
+  assert.equal(isSafeDataIcon('data:image/jpeg;base64,AAAA'), true);
+  assert.equal(isSafeDataIcon('data:image/svg+xml;base64,AAAA'), false); // 可能带脚本
+  assert.equal(isSafeDataIcon('data:text/html;base64,AAAA'), false);
+  assert.equal(isSafeDataIcon('javascript:alert(1)'), false);
+  assert.equal(isSafeDataIcon('data:image/png;base64,' + 'A'.repeat(MAX_DATA_ICON_LENGTH)), false); // 超限
+});
+
+test('网站 favicon 派生：只取域名、固定 /favicon.ico、强制 https', () => {
+  assert.equal(siteFaviconUrl('http://www.Example.com:80/some/path?x=1#f'), 'https://example.com/favicon.ico');
+  assert.equal(siteFaviconUrl('https://sub.github.io/a/b'), 'https://sub.github.io/favicon.ico');
+  assert.equal(siteFaviconUrl('not a url'), '');
+});
+
+test('图标源决策：data 图标优先，否则站点 favicon，可关闭站点图标', () => {
+  assert.equal(resolveIconSrc({ url: 'https://github.com', favicon: PNG_ICON }), PNG_ICON);
+  assert.equal(resolveIconSrc({ url: 'https://github.com' }), 'https://github.com/favicon.ico');
+  assert.equal(resolveIconSrc({ url: 'https://github.com', favicon: 'javascript:alert(1)' }), 'https://github.com/favicon.ico');
+  assert.equal(resolveIconSrc({ url: 'https://github.com', favicon: PNG_ICON }, { allowSiteFavicon: false }), PNG_ICON);
+  assert.equal(resolveIconSrc({ url: 'https://github.com' }, { allowSiteFavicon: false }), '');
 });
 
 /* ---------- 搜索 / 筛选 / 排序 ---------- */

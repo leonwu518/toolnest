@@ -49,7 +49,14 @@ await page.setViewport({ width: 1440, height: 1000 });
 const jsErrors = [];
 let current = 'startup';
 page.on('pageerror', (e) => jsErrors.push(`[${current}] ${e.message}`));
-page.on('console', (m) => { if (m.type() === 'error') jsErrors.push(`[${current}] ${m.text()}`); });
+page.on('console', (m) => {
+  if (m.type() !== 'error') return;
+  const text = m.text();
+  // 测试环境无外网：直连目标站 /favicon.ico 必然 DNS/网络失败，这是预期的降级路径（回退字母头像），
+  // 不是应用 JS 异常。只过滤这一类资源加载错误，其余 console 错误照常记录。
+  if (/Failed to load resource/.test(text) && /ERR_NAME_NOT_RESOLVED|ERR_CONNECTION|ERR_INTERNET_DISCONNECTED|ERR_TIMED_OUT/.test(text)) return;
+  jsErrors.push(`[${current}] ${text}`);
+});
 
 const results = [];
 async function check(name, fn) {
@@ -288,8 +295,9 @@ await check('JSON 导入预览：识别重复并按规范化 URL 合并', async 
   assert.equal((await state()).links, 4);
 });
 
-await check('书签 HTML 导入：文件夹映射到分类', async () => {
-  const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n<DT><H3>AI &amp; Technology</H3>\n<DL><p>\n<DT><A HREF="https://example.ai/tool" ADD_DATE="1700000000">Example AI</A>\n</DL><p>\n</DL><p>`;
+await check('书签 HTML 导入：文件夹映射到分类、ICON 存为图标', async () => {
+  const pngIcon = 'data:image/png;base64,iVBORw0KGgoiVBORw0KGgo';
+  const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n<DT><H3>AI &amp; Technology</H3>\n<DL><p>\n<DT><A HREF="https://example.ai/tool" ADD_DATE="1700000000" ICON="${pngIcon}">Example AI</A>\n</DL><p>\n</DL><p>`;
   const file = '/tmp/toolwild-bookmarks.html';
   fs.writeFileSync(file, html);
   await goView('importExport');
@@ -300,6 +308,14 @@ await check('书签 HTML 导入：文件夹映射到分类', async () => {
   assert.equal((await state()).links, 5);
   const mapped = await page.evaluate(() => window.__myLinks.state.links.find((l) => l.name === 'Example AI'));
   assert.equal(mapped.categoryId, 'ai-technology');
+  assert.equal(mapped.favicon, pngIcon);
+  // 卡片渲染出图标 img（data 图标不触发外部请求）
+  await goView('all');
+  const iconSrc = await page.evaluate(() => {
+    const card = [...document.querySelectorAll('.ml-card')].find((c) => c.querySelector('h3')?.textContent === 'Example AI');
+    return card?.querySelector('img.ml-favicon')?.getAttribute('src') || '';
+  });
+  assert.equal(iconSrc, pngIcon);
 });
 
 await check('删除收藏：二次确认后移除', async () => {
@@ -324,6 +340,13 @@ await check('书签导入：文件夹不匹配时按域名推断分类', async (
   const guessed = await page.evaluate(() => window.__myLinks.state.links.find((l) => l.name === 'GitHub Repo'));
   assert.equal(guessed.categoryId, 'ai-technology');
   assert.equal(guessed.subCategoryId, 'developer-tools');
+  // 无 ICON 的书签：卡片渲染出直连目标站的 favicon.ico 图标（不经第三方）
+  await goView('all');
+  const siteIconSrc = await page.evaluate(() => {
+    const card = [...document.querySelectorAll('.ml-card')].find((c) => c.querySelector('h3')?.textContent === 'GitHub Repo');
+    return card?.querySelector('img.ml-favicon')?.getAttribute('src') || '';
+  });
+  assert.equal(siteIconSrc, 'https://github.com/favicon.ico');
   const unknown = await page.evaluate(() => window.__myLinks.state.links.find((l) => l.name === 'Unknown Site'));
   assert.equal(unknown.categoryId, '');
   // 清理：删除刚导入的两条，恢复为 4 条
