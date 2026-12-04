@@ -169,6 +169,71 @@ button { cursor: pointer; }
 }
 .main-nav > a:hover { background: var(--bg-subtle); color: var(--blue); text-decoration: none; }
 .main-nav > a.active { color: var(--blue); background: var(--blue-soft); }
+
+/* ---------- 导航分组（Learn 下拉） ----------
+ * 默认按「横向导航 + 浮层下拉」渲染；汉堡菜单形态（≤1020px 全部语言、
+ * 以及英文 1021–1439px）在下方媒体查询里改写成缩进常显列表。 */
+.nav-group { position: relative; display: flex; align-items: center; }
+.nav-group-btn {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 7px 8px; border-radius: var(--radius-sm); color: var(--text-soft);
+  font-size: .84rem; font-weight: 600; white-space: nowrap;
+}
+.nav-group-btn:hover { background: var(--bg-subtle); color: var(--blue); text-decoration: none; }
+.nav-group.active .nav-group-btn { color: var(--blue); background: var(--blue-soft); }
+.nav-caret { flex: none; opacity: .7; transition: transform .16s ease; }
+.nav-group:hover .nav-caret,
+.nav-group:focus-within .nav-caret { transform: rotate(180deg); }
+.nav-dropdown {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 60;
+  display: flex; flex-direction: column; gap: 1px;
+  min-width: 236px; padding: 6px;
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-lg);
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity .16s ease, transform .16s ease, visibility .16s;
+}
+/* 悬停与键盘聚焦都能展开，保证不依赖鼠标 */
+.nav-group:hover .nav-dropdown,
+.nav-group:focus-within .nav-dropdown { opacity: 1; visibility: visible; transform: none; }
+.nav-dropdown a {
+  display: block; padding: 8px 10px; border-radius: var(--radius-sm);
+  color: var(--text-soft); font-size: .84rem; font-weight: 500; white-space: nowrap;
+}
+.nav-dropdown a:hover { background: var(--bg-subtle); color: var(--blue); text-decoration: none; }
+.nav-dropdown a.active { background: var(--blue-soft); color: var(--blue); }
+/* 分组小标题（如 Finance Calculators）：既是标题也是栏目入口，
+   用分隔线把它和上一组链接分开，避免 9 条链接糊成一片 */
+.nav-dropdown-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 6px 0 2px; padding: 8px 10px 4px;
+  border-top: 1px solid var(--border); border-radius: 0;
+  color: var(--text-muted); font-size: .72rem; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.nav-dropdown-head:first-child { margin-top: 0; border-top: 0; padding-top: 8px; }
+.nav-dropdown-head:hover { background: transparent; color: var(--blue); text-decoration: none; }
+.nav-dropdown-head.is-active { color: var(--blue); }
+.nav-dropdown-head svg { flex: none; opacity: 0; transition: opacity .14s ease; }
+.nav-dropdown-head:hover svg { opacity: .8; }
+/* 三级条目：缩进 + 短引导线，和二级中心区分开 */
+.nav-dropdown-sub { position: relative; padding-left: 24px !important; }
+.nav-dropdown-sub::before {
+  content: ''; position: absolute; left: 11px; top: 50%; width: 8px; height: 1px;
+  background: var(--border);
+}
+/* 未上线条目：不给 href，避免死链；视觉上明显弱化 */
+.nav-dropdown-soon {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  color: var(--text-muted); font-size: .84rem; white-space: nowrap; cursor: not-allowed;
+}
+.nav-dropdown-soon em {
+  flex: none; font-style: normal; font-size: .64rem; font-weight: 700;
+  letter-spacing: .02em; padding: 1px 6px; border-radius: 999px;
+  background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted);
+}
+
 .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .icon-btn {
   width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm);
@@ -186,7 +251,12 @@ html[data-theme="dark"] [data-action="theme-toggle"] [data-icon="moon"] { displa
 .nav-toggle { display: none; }
 /* 英文导航 11 项压缩后约需 1290px：≥1440px（容器内宽 1400px）才显示完整导航；
    中文导航较短，≥1021px 即完整显示。only-mobile 链接（About/Suggest/Data）仅在汉堡菜单出现 */
-@media (min-width: 1440px) { .main-nav .only-mobile { display: none; } }
+/* 横向导航需要 overflow: visible，否则 Learn 下拉浮层会被 overflow-x: auto 裁剪 */
+@media (min-width: 1440px) {
+  .main-nav { overflow: visible; }
+  .main-nav .only-mobile { display: none; }
+}
+@media (min-width: 1021px) { html:lang(zh) .main-nav { overflow: visible; } }
 @media (min-width: 1021px) and (max-width: 1439px) { html:lang(zh) .main-nav .only-mobile { display: none; } }
 @media (max-width: 1020px) {
   .main-nav {
@@ -200,6 +270,19 @@ html[data-theme="dark"] [data-action="theme-toggle"] [data-icon="moon"] { displa
   .brand { margin-right: auto; }
   .nav-toggle { display: grid; }
   .header-actions { margin-left: 0; gap: 2px; }
+  /* 汉堡菜单内：分组标题 + 缩进子项，常显不折叠（触屏无悬停态） */
+  .nav-group { display: block; }
+  .nav-group-btn { justify-content: space-between; padding: 10px 12px; font-size: .95rem; }
+  .nav-caret { display: none; }
+  .nav-dropdown {
+    position: static; min-width: 0; padding: 0 0 0 10px; margin: 2px 0 4px 8px;
+    border: 0; border-left: 2px solid var(--border); border-radius: 0;
+    background: transparent; box-shadow: none;
+    opacity: 1; visibility: visible; transform: none;
+  }
+  .nav-dropdown a { padding: 8px 10px; font-size: .9rem; }
+  .nav-dropdown-head { margin: 8px 0 2px; padding: 8px 10px 2px; }
+  .nav-dropdown-soon { padding: 8px 10px; }
 }
 
 /* 英文页面 1021–1439px：与移动端相同的汉堡菜单，避免导航尾项被裁剪或与操作区重叠 */
@@ -215,6 +298,19 @@ html[data-theme="dark"] [data-action="theme-toggle"] [data-icon="moon"] { displa
   html:lang(en) .brand { margin-right: auto; }
   html:lang(en) .nav-toggle { display: grid; }
   html:lang(en) .header-actions { margin-left: 0; gap: 2px; }
+  /* 与 ≤1020px 一致：英文汉堡菜单内分组也改为缩进常显 */
+  html:lang(en) .nav-group { display: block; }
+  html:lang(en) .nav-group-btn { justify-content: space-between; padding: 10px 12px; font-size: .95rem; }
+  html:lang(en) .nav-caret { display: none; }
+  html:lang(en) .nav-dropdown {
+    position: static; min-width: 0; padding: 0 0 0 10px; margin: 2px 0 4px 8px;
+    border: 0; border-left: 2px solid var(--border); border-radius: 0;
+    background: transparent; box-shadow: none;
+    opacity: 1; visibility: visible; transform: none;
+  }
+  html:lang(en) .nav-dropdown a { padding: 8px 10px; font-size: .9rem; }
+  html:lang(en) .nav-dropdown-head { margin: 8px 0 2px; padding: 8px 10px 2px; }
+  html:lang(en) .nav-dropdown-soon { padding: 8px 10px; }
 }
 
 /* ---------- Hero / 首页 ---------- */

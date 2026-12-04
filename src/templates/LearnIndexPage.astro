@@ -1,0 +1,117 @@
+---
+/* Learn 板块首页 /learn/
+ *
+ * 三个内容中心 + 建站原则。所有文案来自 dict.learnIndex，
+ * 结构（图标 / 颜色 / 路径 / 开放状态）来自 src/data/learn.js，模板内无硬编码文案。 */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/learn.css';
+import { getDict } from '../i18n/index.js';
+import { LEARN_CENTERS } from '../data/learn.js';
+import { langPath, learnUrl, codingUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.learnIndex;
+const path = learnUrl(lang);
+const centers = [...LEARN_CENTERS].sort((a, b) => a.order - b.order);
+
+const crumb = [
+  { label: t.crumbHome, href: langPath(lang) },
+  { label: t.name },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.name} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.desc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.centersTitle,
+      itemListElement: centers.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: t.centers[c.id]?.name || c.id,
+        url: absoluteUrl(langPath(lang, c.path)),
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.title} description={t.desc} path={path} active="learn">
+  <div class="container learn-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="learn-head">
+      <h1>{t.h1}</h1>
+      <p class="learn-lead">{t.lead}</p>
+    </header>
+
+    <section class="learn-section">
+      <h2>{t.centersTitle}</h2>
+      <p class="learn-sub">{t.centersNote}</p>
+      <div class="learn-center-grid">
+        {centers.map((c) => {
+          const ct = t.centers[c.id] || {};
+          const href = langPath(lang, c.path);
+          return (
+            <article class="learn-center" style={`--accent:${c.accent}`}>
+              <span class="learn-center-icon"><Icon name={c.icon} size={24} /></span>
+              <h3>{ct.name || c.id}</h3>
+              <p class="learn-center-tagline">{ct.tagline || ''}</p>
+              <ul class="learn-points">
+                {(ct.points || []).map((pt) => <li>{pt}</li>)}
+              </ul>
+              <a class="btn btn-outline btn-sm" href={href}>
+                {ct.cta || ''}<Icon name="arrow-right" size={14} />
+              </a>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    <section class="learn-section">
+      <h2>{t.principlesTitle}</h2>
+      <div class="learn-principles">
+        {t.principles.map((p) => (
+          <article class="learn-principle">
+            <h3>{p.title}</h3>
+            <p>{p.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="learn-section">
+      <div class="cta-band">
+        <div>
+          <h2>{t.ctaTitle}</h2>
+          <p>{t.ctaDesc}</p>
+        </div>
+        <a class="btn btn-primary" href={codingUrl(lang)}>{t.ctaLabel}</a>
+      </div>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

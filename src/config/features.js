@@ -22,6 +22,12 @@ export const features = {
    * 路径 /learn/education/coding/，与规划的 learning 模块分开，互不占用。 */
   coding: true,
 
+  /* Learn：学习与成长板块（2026-12-06）。
+   * 承载 /learn/ 总入口与 /learn/education/、/learn/knowledge/、/learn/family/ 三个中心。
+   * 三个中心页面都写有实质内容（方向说明 + 规划边界），因此可以正常收录；
+   * 尚未开放的学科分类只做成卡片，不生成页面。 */
+  learn: true,
+
   /* My Links：个人网址收藏与管理工具（2026-12-04 上线，阶段二至八）。
    * 收藏数据只存浏览器 IndexedDB，不写入任何静态文件；
    * 与公开导航模块（directory / education）严格分离。 */

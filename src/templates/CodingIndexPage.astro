@@ -8,15 +8,19 @@ import Breadcrumb from '../components/Breadcrumb.astro';
 import '../styles/coding.css';
 import { getDict } from '../i18n/index.js';
 import { CODING_TRACKS, LEARNING_PATHS, CODING_RESOURCES } from '../data/coding.js';
-import { langPath, codingUrl, absoluteUrl } from '../lib/site.js';
+import { langPath, learnUrl, learnEducationUrl, codingUrl, absoluteUrl } from '../lib/site.js';
 
 const { lang } = Astro.props;
 const dict = getDict(lang);
 const t = dict.codingIndex;
 const path = codingUrl(lang);
 
+/* 面包屑按真实层级回指：Home → Learn → Education → Coding，
+ * 三级结构在页面里就能看出来，不靠导航栏猜。 */
 const crumb = [
   { label: t.crumbHome, href: langPath(lang) },
+  { label: dict.learnIndex.name, href: learnUrl(lang) },
+  { label: dict.educationIndex.name, href: learnEducationUrl(lang) },
   { label: t.name },
 ];
 

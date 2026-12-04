@@ -4,7 +4,7 @@
  * labels, result notes and FAQs here dwarf the rest of the site's copy.
  */
 
-export const nav = { finance: 'Finance' };
+export const nav = { finance: 'Finance Calculators' };
 
 export default {
   financeIndex: {

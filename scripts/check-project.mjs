@@ -448,6 +448,77 @@ if (features.myLinks) {
   }
 }
 
+// 3b. Learn 板块：结构数据、页面、双语文案三者必须对齐
+if (features.learn) {
+  const {
+    LEARN_CENTERS, EDUCATION_SUBJECTS, KNOWLEDGE_CATEGORIES, FAMILY_CATEGORIES, FAMILY_FUTURE, CODING_PLAN,
+  } = await import('../src/data/learn.js');
+
+  /* 已上线的内容中心必须有中英两套页面；未开放的方向绝不能带 path */
+  for (const c of LEARN_CENTERS) {
+    if (c.status !== 'live') { errors.push(`Learn 内容中心 ${c.id} 不是 live，不应出现在首页卡片里`); continue; }
+    for (const pre of ['', 'zh/']) {
+      if (!exists(`src/pages/${pre}${c.path}/index.astro`)) {
+        errors.push(`Learn 内容中心 ${c.id} 已上线，但缺少页面 src/pages/${pre}${c.path}/index.astro`);
+      }
+    }
+  }
+  for (const s of EDUCATION_SUBJECTS) {
+    if (s.status === 'live' && !s.path) errors.push(`Education 方向 ${s.id} 标记为 live 却没有 path`);
+    if (s.status !== 'live' && s.path) errors.push(`Education 方向 ${s.id} 尚未开放，不应带 path（会生成死链）`);
+    if (s.path) {
+      for (const pre of ['', 'zh/']) {
+        if (!exists(`src/pages/${pre}${s.path}/index.astro`)) {
+          errors.push(`Education 方向 ${s.id} 指向 ${s.path}，但缺少页面 src/pages/${pre}${s.path}/index.astro`);
+        }
+      }
+    }
+    if (!icons[s.icon]) errors.push(`Education 方向 ${s.id} 的图标不存在：${s.icon}`);
+  }
+  for (const list of [KNOWLEDGE_CATEGORIES, FAMILY_CATEGORIES]) {
+    for (const c of list) if (!icons[c.icon]) errors.push(`Learn 分类 ${c.id} 的图标不存在：${c.icon}`);
+  }
+  for (const t of CODING_PLAN) if (!icons[t.icon]) errors.push(`Coding 规划方向 ${t.id} 的图标不存在：${t.icon}`);
+
+  /* 文案：四个页面各自的字段、宽度与正文长度 */
+  const PAGE_KEYS = ['learnIndex', 'educationIndex', 'knowledgeIndex', 'familyIndex'];
+  for (const [name, dict] of [['zh', zhDict], ['en', enDict]]) {
+    for (const key of PAGE_KEYS) {
+      const t = dict[key];
+      if (!t) { errors.push(`${name} 缺少 ${key} 文案`); continue; }
+      for (const f of ['name', 'h1', 'title', 'desc', 'lead', 'crumbHome']) {
+        if (!t[f]) errors.push(`${name}.${key} 缺少字段 ${f}`);
+      }
+      if (t.title && widthOf(t.title) > 60) errors.push(`${name}.${key} 的 title 超 60 显示宽度（${widthOf(t.title)}）`);
+      if (t.desc && widthOf(t.desc) > 160) errors.push(`${name}.${key} 的 desc 超 160 显示宽度（${widthOf(t.desc)}）`);
+      /* 页面要有实质内容，不能是「标题 + 一句话」的空壳 */
+      if (t.lead && t.lead.length < 80) errors.push(`${name}.${key} 的 lead 只有 ${t.lead.length} 字，正文太薄`);
+    }
+    /* 分类卡文案必须覆盖数据里的每一项，否则页面会出现空标题 */
+    for (const [list, holder, field] of [
+      [EDUCATION_SUBJECTS, dict.educationIndex?.subjects || {}, 'educationIndex.subjects'],
+      [KNOWLEDGE_CATEGORIES, dict.knowledgeIndex?.categories || {}, 'knowledgeIndex.categories'],
+      [FAMILY_CATEGORIES, dict.familyIndex?.categories || {}, 'familyIndex.categories'],
+    ]) {
+      for (const c of list) {
+        const item = holder[c.id];
+        if (!item?.name || !item?.tagline) errors.push(`${name}.${field}.${c.id} 缺 name 或 tagline`);
+      }
+    }
+    for (const id of Object.keys(dict.learnIndex?.centers || {})) {
+      const c = dict.learnIndex.centers[id];
+      if (!c?.name || !c?.tagline) errors.push(`${name}.learnIndex.centers.${id} 缺 name 或 tagline`);
+      if (!Array.isArray(c?.points) || c.points.length < 2) errors.push(`${name}.learnIndex.centers.${id} 说明少于 2 条`);
+    }
+    for (const t of CODING_PLAN) {
+      if (!dict.educationIndex?.codingTracks?.[t.id]) errors.push(`${name}.educationIndex.codingTracks 缺少 ${t.id}`);
+    }
+    for (const f of FAMILY_FUTURE) {
+      if (!dict.familyIndex?.future?.[f.id]) errors.push(`${name}.familyIndex.future 缺少 ${f.id}`);
+    }
+  }
+}
+
 // 4. 构建产物校验（可选）
 if (exists('dist')) {
   const expected = [];

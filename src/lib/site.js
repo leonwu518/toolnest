@@ -57,6 +57,14 @@ export const myLinksUrl = (lang) => langPath(lang, 'my-links');
  * 阶段一只有栏目首页，子页面尚未建立，故只暴露这一条路由。 */
 export const codingUrl = (lang) => langPath(lang, 'learn/education/coding');
 
+/* Learn 板块：/learn/ 是总入口，下挂三个二级内容中心。
+ * 编程栏目挂教育中心下面，因此 /learn/education/coding/ 与这里是父子关系，
+ * 面包屑按 Home → Learn → Education → Coding 一路回指。 */
+export const learnUrl = (lang) => langPath(lang, 'learn');
+export const learnEducationUrl = (lang) => langPath(lang, 'learn/education');
+export const learnKnowledgeUrl = (lang) => langPath(lang, 'learn/knowledge');
+export const learnFamilyUrl = (lang) => langPath(lang, 'learn/family');
+
 export function absoluteUrl(path) {
   return new URL(path, SITE).href;
 }

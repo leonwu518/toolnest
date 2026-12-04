@@ -4,6 +4,7 @@ import financeZh, { nav as financeNavZh } from './finance-zh.js';
 import gamesZh, { nav as gamesNavZh } from './games-zh.js';
 import { puzzle2048 as puzzle2048Zh, sudoku as sudokuZh } from './puzzle-zh.js';
 import { nav as codingNavZh, codingIndex as codingIndexZh } from './coding-zh.js';
+import { learnPages as learnPagesZh } from './learn-zh.js';
 
 export default {
   locale: 'zh',
@@ -16,7 +17,7 @@ export default {
   nav: {
     home: '首页',
     allTools: '全部工具',
-    software: '免费软件',
+    software: 'AI 与软件',
     text: '文本工具',
     image: '图片工具',
     files: '文件工具',
@@ -27,6 +28,22 @@ export default {
     more: '更多',
     directory: '网站导航',
     myLinks: '我的收藏',
+    /* Learn 一级导航及其下属栏目（下拉菜单） */
+    learn: '学习',
+    learnEducation: '教育资源',
+    learnCoding: '编程与计算机',
+    learnKnowledge: '知识分享',
+    learnFamily: '家庭教育',
+    /* Tools 下拉里的「财务计算器」分组 */
+    financeCalculators: '财务计算器',
+    calcMortgage: '房贷计算器',
+    calcBankInterest: '银行利息计算器',
+    calcSavings: '储蓄与复利',
+    calcPension: '养老金计算器',
+    calcSocialSecurity: '社保计算器',
+    calcRetirement: '退休计算器',
+    calcMedicalInsurance: '医保缴费计算',
+    comingSoon: '即将上线',
     ...financeNavZh,
     ...ssNavZh,
     ...gamesNavZh,
@@ -537,4 +554,5 @@ export default {
   socialSecurity: ssZhDict,
   guidesPage: ssGuidesZh,
   codingIndex: codingIndexZh,
+  ...learnPagesZh,
 };

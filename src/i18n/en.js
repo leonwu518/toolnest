@@ -4,6 +4,7 @@ import financeEn, { nav as financeNavEn } from './finance-en.js';
 import gamesEn, { nav as gamesNavEn } from './games-en.js';
 import { puzzle2048 as puzzle2048En, sudoku as sudokuEn } from './puzzle-en.js';
 import { nav as codingNavEn, codingIndex as codingIndexEn } from './coding-en.js';
+import { learnPages as learnPagesEn } from './learn-en.js';
 
 export default {
   locale: 'en',
@@ -16,7 +17,7 @@ export default {
   nav: {
     home: 'Home',
     allTools: 'All Tools',
-    software: 'Free Software',
+    software: 'AI & Software',
     text: 'Text Tools',
     image: 'Image Tools',
     files: 'PDF & Files',
@@ -27,6 +28,22 @@ export default {
     more: 'More',
     directory: 'Website Directory',
     myLinks: 'My Links',
+    /* Learn 一级导航及其下属栏目（下拉菜单） */
+    learn: 'Learn',
+    learnEducation: 'Education',
+    learnCoding: 'Coding & Computer Science',
+    learnKnowledge: 'Knowledge Hub',
+    learnFamily: 'Family & Parenting',
+    /* Tools 下拉里的 Finance Calculators 分组 */
+    financeCalculators: 'Finance Calculators',
+    calcMortgage: 'Mortgage Calculator',
+    calcBankInterest: 'Bank Interest Calculator',
+    calcSavings: 'Savings & Compound Interest',
+    calcPension: 'Pension Calculator',
+    calcSocialSecurity: 'Social Security Calculator',
+    calcRetirement: 'Retirement Calculator',
+    calcMedicalInsurance: 'Medical Insurance Calculator',
+    comingSoon: 'Soon',
     ...financeNavEn,
     ...ssNavEn,
     ...gamesNavEn,
@@ -537,4 +554,5 @@ export default {
   socialSecurity: ssEnDict,
   guidesPage: ssGuidesEn,
   codingIndex: codingIndexEn,
+  ...learnPagesEn,
 };

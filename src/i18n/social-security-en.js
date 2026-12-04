@@ -5,7 +5,7 @@
  */
 
 export const nav = {
-  socialSecurity: 'Retirement',
+  socialSecurity: 'Social Security & Retirement',
 };
 
 export const socialSecurityIndex = {

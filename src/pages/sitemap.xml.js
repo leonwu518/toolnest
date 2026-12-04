@@ -5,7 +5,7 @@ import { SOFTWARE, activeSoftwareCategories } from '../data/software.js';
 import { liveCalculators as ssCalculators } from '../data/social-security/calculators.js';
 import { liveGames } from '../data/games.js';
 import { isEnabled } from '../config/features.js';
-import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, gamesUrl, gameUrl, boardGamesUrl, puzzleGamesUrl, puzzleGameUrl, myLinksUrl, codingUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
+import { LANGS, langPath, toolUrl, categoryUrl, financeUrl, financeCalculatorUrl, softwareUrl, softwareCategoryUrl, socialSecurityUrl, socialSecurityCalculatorUrl, socialSecurityGuidesUrl, gamesUrl, gameUrl, boardGamesUrl, puzzleGamesUrl, puzzleGameUrl, myLinksUrl, codingUrl, learnUrl, learnEducationUrl, learnKnowledgeUrl, learnFamilyUrl, pageUrl, absoluteUrl, switchLangPath } from '../lib/site.js';
 
 export const prerender = true;
 
@@ -65,7 +65,16 @@ export function GET() {
     }
     /* My Links 是工具页，本身可收录；私人收藏数据永远不进 sitemap。 */
     if (isEnabled('myLinks')) urls.push(entry(myLinksUrl(lang), { priority: '0.5', changefreq: 'monthly' }));
-    /* Coding 编程教育栏目：阶段一只有栏目首页一条，不收录任何子页面。 */
+    /* Learn 板块：总入口 + 三个二级内容中心。
+     * 三个中心都写有实质内容（方向说明、收录标准、开放状态），不是占位页，
+     * 因此正常收录；尚未开放的学科分类不生成页面，也就没有任何 URL 可收录。 */
+    if (isEnabled('learn')) {
+      urls.push(entry(learnUrl(lang), { priority: '0.8', changefreq: 'weekly' }));
+      urls.push(entry(learnEducationUrl(lang), { priority: '0.7' }));
+      urls.push(entry(learnKnowledgeUrl(lang), { priority: '0.6' }));
+      urls.push(entry(learnFamilyUrl(lang), { priority: '0.6' }));
+    }
+    /* Coding 编程教育栏目：挂在教育中心下面，只有栏目首页一条，不收录任何子页面。 */
     if (isEnabled('coding')) urls.push(entry(codingUrl(lang), { priority: '0.6', changefreq: 'monthly' }));
     for (const p of STATIC_PAGES) urls.push(entry(pageUrl(lang, p), { priority: '0.4', changefreq: 'yearly' }));
   }

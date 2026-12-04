@@ -61,6 +61,11 @@ for (const file of htmlFiles) {
   const isGamesOverview = /^\/games\/board-games\/$/.test(url);
   const isPuzzleGamesIndex = /^\/games\/puzzle-games\/$/.test(url);
   const isGamesPage = isGamesIndex || isGamesOverview || isPuzzleGamesIndex || isGameDetail;
+  /* Learn 板块：总入口、教育中心、知识分享、家庭教育（coding 有自己的路径前缀，单独判断） */
+  const isLearnIndex = /^\/learn\/$/.test(url);
+  const isLearnEducation = /^\/learn\/education\/$/.test(url);
+  const isLearnSection = /^\/learn\/(knowledge|family)\/$/.test(url);
+  const isLearnPage = isLearnIndex || isLearnEducation || isLearnSection;
   const tag = url;
 
   const has = (re) => re.test(html);
@@ -147,6 +152,19 @@ for (const file of htmlFiles) {
     if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 指南页 H1 数量应为 1`);
     if (!html.includes('BreadcrumbList')) errors.push(`${tag} 指南页缺少 BreadcrumbList`);
     if ((html.match(/<h2[ >]/g) || []).length < 3) errors.push(`${tag} 指南页正文少于 3 节`);
+  }
+  if (isLearnPage) {
+    if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} Learn 页 H1 数量应为 1`);
+    if (!html.includes('CollectionPage')) errors.push(`${tag} Learn 页缺少 CollectionPage 结构化数据`);
+    if (!html.includes('"@type":"ItemList"')) errors.push(`${tag} Learn 页缺少 ItemList 结构化数据`);
+    if (!html.includes('BreadcrumbList')) errors.push(`${tag} Learn 页缺少 BreadcrumbList 结构化数据`);
+    /* 内部链接必须落在真实产物上：未开放的分类若被写成链接就是死链 */
+    for (const m of html.matchAll(/href="(\/(?:zh\/)?learn\/[^"#?]*)"/g)) {
+      const target = m[1].replace(/^\//, '');
+      if (!fs.existsSync(path.join(DIST, target, 'index.html'))) {
+        errors.push(`${tag} 出现指向不存在页面的 Learn 链接: /${target}`);
+      }
+    }
   }
   if (isSoftwareDetail) {
     if ((html.match(/<h1[ >]/g) || []).length !== 1) errors.push(`${tag} 软件详情页 H1 数量应为 1`);
@@ -239,6 +257,11 @@ for (const lang of ['zh', 'en']) {
     for (const c of activeSoftwareCategories) required.push(`${pre}software/${c.id}/index.html`);
   }
   if (isEnabled('myLinks')) required.push(`${pre}my-links/index.html`);
+  if (isEnabled('learn')) {
+    for (const p of ['learn', 'learn/education', 'learn/knowledge', 'learn/family']) {
+      required.push(`${pre}${p}/index.html`);
+    }
+  }
   if (isEnabled('games')) {
     required.push(`${pre}games/index.html`, `${pre}games/board-games/index.html`, `${pre}games/puzzle-games/index.html`);
     for (const g of liveGames) {
@@ -261,7 +284,9 @@ const gamesPageCount = isEnabled('games') ? 3 + liveGames.length : 0;
 const myLinksPageCount = isEnabled('myLinks') ? 1 : 0;
 /* Coding 编程教育栏目：阶段一只有栏目首页一条。 */
 const codingPageCount = isEnabled('coding') ? 1 : 0;
-const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount + gamesPageCount + myLinksPageCount + codingPageCount);
+/* Learn 板块：总入口 + 教育中心 + 知识分享 + 家庭教育 */
+const learnPageCount = isEnabled('learn') ? 4 : 0;
+const expectedUrls = 2 * (1 + 1 + tools.length + activeCategories.length + STATIC_PAGES.length + finPageCount + swPageCount + ssPageCount + gamesPageCount + myLinksPageCount + codingPageCount + learnPageCount);
 if (sitemapUrls !== expectedUrls) errors.push(`sitemap URL 数应为 ${expectedUrls}，实际 ${sitemapUrls}`);
 if (sitemap.includes('/en/')) errors.push('sitemap 仍包含 /en/ URL');
 const loc = (u) => `<loc>https://www.toolwild.com${u}</loc>`;
@@ -301,6 +326,13 @@ if (isEnabled('myLinks')) {
 if (isEnabled('coding')) {
   for (const pre of ['', 'zh/']) {
     if (!sitemap.includes(loc(`/${pre}learn/education/coding/`))) errors.push(`sitemap 缺少 /${pre}learn/education/coding/`);
+  }
+}
+if (isEnabled('learn')) {
+  for (const pre of ['', 'zh/']) {
+    for (const p of ['learn', 'learn/education', 'learn/knowledge', 'learn/family']) {
+      if (!sitemap.includes(loc(`/${pre}${p}/`))) errors.push(`sitemap 缺少 /${pre}${p}/`);
+    }
   }
 }
 if (isEnabled('games')) {
@@ -403,7 +435,7 @@ for (const t of tools) {
   if (!chunks.some((f) => f.startsWith(t.slug + '.'))) errors.push(`缺少工具脚本 chunk: ${t.slug}`);
 }
 
-console.log(`校验 HTML 页面 ${checked} 个 | 工具 ${tools.length} 个 | 财务计算器 ${liveCalculators.length} 个 | 软件 ${SOFTWARE.length} 款（${activeSoftwareCategories.length} 个分类）| 社保 ${ssCalculators.length} 个| sitemap ${sitemapUrls} 条 URL | JS chunks ${chunks.length} 个`);
+console.log(`校验 HTML 页面 ${checked} 个 | 工具 ${tools.length} 个 | 财务计算器 ${liveCalculators.length} 个 | 软件 ${SOFTWARE.length} 款（${activeSoftwareCategories.length} 个分类）| 社保 ${ssCalculators.length} 个 | Learn ${learnPageCount} 页 | sitemap ${sitemapUrls} 条 URL | JS chunks ${chunks.length} 个`);
 if (errors.length) {
   console.log(`\n发现 ${errors.length} 个问题:`);
   [...new Set(errors)].slice(0, 40).forEach((e) => console.log('  - ' + e));

@@ -1,0 +1,148 @@
+---
+/* 教育资源中心 /learn/education/
+ *
+ * 学科方向 + 支撑资源 + 编程栏目入口。只有 status 为 live 的方向渲染成链接，
+ * 其余是「即将上线」卡片，不生成 href、不建子页面。 */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/learn.css';
+import { getDict } from '../i18n/index.js';
+import { subjectsByGroup, CODING_PLAN } from '../data/learn.js';
+import { langPath, learnUrl, learnEducationUrl, codingUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const t = dict.educationIndex;
+const path = learnEducationUrl(lang);
+
+const subjects = subjectsByGroup('subject');
+const support = subjectsByGroup('support');
+const tracks = [...CODING_PLAN].sort((a, b) => a.order - b.order);
+const crumb = [
+  { label: t.crumbHome, href: langPath(lang) },
+  { label: dict.learnIndex.name, href: learnUrl(lang) },
+  { label: t.name },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.name} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.desc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.subjectsTitle,
+      itemListElement: subjects.map((s, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: t.subjects[s.id]?.name || s.id,
+        ...(s.status === 'live' && s.path ? { url: absoluteUrl(langPath(lang, s.path)) } : {}),
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.title} description={t.desc} path={path} active="education">
+  <div class="container learn-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="learn-head">
+      <h1>{t.h1}</h1>
+      <p class="learn-lead">{t.lead}</p>
+    </header>
+
+    <section class="learn-section">
+      <h2>{t.subjectsTitle}</h2>
+      <p class="learn-sub">{t.subjectsNote}</p>
+      <div class="learn-subject-grid">
+        {subjects.map((s) => {
+          const st = t.subjects[s.id] || {};
+          const isLive = s.status === 'live' && s.path;
+          const inner = (
+            <>
+              <div class="learn-subject-head">
+                <span class="learn-subject-icon"><Icon name={s.icon} size={20} /></span>
+                <h3>{st.name || s.id}</h3>
+              </div>
+              <p>{st.tagline || ''}</p>
+              <span class:list={['learn-badge', isLive && 'live']}>{isLive ? t.liveBadge : t.soonBadge}</span>
+            </>
+          );
+          return isLive ? (
+            <a class="learn-subject" href={langPath(lang, s.path)} style={`--accent:${s.accent}`}>{inner}</a>
+          ) : (
+            <div class="learn-subject is-soon" style={`--accent:${s.accent}`}>{inner}</div>
+          );
+        })}
+      </div>
+
+      <p class="learn-note">
+        <Icon name="info" size={15} />
+        <span>{t.soonNote}</span>
+      </p>
+    </section>
+
+    {/* 编程：七个规划方向 + 进入资源库 */}
+    <section class="learn-section">
+      <h2>{t.codingTitle}</h2>
+      <p class="learn-sub">{t.codingNote}</p>
+      <div class="learn-tags">
+        {tracks.map((tr) => (
+          <span class="learn-tag" style={`--accent:${tr.accent}`}>
+            <Icon name={tr.icon} size={14} />
+            {t.codingTracks[tr.id] || tr.id}
+          </span>
+        ))}
+      </div>
+      <a class="btn btn-primary btn-sm" href={codingUrl(lang)}>
+        {t.codingCta}<Icon name="arrow-right" size={14} />
+      </a>
+    </section>
+
+    {/* 在线课程 / 教学资源 */}
+    <section class="learn-section">
+      <h2>{t.supportTitle}</h2>
+      <p class="learn-sub">{t.supportNote}</p>
+      <div class="learn-subject-grid">
+        {support.map((s) => {
+          const st = t.subjects[s.id] || {};
+          return (
+            <div class="learn-subject is-soon" style={`--accent:${s.accent}`}>
+              <div class="learn-subject-head">
+                <span class="learn-subject-icon"><Icon name={s.icon} size={20} /></span>
+                <h3>{st.name || s.id}</h3>
+              </div>
+              <p>{st.tagline || ''}</p>
+              <span class="learn-badge">{t.soonBadge}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+
+    <section class="learn-section">
+      <h2>{t.filterTitle}</h2>
+      <p class="learn-sub" style="margin-bottom:0">{t.filterNote}</p>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>

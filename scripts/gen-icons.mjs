@@ -31,6 +31,8 @@ const ICONS = [
   'shield', 'monitor', 'graduation-cap',
   // 社保与退休模块
   'calendar-clock', 'hourglass', 'badge-check', 'stethoscope', 'user-round',
+  // Learn 板块（学科方向 / 内容中心 / 家庭分类）
+  'flask-conical', 'bot', 'users', 'baby', 'notebook-pen', 'history',
 ];
 
 const base = path.resolve('node_modules/lucide-static/icons');

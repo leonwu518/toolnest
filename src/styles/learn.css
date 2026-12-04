@@ -1,0 +1,131 @@
+/* Learn 板块样式（/learn/ 及三个二级内容中心）
+ *
+ * 与 coding.css 同一套设计令牌：配色、圆角、阴影、按钮全部复用 global.css，
+ * 明暗主题自动适配。类名统一 learn- 前缀，不污染其他栏目。
+ */
+
+.learn-shell { max-width: 1180px; }
+
+/* ---------- 页头 ---------- */
+.learn-head { padding: 12px 0 4px; }
+.learn-head h1 { font-size: clamp(1.6rem, 3vw, 2.15rem); margin: 0 0 8px; letter-spacing: -.01em; }
+.learn-lead { max-width: 880px; color: var(--text-soft); font-size: 1rem; line-height: 1.8; margin: 0; }
+
+/* ---------- 通用 section ---------- */
+.learn-section { padding: 34px 0; border-top: 1px solid var(--border); }
+.learn-section:first-of-type { border-top: 0; }
+.learn-section h2 { font-size: 1.4rem; margin: 0 0 6px; }
+.learn-sub { color: var(--text-soft); margin: 0 0 22px; font-size: .92rem; line-height: 1.7; }
+
+/* ---------- 三个内容中心（大卡） ---------- */
+.learn-center-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.learn-center {
+  display: flex; flex-direction: column; padding: 24px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-elevated); box-shadow: var(--shadow-sm);
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.learn-center:hover { border-color: var(--blue-border); transform: translateY(-3px); box-shadow: var(--shadow); }
+.learn-center-icon {
+  width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--blue-soft); color: var(--accent, var(--blue)); margin-bottom: 14px;
+}
+.learn-center-icon svg { width: 24px; height: 24px; }
+.learn-center h3 { margin: 0 0 4px; font-size: 1.12rem; }
+.learn-center-tagline { margin: 0 0 14px; color: var(--text-soft); font-size: .9rem; line-height: 1.6; }
+.learn-points { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; }
+.learn-points li { position: relative; padding-left: 18px; font-size: .85rem; line-height: 1.55; color: var(--text-soft); }
+.learn-points li::before {
+  content: ''; position: absolute; left: 0; top: .55em; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--accent, var(--blue)); opacity: .75;
+}
+.learn-center .btn { margin-top: auto; align-self: flex-start; text-decoration: none; font-size: .84rem; }
+
+/* ---------- 学科卡 ---------- */
+.learn-subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 14px; }
+/* 纵向排布：图标+标题 → 说明 → 状态标签。
+ * 标签不再绝对定位压右上角——长标题（Coding & Computer Science）会被挤成三行。 */
+.learn-subject {
+  display: flex; flex-direction: column; gap: 9px; padding: 18px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-elevated); color: inherit;
+  transition: border-color .16s ease, transform .16s ease;
+}
+a.learn-subject:hover { border-color: var(--blue-border); transform: translateY(-2px); text-decoration: none; }
+.learn-subject-head { display: flex; align-items: center; gap: 10px; }
+.learn-subject-icon {
+  width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center;
+  background: var(--blue-soft); color: var(--accent, var(--blue));
+}
+.learn-subject-icon svg { width: 20px; height: 20px; }
+.learn-subject h3 { margin: 0; font-size: .96rem; line-height: 1.35; }
+.learn-subject p { margin: 0; font-size: .82rem; color: var(--text-soft); line-height: 1.55; }
+.learn-badge {
+  align-self: flex-start; margin-top: auto;
+  font-size: .64rem; font-weight: 700; letter-spacing: .02em;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted);
+}
+.learn-badge.live { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+/* 未开放方向：可读但明显不可点，不给 href */
+.learn-subject.is-soon { opacity: .72; }
+.learn-subject.is-soon .learn-subject-icon { background: var(--bg-subtle); color: var(--text-muted); }
+
+/* ---------- 标签（规划方向） ---------- */
+.learn-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.learn-tag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg-elevated); font-size: .8rem; color: var(--text-soft);
+}
+.learn-tag svg { width: 14px; height: 14px; color: var(--accent, var(--blue)); }
+
+/* ---------- 原则 / 说明卡 ---------- */
+.learn-principles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.learn-principle {
+  padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+.learn-principle h3 { margin: 0 0 8px; font-size: 1rem; }
+.learn-principle p { margin: 0; font-size: .88rem; line-height: 1.7; color: var(--text-soft); }
+
+/* ---------- 分类占位卡 ---------- */
+.learn-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.learn-card {
+  display: flex; flex-direction: column; gap: 9px; padding: 20px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-elevated); box-shadow: var(--shadow-sm);
+}
+.learn-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.learn-card-icon {
+  width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center;
+  background: var(--bg-subtle); color: var(--accent, var(--text-muted));
+}
+.learn-card-icon svg { width: 19px; height: 19px; }
+.learn-card h3 { margin: 0; font-size: .98rem; }
+.learn-card p { margin: 0; font-size: .85rem; color: var(--text-soft); line-height: 1.6; }
+
+/* ---------- 提示条 ---------- */
+.learn-note {
+  display: flex; gap: 9px; align-items: flex-start;
+  margin: 22px 0 0; padding: 14px 16px;
+  border: 1px solid var(--border); border-left: 3px solid var(--blue);
+  border-radius: var(--radius-sm); background: var(--bg-subtle);
+  font-size: .85rem; color: var(--text-soft); line-height: 1.65;
+}
+.learn-note svg { flex: none; margin-top: 2px; color: var(--blue); }
+
+/* ---------- 列表（后续计划 / 判断标准） ---------- */
+.learn-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.learn-list li { position: relative; padding-left: 22px; font-size: .9rem; color: var(--text-soft); line-height: 1.65; }
+.learn-list li::before {
+  content: ''; position: absolute; left: 4px; top: .62em; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--blue); opacity: .6;
+}
+.learn-list strong { color: var(--text); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .learn-section { padding: 26px 0; }
+  .learn-subject h3 { padding-right: 56px; }
+  .learn-center { padding: 20px; }
+}

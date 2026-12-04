@@ -1,0 +1,134 @@
+---
+/* Learn 二级内容中心：知识分享 / 家庭教育
+ *
+ * 两个页面结构相同（分类占位卡 + 说明 + 状态），差异只在文案和是否展示后续计划，
+ * 因此共用同一个模板，用 section 区分。分类全部是占位，不生成子页面。 */
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import '../styles/learn.css';
+import { getDict } from '../i18n/index.js';
+import { KNOWLEDGE_CATEGORIES, FAMILY_CATEGORIES, FAMILY_FUTURE } from '../data/learn.js';
+import { langPath, learnUrl, learnKnowledgeUrl, learnFamilyUrl, absoluteUrl } from '../lib/site.js';
+
+const { lang, section } = Astro.props;
+
+const dict = getDict(lang);
+const isKnowledge = section === 'knowledge';
+const t = isKnowledge ? dict.knowledgeIndex : dict.familyIndex;
+const path = isKnowledge ? learnKnowledgeUrl(lang) : learnFamilyUrl(lang);
+const active = isKnowledge ? 'knowledge' : 'family';
+const categories = [...(isKnowledge ? KNOWLEDGE_CATEGORIES : FAMILY_CATEGORIES)].sort((a, b) => a.order - b.order);
+const future = isKnowledge ? null : FAMILY_FUTURE;
+
+const crumb = [
+  { label: t.crumbHome, href: langPath(lang) },
+  { label: dict.learnIndex.name, href: learnUrl(lang) },
+  { label: t.name },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: `${t.name} | ToolWild`,
+      url: absoluteUrl(path),
+      description: t.desc,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'ToolWild', url: absoluteUrl('/') },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.categoriesTitle,
+      itemListElement: categories.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: t.categories[c.id]?.name || c.id,
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumb.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.label,
+        item: c.href ? absoluteUrl(c.href) : absoluteUrl(path),
+      })),
+    },
+  ],
+};
+const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<MainLayout lang={lang} title={t.title} description={t.desc} path={path} active={active}>
+  <div class="container learn-shell">
+    <Breadcrumb items={crumb} dict={dict} />
+
+    <header class="learn-head">
+      <h1>{t.h1}</h1>
+      <p class="learn-lead">{t.lead}</p>
+    </header>
+
+    <section class="learn-section">
+      <h2>{t.categoriesTitle}</h2>
+      <p class="learn-sub">{t.categoriesNote}</p>
+      <div class="learn-card-grid">
+        {categories.map((c) => {
+          const ct = t.categories[c.id] || {};
+          return (
+            <article class="learn-card" style={`--accent:${c.accent}`}>
+              <div class="learn-card-head">
+                <span class="learn-card-icon"><Icon name={c.icon} size={19} /></span>
+                <h3>{ct.name || c.id}</h3>
+              </div>
+              <p>{ct.tagline || ''}</p>
+              <span class="learn-badge">{t.soonBadge}</span>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    {isKnowledge ? (
+      <>
+        <section class="learn-section">
+          <h2>{t.approachTitle}</h2>
+          <ul class="learn-list">
+            {t.approach.map((a) => <li>{a}</li>)}
+          </ul>
+        </section>
+
+        <section class="learn-section">
+          <h2>{t.relationTitle}</h2>
+          <p class="learn-sub" style="margin-bottom:0">{t.relationNote}</p>
+        </section>
+      </>
+    ) : (
+      <>
+        <section class="learn-section">
+          <h2>{t.futureTitle}</h2>
+          <p class="learn-sub">{t.futureNote}</p>
+          <ul class="learn-list">
+            {future.map((f) => <li>{t.future[f.id] || f.id}</li>)}
+          </ul>
+        </section>
+
+        <section class="learn-section">
+          <h2>{t.stanceTitle}</h2>
+          <p class="learn-sub" style="margin-bottom:0">{t.stanceNote}</p>
+        </section>
+      </>
+    )}
+
+    <section class="learn-section">
+      <h2>{t.updateTitle}</h2>
+      <p class="learn-note">
+        <Icon name="info" size={15} />
+        <span>{t.updateNote}</span>
+      </p>
+    </section>
+
+    <script type="application/ld+json" set:html={jsonLdSafe}></script>
+  </div>
+</MainLayout>
