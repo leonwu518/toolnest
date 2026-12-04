@@ -1,0 +1,173 @@
+---
+/* 国际象棋棋盘 UI（本地双人）
+ *
+ * 棋盘是 8×8 的 SVG：格子、坐标、棋子、落点提示都由 ui.js 绘制，
+ * 这样翻转棋盘只是重画一次，不需要两套 DOM。
+ * 规则在 rules.js，对局流程在 game.js，记谱在 notation.js。
+ */
+import { getGameI18n } from '../i18n/index.js';
+import '../styles/chess.css';
+
+const { lang = 'en' } = Astro.props;
+const t = getGameI18n(lang, 'chess');
+const ui = t.ui;
+const glyphs = { q: '♛', r: '♜', b: '♝', n: '♞' };
+---
+
+<div class="ch" data-role="app" data-lang={lang}>
+  <div class="ch-bar">
+    <div class="ch-legend">
+      <span class="ch-legend-dot"></span>
+      <span>{ui.legend}</span>
+    </div>
+
+    <div class="ch-actions">
+      <button type="button" class="ch-btn" data-action="undo" title={ui.undo} aria-label={ui.undo}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13" />
+        </svg>
+        <span>{ui.undo}</span>
+      </button>
+
+      <button type="button" class="ch-btn" data-action="flip" title={ui.flip} aria-label={ui.flip}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 4v16" /><path d="m3 8 4-4 4 4" /><path d="M17 20V4" /><path d="m13 16 4 4 4-4" />
+        </svg>
+        <span>{ui.flip}</span>
+      </button>
+
+      <button
+        type="button"
+        class="ch-btn ch-sound"
+        data-action="sound"
+        data-role="sound-btn"
+        aria-pressed="true"
+        title={ui.soundOn}
+        aria-label={ui.soundOn}
+      >
+        <svg class="ch-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </svg>
+        <svg class="ch-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="M16 9l5 6" /><path d="M21 9l-5 6" />
+        </svg>
+        <span data-role="sound-text">{ui.soundOn}</span>
+      </button>
+
+      <button type="button" class="ch-btn" data-action="resign" title={ui.resign} aria-label={ui.resign}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 21V4" /><path d="M6 5h10l-2 4 2 4H6" />
+        </svg>
+        <span>{ui.resign}</span>
+      </button>
+
+      <button type="button" class="ch-btn" data-action="restart" title={ui.restart} aria-label={ui.restart}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+        </svg>
+        <span>{ui.restart}</span>
+      </button>
+
+      <button type="button" class="ch-btn ch-fs" data-action="fullscreen" data-role="fs-btn" title={ui.fullscreen} aria-label={ui.fullscreen}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" />
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+        <span data-role="fs-text">{ui.fullscreen}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="ch-layout">
+    <div class="ch-stage">
+      <div class="ch-player" data-role="player-top">
+        <span class="ch-pdot" data-role="dot-top"></span>
+        <span class="ch-pname" data-role="name-top"></span>
+        <span class="ch-tray" data-role="tray-top"></span>
+        <span class="ch-adv" data-role="adv-top"></span>
+      </div>
+
+      <div class="ch-board-wrap" data-role="board-wrap">
+        <svg
+          class="ch-board"
+          data-role="board"
+          viewBox="0 0 880 880"
+          role="img"
+          aria-label={ui.boardLabel}
+        >
+          <g data-role="squares"></g>
+          <g data-role="hints" aria-hidden="true"></g>
+          <g data-role="pieces" aria-hidden="true"></g>
+        </svg>
+
+        <div class="ch-promo" data-role="promo" hidden>
+          <div class="ch-promo-box" role="dialog" aria-modal="true" aria-label={ui.promotionTitle}>
+            <p class="ch-promo-title">{ui.promotionTitle}</p>
+            <div class="ch-promo-row">
+              {['q', 'r', 'b', 'n'].map((type) => (
+                <button
+                  type="button"
+                  class="ch-promo-btn"
+                  data-promo={type}
+                  aria-label={ui[`promo${type.toUpperCase()}`]}
+                  title={ui[`promo${type.toUpperCase()}`]}
+                ><span class="ch-promo-glyph" data-promo-glyph={type}>{glyphs[type]}</span></button>
+              ))}
+            </div>
+            <button type="button" class="ch-promo-cancel" data-action="promo-cancel">{ui.cancel}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ch-player" data-role="player-bottom">
+        <span class="ch-pdot" data-role="dot-bottom"></span>
+        <span class="ch-pname" data-role="name-bottom"></span>
+        <span class="ch-tray" data-role="tray-bottom"></span>
+        <span class="ch-adv" data-role="adv-bottom"></span>
+      </div>
+    </div>
+
+    <aside class="ch-side">
+      <div class="ch-card ch-status">
+        <div class="ch-turn">
+          <span class="ch-turn-dot" data-role="turn-dot"></span>
+          <span data-role="turn-text">{ui.turnWhite}</span>
+        </div>
+        <p class="ch-hint" data-role="hint">{ui.hintStart}</p>
+        <div class="ch-statline">
+          <span data-role="move-count">{ui.noMoves}</span>
+          <span class="ch-check-note" data-role="check-note" hidden>{ui.checkNote}</span>
+        </div>
+      </div>
+
+      <div class="ch-card ch-move-card">
+        <div class="ch-card-head">
+          <h3>{ui.movesTitle}</h3>
+          <span data-role="ply-count">{ui.noMoves}</span>
+        </div>
+        <div class="ch-movelist" data-role="move-list">
+          <div class="ch-empty">{ui.movesEmpty}</div>
+        </div>
+        <div class="ch-move-foot">
+          <button type="button" class="ch-btn ch-copy" data-action="copy-pgn">{ui.copyPgn}</button>
+          <button type="button" class="ch-btn ch-copy" data-action="download-pgn">{ui.downloadPgn}</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="ch-toast" data-role="toast" hidden></div>
+  <p class="ch-sr" data-role="live" aria-live="polite"></p>
+
+  <script type="application/json" data-role="ui" set:html={JSON.stringify(ui).replace(/</g, '\\u003c')}></script>
+</div>
+
+<script>
+  import { initChessUI } from '../scripts/games/chess/ui.js';
+
+  document.querySelectorAll('.ch').forEach((root) => {
+    const node = root.querySelector('[data-role="ui"]');
+    const ui = JSON.parse(node.textContent);
+    initChessUI(root, ui);
+  });
+</script>
