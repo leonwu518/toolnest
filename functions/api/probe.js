@@ -95,6 +95,56 @@ export async function onRequestGet({ request }) {
       return { status: r.status, text: trim(t) };
     }),
 
+
+    timed('gtx-google-com', async () => {
+      const u = new URL('https://translate.google.com/translate_a/single');
+      u.searchParams.set('client', 'gtx');
+      u.searchParams.set('sl', 'en');
+      u.searchParams.set('tl', 'zh-CN');
+      u.searchParams.set('dt', 't');
+      u.searchParams.set('dj', '1');
+      const r = await fetch(u.toString(), {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: new URLSearchParams({ q: 'Hello world' }).toString(),
+      });
+      const t = await r.text();
+      return { status: r.status, text: trim(t) };
+    }),
+
+    timed('gtx-googleapis-cn', async () => {
+      const u = new URL('https://translate.googleapis.cn/translate_a/single');
+      u.searchParams.set('client', 'gtx');
+      u.searchParams.set('sl', 'en');
+      u.searchParams.set('tl', 'zh-CN');
+      u.searchParams.set('dt', 't');
+      u.searchParams.set('dj', '1');
+      const body = new URLSearchParams({ q: 'Hello world' });
+      const r = await fetch(u.toString(), {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: body.toString(),
+      });
+      const t = await r.text();
+      return { status: r.status, text: trim(t) };
+    }),
+
+    ...[
+      'https://translate.disroot.org/translate',
+      'https://lt.vern.cc/translate',
+      'https://translate.api.skitzen.com/translate',
+      'https://libretranslate.eownerdead.dedyn.io/translate',
+      'https://translate.fedilab.app/translate',
+    ].map((endpoint) => timed(`lt ${new URL(endpoint).host}`, async () => {
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: 'Hello world', source: 'en', target: 'zh', format: 'text' }),
+      });
+      const t = await r.text();
+      return { status: r.status, text: trim(t) };
+    })),
+
     timed('bing-edge', async () => {
       const a = await fetch('https://edge.microsoft.com/translate/auth', { headers });
       const token = await a.text();
