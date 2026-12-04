@@ -1,0 +1,199 @@
+---
+/* 围棋棋盘 UI（本地双人）
+ *
+ * 棋盘网格、棋子、地盘标记全部由 ui.js 按当前路数绘制，
+ * 这样 9/13/19 路切换不需要三套静态 SVG。
+ * 规则在 rules.js，对局状态在 game.js，数目在 score.js。
+ */
+import { getGameI18n } from '../i18n/index.js';
+import '../styles/go.css';
+
+const { lang = 'en' } = Astro.props;
+const t = getGameI18n(lang, 'go');
+const ui = t.ui;
+const sizes = [9, 13, 19];
+---
+
+<div class="go" data-role="app" data-lang={lang}>
+  <div class="go-bar">
+    <div class="go-field">
+      <span class="go-field-label">{ui.boardSize}</span>
+      <div class="go-seg" data-role="size-group" role="group" aria-label={ui.boardSize}>
+        {sizes.map((n) => (
+          <button
+            type="button"
+            class:list={['go-seg-btn', { 'is-active': n === 19 }]}
+            data-size={n}
+            aria-pressed={n === 19 ? 'true' : 'false'}
+          >{n}×{n}</button>
+        ))}
+      </div>
+    </div>
+
+    <div class="go-field">
+      <span class="go-field-label">{ui.rules}</span>
+      <div class="go-seg" data-role="rules-group" role="group" aria-label={ui.rules}>
+        <button type="button" class="go-seg-btn is-active" data-ruleset="chinese" aria-pressed="true">{ui.rulesChinese}</button>
+        <button type="button" class="go-seg-btn" data-ruleset="japanese" aria-pressed="false">{ui.rulesJapanese}</button>
+      </div>
+    </div>
+
+    <div class="go-actions">
+      <button type="button" class="go-btn" data-action="pass" title={ui.pass} aria-label={ui.pass}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12h11" /><path d="m12 8 4 4-4 4" /><path d="M19 5v14" />
+        </svg>
+        <span>{ui.pass}</span>
+      </button>
+
+      <button type="button" class="go-btn" data-action="undo" title={ui.undo} aria-label={ui.undo}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13" />
+        </svg>
+        <span>{ui.undo}</span>
+      </button>
+
+      <button type="button" class="go-btn" data-action="resign" title={ui.resign} aria-label={ui.resign}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 21V4" /><path d="M6 5h10l-2 4 2 4H6" />
+        </svg>
+        <span>{ui.resign}</span>
+      </button>
+
+      <button type="button" class="go-btn" data-action="restart" title={ui.restart} aria-label={ui.restart}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+        </svg>
+        <span>{ui.restart}</span>
+      </button>
+
+      <button type="button" class="go-btn go-fs" data-action="fullscreen" data-role="fs-btn" title={ui.fullscreen} aria-label={ui.fullscreen}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" />
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+        <span data-role="fs-text">{ui.fullscreen}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="go-layout">
+    <div class="go-stage">
+      <div class="go-players">
+        <div class="go-player is-black" data-role="player-black">
+          <span class="go-mini-stone"></span>
+          <span class="go-pname">{ui.black}</span>
+          <span class="go-pcap"><span data-role="cap-black">0</span> {ui.captures}</span>
+        </div>
+        <div class="go-player is-white" data-role="player-white">
+          <span class="go-mini-stone"></span>
+          <span class="go-pname">{ui.white}</span>
+          <span class="go-pcap"><span data-role="cap-white">0</span> {ui.captures}</span>
+        </div>
+      </div>
+
+      <div class="go-board-wrap" data-role="board-wrap">
+        <svg
+          class="go-board"
+          data-role="board"
+          viewBox="0 0 1000 1000"
+          data-view="1000"
+          data-margin="54"
+          role="img"
+          aria-label={ui.boardLabel}
+        >
+          <defs>
+            <linearGradient id="goWood" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f7e3bd" />
+              <stop offset=".48" stop-color="#efd2a3" />
+              <stop offset="1" stop-color="#e2c088" />
+            </linearGradient>
+            <pattern id="goGrain" width="280" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-1.2)">
+              <line x1="0" y1="3.5" x2="280" y2="3.5" stroke="#a9741f" stroke-opacity=".05" stroke-width="1.1" />
+            </pattern>
+            <radialGradient id="goBlack" cx="35%" cy="30%" r="72%">
+              <stop offset="0" stop-color="#6b7280" />
+              <stop offset=".42" stop-color="#333842" />
+              <stop offset="1" stop-color="#101216" />
+            </radialGradient>
+            <radialGradient id="goWhite" cx="35%" cy="28%" r="74%">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset=".62" stop-color="#f4f6f8" />
+              <stop offset="1" stop-color="#d7dce3" />
+            </radialGradient>
+          </defs>
+
+          <rect x="0" y="0" width="1000" height="1000" rx="18" fill="url(#goWood)" />
+          <rect x="0" y="0" width="1000" height="1000" rx="18" fill="url(#goGrain)" />
+
+          <g class="go-grid" data-role="grid-layer"></g>
+          <g class="go-territory" data-role="territory-layer" aria-hidden="true"></g>
+          <g class="go-stones" data-role="stone-layer"></g>
+          <g class="go-marks" data-role="mark-layer" aria-hidden="true"></g>
+          <g class="go-ghost" data-role="ghost-layer" aria-hidden="true"></g>
+        </svg>
+      </div>
+    </div>
+
+    <aside class="go-side">
+      <div class="go-card go-status">
+        <div class="go-turn">
+          <span class="go-turn-stone" data-role="turn-dot"></span>
+          <span data-role="turn-text">{ui.blackToMove}</span>
+        </div>
+        <p class="go-hint" data-role="hint">{ui.hintStart}</p>
+        <div class="go-statline">
+          <span data-role="rules-hint">{ui.rulesHintChinese}</span>
+          <span class="go-komi" data-role="komi"></span>
+        </div>
+      </div>
+
+      <div class="go-card go-score-card" data-role="score-card" hidden>
+        <div class="go-card-head">
+          <h3>{ui.scoreTitle}</h3>
+          <span data-role="score-rules"></span>
+        </div>
+        <div class="go-score-table" data-role="score-body"></div>
+        <p class="go-score-result" data-role="score-result"></p>
+        <div class="go-confirm-row" data-role="confirm-row">
+          <button type="button" class="go-btn go-confirm-btn" data-confirm="1" aria-pressed="false">{ui.confirmBlack}</button>
+          <button type="button" class="go-btn go-confirm-btn" data-confirm="2" aria-pressed="false">{ui.confirmWhite}</button>
+        </div>
+        <p class="go-score-note" data-role="score-note">{ui.scoringNote}</p>
+        <button type="button" class="go-btn go-resume" data-action="resume">{ui.resume}</button>
+      </div>
+
+      <div class="go-card go-move-card">
+        <div class="go-card-head">
+          <h3>{ui.movesTitle}</h3>
+          <span data-role="move-count">{ui.noMoves}</span>
+        </div>
+        <div class="go-movelist" data-role="move-list">
+          <div class="go-empty">{ui.movesEmpty}</div>
+        </div>
+        <div class="go-move-foot">
+          <label class="go-check">
+            <input type="checkbox" data-role="numbers" />
+            <span>{ui.showNumbers}</span>
+          </label>
+          <button type="button" class="go-btn go-copy" data-action="copy-sgf">{ui.copySgf}</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="go-toast" data-role="toast" hidden></div>
+  <p class="go-sr" data-role="live" aria-live="polite"></p>
+
+  <script type="application/json" data-role="ui" set:html={JSON.stringify(ui).replace(/</g, '\\u003c')}></script>
+</div>
+
+<script>
+  import { initGoUI } from '../scripts/games/go/ui.js';
+
+  document.querySelectorAll('.go').forEach((root) => {
+    const node = root.querySelector('[data-role="ui"]');
+    const ui = JSON.parse(node.textContent);
+    initGoUI(root, ui);
+  });
+</script>

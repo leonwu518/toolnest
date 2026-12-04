@@ -1,0 +1,270 @@
+/* 围棋样式（类名统一 go- 前缀）
+ *
+ * 复用全站设计令牌；棋盘保留木色，方便与五子棋、象棋形成同一套棋类视觉。
+ * 只新增围棋自己的工具栏、棋盘、数目表与棋谱面板。
+ */
+
+.go {
+  --go-wood-line: #9a6b33;
+  --go-board-w: min(620px, calc(100dvh - 320px));
+  margin: 6px auto 0;
+  max-width: 1000px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 工具栏 ---------- */
+.go-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-elevated); box-shadow: var(--shadow-sm);
+}
+.go-field { display: inline-flex; align-items: center; gap: 7px; }
+.go-field-label { font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+.go-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg-subtle); }
+.go-seg-btn {
+  border: 0; background: transparent; color: var(--text-muted); cursor: pointer;
+  padding: 5px 11px; border-radius: 8px; font: inherit; font-size: .83rem; font-weight: 600;
+  transition: background .15s ease, color .15s ease; white-space: nowrap;
+}
+.go-seg-btn:hover { color: var(--text); }
+.go-seg-btn.is-active { background: var(--bg-elevated); color: var(--text); box-shadow: 0 1px 3px rgba(15, 23, 42, .14); }
+.go-seg-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+.go-actions { display: flex; gap: 8px; margin-left: auto; }
+.go-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--bg); color: var(--text-soft); font: inherit; font-size: .84rem; font-weight: 600;
+  cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.go-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.go-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.go-btn:disabled { opacity: .42; cursor: not-allowed; }
+.go-btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+/* ---------- 布局 ---------- */
+.go-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 20px; align-items: start; margin-top: 14px;
+}
+.go-stage {
+  border: 1px solid var(--border); border-radius: 18px;
+  padding: 10px 14px 14px; background: var(--bg-elevated); box-shadow: var(--shadow-sm);
+}
+
+.go-players { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 10px; }
+.go-player {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 10px 4px 7px; border: 1px solid transparent; border-radius: 999px;
+  font-size: .8rem; font-weight: 600; color: var(--text-muted);
+}
+.go-player.is-turn { color: var(--text); border-color: var(--border); background: var(--bg-subtle); }
+.go-player.is-turn .go-pname { color: var(--text); }
+.go-mini-stone { width: 13px; height: 13px; border-radius: 50%; flex: 0 0 auto; }
+.go-player.is-black .go-mini-stone { background: #23272e; box-shadow: 0 0 0 2px rgba(35, 39, 46, .14); }
+.go-player.is-white .go-mini-stone { background: #fff; border: 1px solid rgba(15, 23, 42, .3); box-shadow: 0 0 0 2px rgba(148, 163, 184, .16); }
+html[data-theme="dark"] .go-player.is-black .go-mini-stone {
+  background: #1b1f26; box-shadow: 0 0 0 1px rgba(226, 232, 240, .55);
+}
+.go-pcap { font-size: .72rem; color: var(--text-muted); font-weight: 600; }
+.go-pcap::before { content: '·'; margin-right: 4px; opacity: .7; }
+.go-player.is-turn .go-pcap { color: var(--text-soft); }
+
+/* ---------- 棋盘 ---------- */
+.go-board-wrap {
+  position: relative; width: 100%; max-width: var(--go-board-w);
+  margin: 0 auto; aspect-ratio: 1 / 1;
+}
+.go-board {
+  width: 100%; height: auto; display: block; border-radius: 18px;
+  touch-action: manipulation; cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.go-board.is-locked { cursor: default; }
+.go-board.is-scoring { cursor: pointer; }
+
+.go-line { stroke: var(--go-wood-line); stroke-width: 1.35; opacity: .82; }
+.go-frame { fill: none; stroke: var(--go-wood-line); stroke-width: 2.6; opacity: .92; }
+.go-star { fill: var(--go-wood-line); opacity: .9; }
+.go-coord { fill: #8a6a3a; opacity: .78; font-weight: 600; font-family: system-ui, sans-serif; }
+
+/* 棋子 */
+.go-stone, .go-marks, .go-territory, .go-ghost { pointer-events: none; }
+.go-stone-shadow { fill: rgba(64, 42, 12, .26); }
+.go-stone-face { stroke-width: .9; }
+.go-stone.is-black .go-stone-face { fill: url(#goBlack); stroke: rgba(0, 0, 0, .55); }
+.go-stone.is-white .go-stone-face { fill: url(#goWhite); stroke: rgba(15, 23, 42, .28); }
+.go-stone.is-new .go-stone-face {
+  transform-box: fill-box; transform-origin: center;
+  animation: go-drop .16s ease-out;
+}
+@keyframes go-drop {
+  from { transform: scale(.6); opacity: .3; }
+  to { transform: scale(1); opacity: 1; }
+}
+.go-stone-num { font-family: system-ui, sans-serif; font-weight: 700; pointer-events: none; }
+.go-stone-num.is-black { fill: rgba(255, 255, 255, .9); }
+.go-stone-num.is-white { fill: rgba(20, 24, 30, .8); }
+.go-stone.is-dead .go-stone-face { opacity: .32; }
+.go-stone.is-dead .go-stone-shadow { opacity: .2; }
+
+.go-last { fill: none; stroke: #e11d48; stroke-width: 3.2; }
+.go-ko { fill: none; stroke: #2563eb; stroke-width: 3; stroke-dasharray: 7 5; opacity: .9; }
+.go-dead-x { stroke: #dc2626; stroke-width: 3.4; stroke-linecap: round; opacity: .95; }
+
+.go-territory-dot.is-black { fill: #111827; opacity: .3; }
+.go-territory-dot.is-white { fill: #ffffff; stroke: #8a6a3a; stroke-width: 1; opacity: .78; }
+
+.go-ghost-stone.is-black { fill: #1f2328; }
+.go-ghost-stone.is-white { fill: #ffffff; stroke: rgba(15, 23, 42, .35); stroke-width: 1.2; }
+
+/* ---------- 侧栏卡片 ---------- */
+.go-side { display: grid; gap: 14px; }
+.go-card {
+  border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  background: var(--bg-elevated); box-shadow: var(--shadow-sm);
+}
+.go-turn { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1rem; }
+.go-turn-stone {
+  width: 15px; height: 15px; border-radius: 50%; flex: 0 0 auto;
+  background: #23272e; box-shadow: 0 0 0 3px rgba(35, 39, 46, .16);
+}
+.go-turn-stone.is-white { background: #fff; border: 1px solid rgba(15, 23, 42, .32); box-shadow: 0 0 0 3px rgba(148, 163, 184, .18); }
+.go-turn-stone.is-none { background: linear-gradient(90deg, #23272e 50%, #fff 50%); border: 1px solid rgba(15, 23, 42, .3); }
+html[data-theme="dark"] .go-turn-stone.is-black {
+  background: #1b1f26; box-shadow: 0 0 0 1px rgba(226, 232, 240, .55);
+}
+html[data-theme="dark"] .go-turn-stone.is-white { box-shadow: 0 0 0 1px rgba(15, 23, 42, .4); }
+.go-hint { margin: 8px 0 0; font-size: .82rem; color: var(--text-muted); line-height: 1.55; }
+.go-statline {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border);
+  font-size: .74rem; color: var(--text-muted);
+}
+.go-komi { margin-left: auto; font-weight: 700; color: var(--text-soft); }
+
+/* ---------- 数目 ---------- */
+.go-score-card { border-color: color-mix(in srgb, var(--blue) 26%, var(--border)); }
+.go-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.go-card-head h3 { margin: 0; font-size: .95rem; }
+.go-card-head > span { font-size: .72rem; color: var(--text-muted); text-align: right; }
+.go-score-table { margin-top: 10px; }
+.go-score-row {
+  display: grid; grid-template-columns: 1fr 58px 58px; gap: 4px;
+  padding: 5px 2px; font-size: .83rem; border-bottom: 1px solid var(--border);
+}
+.go-score-row span { color: var(--text-muted); }
+.go-score-row b { text-align: right; font-weight: 600; color: var(--text); }
+.go-score-row.is-head b { font-size: .74rem; color: var(--text-muted); text-transform: none; }
+.go-score-row.is-head { border-bottom: 1px solid var(--border); }
+.go-score-row.is-total { border-bottom: 0; padding-top: 7px; }
+.go-score-row.is-total span { color: var(--text); font-weight: 700; }
+.go-score-row.is-total b { font-size: 1rem; font-weight: 800; }
+.go-score-meta { margin: 6px 0 0; font-size: .72rem; color: var(--text-muted); line-height: 1.5; }
+.go-score-result {
+  margin: 10px 0 0; padding: 8px 10px; border-radius: 9px;
+  background: var(--blue-soft); color: var(--blue);
+  font-size: .95rem; font-weight: 800; text-align: center;
+}
+.go-score-result[hidden] { display: none; }
+.go-confirm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.go-confirm-btn { justify-content: center; padding: 8px 6px; font-size: .8rem; }
+.go-confirm-btn.is-done { border-color: color-mix(in srgb, var(--blue) 40%, var(--border)); color: var(--blue); opacity: 1; }
+.go-score-note { margin: 9px 0 0; font-size: .73rem; color: var(--text-muted); line-height: 1.5; }
+.go-resume { width: 100%; justify-content: center; margin-top: 9px; }
+.go-resume[hidden], .go-confirm-row[hidden], .go-score-note[hidden] { display: none; }
+
+/* ---------- 棋谱 ---------- */
+.go-move-card { display: flex; flex-direction: column; }
+.go-movelist {
+  margin-top: 9px; max-height: 300px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.go-move-row {
+  display: grid; grid-template-columns: 32px 1fr 1fr; gap: 6px;
+  padding: 5px 9px; font-size: .83rem; border-bottom: 1px solid var(--border);
+}
+.go-move-row:last-child { border-bottom: 0; }
+.go-move-row .n { color: var(--text-muted); }
+.go-move-row .b { color: var(--text); font-weight: 600; }
+.go-move-row .w { color: var(--text-soft); font-weight: 600; }
+.go-move-row .is-last { color: var(--blue); }
+.go-empty { padding: 18px 10px; text-align: center; color: var(--text-muted); font-size: .85rem; }
+.go-move-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 10px; flex-wrap: wrap;
+}
+.go-check { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; color: var(--text-muted); cursor: pointer; }
+.go-check input { accent-color: var(--blue); width: 14px; height: 14px; }
+.go-copy { padding: 6px 10px; font-size: .78rem; }
+
+/* ---------- 轻提示 ---------- */
+.go-toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%);
+  padding: 9px 16px; border-radius: 999px; z-index: 10000;
+  background: rgba(23, 23, 23, .9); color: #fff; font-size: .84rem;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .5); max-width: calc(100vw - 32px);
+  text-align: center;
+}
+.go-toast[hidden] { display: none; }
+.go-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- 全屏 / 沉浸 ---------- */
+.go:fullscreen,
+.go.is-immersive {
+  display: flex; flex-direction: column; max-width: none; margin: 0;
+  background: var(--bg); padding: 12px clamp(12px, 3vw, 32px) 16px; overflow: auto;
+  --go-board-w: min(820px, calc(100dvh - 215px));
+}
+.go.is-immersive { position: fixed; inset: 0; z-index: 9999; }
+.go:fullscreen .go-bar,
+.go.is-immersive .go-bar,
+.go:fullscreen .go-layout,
+.go.is-immersive .go-layout { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
+.go:fullscreen .go-layout,
+.go.is-immersive .go-layout { flex: 1; grid-template-columns: minmax(0, 1fr) 320px; align-content: start; }
+.go:fullscreen .go-movelist,
+.go.is-immersive .go-movelist { max-height: min(46vh, 460px); }
+
+@media (max-width: 900px) {
+  .go-layout { grid-template-columns: 1fr; gap: 12px; }
+  .go-side { display: contents; }
+  .go-status { order: 1; }
+  .go-stage { order: 2; }
+  .go-score-card { order: 3; }
+  .go-move-card { order: 4; }
+  .go:fullscreen .go-layout,
+  .go.is-immersive .go-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+  .go { --go-board-w: 100%; }
+  .go-bar { gap: 8px 6px; padding: 8px; }
+  .go-field { gap: 5px; }
+  .go-field-label { font-size: .74rem; }
+  .go-seg { padding: 2px; }
+  .go-seg-btn { padding: 5px 8px; font-size: .76rem; }
+  .go-actions { gap: 5px; margin-left: 0; width: 100%; }
+  .go-actions .go-btn {
+    flex: 1 1 auto; justify-content: center; padding: 7px 5px;
+    font-size: .72rem; gap: 4px; min-width: 0; white-space: nowrap;
+  }
+  .go-actions .go-fs span { display: none; }
+  .go-actions .go-btn svg { width: 16px; height: 16px; }
+  .go-stage { padding: 8px 10px 12px; border-radius: 15px; }
+  .go-players { padding-bottom: 8px; }
+  .go-player { padding: 3px 8px 3px 6px; font-size: .74rem; }
+  .go-mini-stone { width: 11px; height: 11px; }
+  .go-card { padding: 12px 13px; border-radius: 12px; }
+  .go-movelist { max-height: 230px; }
+  .go-score-row { grid-template-columns: 1fr 54px 54px; }
+  .go:fullscreen,
+  .go.is-immersive { --go-board-w: min(560px, calc(100dvh - 290px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go-stone.is-new .go-stone-face { animation: none; }
+}
