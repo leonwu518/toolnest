@@ -231,6 +231,7 @@ async function callFreeResilient({ text, source, targetCode, signal }) {
 const M2M_NAMES = { zh: 'chinese', 'zh-CN': 'chinese', 'zh-TW': 'chinese' };
 const AI_CHUNK_CHARS = 900;
 const AI_TIMEOUT_MS = 12000;
+const AI_CONCURRENCY = 3;
 
 function m2mName(code) {
   if (!code) return '';
@@ -282,14 +283,20 @@ export async function callWorkersAI(env, { text, source, target }) {
   const sourceName = m2mName(source) || 'english';
 
   const chunks = splitForFree(text, AI_CHUNK_CHARS);
-  const parts = [];
-  for (const chunk of chunks) {
-    if (!chunk.trim()) {
-      parts.push(chunk);
-      continue;
+
+  // 串行跑长文要 40 秒，用户会以为卡死；按 3 并发把等待压到三分之一，输出顺序不变
+  const parts = new Array(chunks.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < chunks.length) {
+      const i = cursor;
+      cursor += 1;
+      const chunk = chunks[i];
+      parts[i] = chunk.trim() ? await runM2M(env, chunk, sourceName, targetName) : chunk;
     }
-    parts.push(await runM2M(env, chunk, sourceName, targetName));
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(AI_CONCURRENCY, chunks.length) }, worker));
+
   const translation = parts.join('');
   if (!translation.trim()) throw new ProviderError('provider_error', 502, 'workers-ai empty');
   return { translation, detectedSource: source || '' };

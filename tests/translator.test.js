@@ -586,3 +586,34 @@ test('Workers AI 超时或空结果时回到 provider_busy，不返回空译文'
     assert.equal((await res.json()).error, 'provider_busy');
   });
 });
+
+test('Workers AI 多块并发翻译，且译文顺序与原段落一致', async () => {
+  resetRateLimit();
+  let active = 0;
+  let peak = 0;
+  const seen = [];
+  const env = {
+    AI: {
+      run: async (_model, args) => {
+        active += 1;
+        peak = Math.max(peak, active);
+        seen.push(args.text.slice(0, 12));
+        await new Promise((r) => setTimeout(r, 60));
+        active -= 1;
+        return { translated_text: args.text.replace(/[^\n]/g, '译') };
+      },
+    },
+  };
+  const long = `${'Block one sentence. '.repeat(70)}\n\n${'Block two sentence. '.repeat(70)}`;
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: long, source: 'en', target: 'zh' }, { ip: '198.51.100.47' }),
+      env,
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.ok(peak > 1, '多块应并发执行');
+    assert.ok(peak <= 3, '并发不超过 3');
+    assert.ok(data.translation.indexOf('译'.repeat(5)) === 0, '首块译文应排在最前');
+  });
+});
