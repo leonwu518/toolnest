@@ -261,7 +261,19 @@ curl -s -X POST https://www.toolwild.com/api/translate \
 
 **B. 配一个官方密钥（质量最好）**
 
-DeepL API Free 每月 50 万字符、免信用卡：注册后把 key 填到环境变量 `DEEPL_API_KEY`，`TRANSLATE_PROVIDER` 保持 `auto` 即可，代码会自动优先用它。
+> **额度先看准（2026-12 核对 DeepL 官方定价页 + 帮助中心）**
+>
+> - 网上大量教程仍在写「DeepL API Free 每月 50 万字符、免费绑卡即用」，**这是过期信息**。DeepL 官方帮助中心已标注：**API Free 计划已停止销售，API Pro 计划也已停止销售**。
+> - 现行免费档叫 **Developer**：`One-time credit of 1 million characters`——**一次性 100 万字符，用完不重置**，之后必须升级 Growth（$26/月，年付，含 1200 万字符/年，超量 $27.50 / 100 万字符）。
+> - 结论：**DeepL 不再适合做长期主力**，只适合先验证质量。真要做长期，选按月重置额度的 Google Cloud 或 Azure。
+
+| 通道 | 免费额度 | 是否按月重置 | 接入门槛 | 本站支持 |
+|---|---|---|---|---|
+| DeepL Developer | 100 万字符 | 否，一次性 | 注册即可（官方页标注无需信用卡） | 已支持，填 `DEEPL_API_KEY` |
+| Google Cloud Translation | 50 万字符/月 | 是 | 需 GCP 结算账户（绑卡验证） | 已支持，填 `GOOGLE_TRANSLATE_API_KEY` |
+| Azure Translator F0 | 200 万字符/月 | 是 | 需 Azure 订阅（绑卡验证） | **暂未支持** |
+
+填好 key 后 `TRANSLATE_PROVIDER` 保持 `auto`，代码会自动优先使用官方通道。
 
 ### 4. 可选：跨实例限流
 
