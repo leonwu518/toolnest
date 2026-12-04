@@ -240,12 +240,12 @@ export default function init() {
 
       if (!res.ok || !data || data.ok !== true) {
         const code = data && data.error;
-        // 引擎抖动：静默重试一次，别让用户第一次点就看到红字
-        if (code === 'provider_busy' && attempt === 0) {
+        // 引擎抖动：静默重试两次（1.2s / 2.4s），别让用户第一次点就看到红字
+        if (code === 'provider_busy' && attempt < 2) {
           metaEl.textContent = msg('retrying');
           setBusy(false);
-          await new Promise((r) => setTimeout(r, 1200));
-          return translate(1);
+          await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+          return translate(attempt + 1);
         }
         setError(serverError(res.status, data));
         metaEl.textContent = '';
