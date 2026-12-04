@@ -15,11 +15,23 @@ export class ProviderError extends Error {
   }
 }
 
-const LABELS = { deepl: 'DeepL', google: 'Google Translate', libre: 'LibreTranslate' };
+const LABELS = {
+  deepl: 'DeepL',
+  google: 'Google Translate',
+  libre: 'LibreTranslate',
+  'google-free': 'Google Translate',
+};
+
+/** 无需密钥的兜底服务商：任何环境下都能直接工作，避免「页面在、翻译不可用」 */
+export const FREE_PROVIDER_ID = 'google-free';
 
 /** 读取环境变量，决定当前启用哪家供应商；未配置返回 null */
 export function resolveProvider(env = {}) {
   const pick = (id) => {
+    if (id === FREE_PROVIDER_ID) {
+      if (String(env.TRANSLATE_FREE_FALLBACK || '').toLowerCase() === 'off') return null;
+      return { id, label: LABELS[id], free: true };
+    }
     if (id === 'deepl' && env.DEEPL_API_KEY) {
       return { id, label: LABELS.deepl, apiKey: env.DEEPL_API_KEY, endpoint: env.DEEPL_API_URL || '' };
     }
@@ -38,7 +50,7 @@ export function resolveProvider(env = {}) {
 
   const wanted = String(env.TRANSLATE_PROVIDER || 'auto').toLowerCase();
   if (wanted !== 'auto') return pick(wanted);
-  return pick('deepl') || pick('google') || pick('libre');
+  return pick('deepl') || pick('google') || pick('libre') || pick(FREE_PROVIDER_ID);
 }
 
 /** 供应商代码 → 站内代码（用于回填自动检测结果） */
@@ -47,7 +59,7 @@ function fromProviderCode(provider, code) {
   const upper = String(code).toUpperCase();
   const hit = LANGUAGES.find((l) => {
     if (provider === 'deepl') return l.deepl === upper || l.deeplSource === upper;
-    const c = provider === 'google' ? l.google : l.libre;
+    const c = provider === 'libre' ? l.libre : l.google;
     return String(c).toLowerCase() === String(code).toLowerCase();
   });
   return hit ? hit.code : '';
@@ -75,11 +87,134 @@ async function readError(res) {
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * 免费兜底通道（无需密钥）
+ *
+ * 使用 Google 翻译网页端同一套公开接口（client=gtx），不发送任何密钥。
+ * 它在正式商业场景下没有 SLA，因此只作为「未配置官方 API 时的兜底」：
+ * 配置了 DeepL / Google Cloud / LibreTranslate 任一官方通道后会自动让位。
+ * 长文本按段落/句子切块串行请求，避免单次 URL 或请求体超限。
+ * ------------------------------------------------------------------------- */
+
+const FREE_ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
+const FREE_CHUNK_CHARS = 1800;
+
+/** 把长文本切成 ≤ max 的块，块内保留原始空白，便于拼回时还原换行 */
+export function splitForFree(text, max = FREE_CHUNK_CHARS) {
+  const chunks = [];
+  let rest = String(text);
+  while (rest.length > max) {
+    const head = rest.slice(0, max);
+    let cut = -1;
+    // 优先在段落/句子边界断开
+    const boundary = head.match(/[\s\S]*[。！？!?.\n]/);
+    if (boundary && boundary[0].length >= max * 0.4) cut = boundary[0].length;
+    if (cut < 0) {
+      const space = head.lastIndexOf(' ');
+      cut = space > max * 0.4 ? space + 1 : max;
+    }
+    chunks.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest) chunks.push(rest);
+  return chunks.length ? chunks : [''];
+}
+
+/** 解析 gtx 响应：dj=1 时是 { sentences: [...], src }，否则是嵌套数组 */
+export function parseFreePayload(data, fallbackText = '') {
+  if (data && typeof data === 'object' && Array.isArray(data.sentences)) {
+    const translation = data.sentences.map((s) => (s && typeof s.trans === 'string' ? s.trans : '')).join('');
+    return { translation: translation || fallbackText, detectedSource: data.src || '' };
+  }
+  if (Array.isArray(data) && Array.isArray(data[0])) {
+    const translation = data[0].map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : '')).join('');
+    return { translation: translation || fallbackText, detectedSource: typeof data[2] === 'string' ? data[2] : '' };
+  }
+  throw new ProviderError('provider_error', 502, 'unexpected free payload');
+}
+
+async function callFreeOnce({ text, source, targetCode, signal }) {
+  const url = new URL(FREE_ENDPOINT);
+  url.searchParams.set('client', 'gtx');
+  url.searchParams.set('sl', source || 'auto');
+  url.searchParams.set('tl', targetCode);
+  url.searchParams.set('dt', 't');
+  url.searchParams.set('dj', '1');
+  url.searchParams.set('ie', 'UTF-8');
+  url.searchParams.set('oe', 'UTF-8');
+
+  const body = new URLSearchParams();
+  body.set('q', text);
+
+  const res = await fetch(url.toString(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36',
+      Accept: '*/*',
+      'Accept-Language': 'en-US,en;q=0.9',
+    },
+    body: body.toString(),
+    signal,
+  });
+
+  if (!res.ok) {
+    const detail = await readError(res);
+    if (res.status === 429) throw new ProviderError('rate_limited', 429, detail);
+    if (res.status === 400) throw new ProviderError('unsupported_language', 400, detail);
+    throw new ProviderError('provider_error', 502, `free ${res.status} ${detail}`);
+  }
+
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw new ProviderError('provider_error', 502, 'free invalid json');
+  }
+  const parsed = parseFreePayload(data, '');
+  if (!parsed.translation) throw new ProviderError('provider_error', 502, 'free empty');
+  return parsed;
+}
+
+async function callFree({ text, source, target, signal }) {
+  const targetEntry = LANGUAGES.find((l) => l.code === target);
+  const targetCode = providerCode(targetEntry, 'google-free', 'target');
+  if (!targetCode) throw new ProviderError('unsupported_language', 400);
+  const srcEntry = LANGUAGES.find((l) => l.code === source);
+  const sourceCode = srcEntry ? providerCode(srcEntry, 'google-free', 'source') : '';
+
+  const chunks = splitForFree(text);
+  let out = '';
+  let detected = '';
+
+  for (const chunk of chunks) {
+    const core = chunk.trim();
+    if (!core) { out += chunk; continue; }
+    const lead = chunk.slice(0, chunk.indexOf(core));
+    const trail = chunk.slice(lead.length + core.length);
+    const parsed = await callFreeOnce({
+      text: core,
+      source: sourceCode,
+      targetCode,
+      signal,
+    });
+    out += lead + parsed.translation.trim() + trail;
+    if (!detected && parsed.detectedSource) detected = parsed.detectedSource;
+  }
+
+  if (!out.trim()) throw new ProviderError('provider_error', 502, 'free empty translation');
+  return { translation: out, detectedSource: fromProviderCode('google', detected) || detected };
+}
+
 /** 调用供应商。caller 负责超时；网络异常统一抛 ProviderError('provider_error') */
 export async function callProvider(provider, { text, source, target, signal }) {
   const targetEntry = LANGUAGES.find((l) => l.code === target);
   if (!targetEntry || !providerCode(targetEntry, provider.id, 'target')) {
     throw new ProviderError('unsupported_language', 400);
+  }
+
+  if (provider.id === FREE_PROVIDER_ID) {
+    return callFree({ text, source, target, signal });
   }
 
   if (provider.id === 'deepl') {

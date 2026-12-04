@@ -58,6 +58,8 @@ export function statusPayload(env) {
     configured: Boolean(provider),
     provider: provider ? provider.id : null,
     providerLabel: provider ? provider.label : null,
+    providerTier: provider ? (provider.free ? 'free' : 'official') : null,
+    free: Boolean(provider && provider.free),
     maxChars: maxChars(env),
     rateLimit: { requests: lim.requests, windowSeconds: lim.windowSeconds },
     languages: publicLanguages(provider),

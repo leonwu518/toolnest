@@ -664,7 +664,7 @@ export default {
       'Use Copy for the translation. Recent translations stay in this browser so you can reuse them later.',
     ] },
     faqs: [
-      { q: 'Is this translator really free and ad-free?', a: 'Yes — no ads, no account and no paywall. Translation is powered by a professional translation API paid for by ToolWild. To keep it available for everyone, requests are rate-limited per network and capped at 5,000 characters each.' },
+      { q: 'Is this translator really free and ad-free?', a: 'Yes — no ads, no account and no paywall. Translation runs through our own server, which uses a machine translation engine (Google Translate by default; a dedicated DeepL or Google Cloud account can be plugged in without changing the page). To keep it available for everyone, requests are rate-limited per network and capped at 5,000 characters each.' },
       { q: 'Is my text private?', a: 'Text you translate is sent over HTTPS through our server to the translation provider, which returns the result. We do not store the text on the server or write it to logs. Recent translations are saved only in this browser and can be cleared at any time. Please do not paste passwords or other secrets.' },
       { q: 'Which languages are supported?', a: '29 languages, including English, Chinese (Simplified and Traditional), Japanese, Korean, Spanish, French, German, Portuguese, Italian, Russian, Arabic, Hindi, Thai and Vietnamese. The list shown on the page reflects what the configured provider can handle.' },
       { q: 'How accurate is the translation?', a: 'It uses a neural machine translation engine, which handles everyday text, emails and reading comprehension well. For legal, medical or marketing copy, have a native speaker review the output — machine translation can miss nuance and specialised terminology.' },
@@ -686,6 +686,7 @@ export default {
       langNote: 'Language availability depends on the translation provider configured for this site.',
       unavailableTitle: 'Translation service is temporarily unavailable',
       unavailableBody: 'The server is not connected to a translation provider yet, so no translation can be generated. Typing, character counting and history still work.',
+      freeNote: 'Free machine translation is on. Your text is forwarded to Google Translate only to produce this result; it is not stored on our server.',
       errorUnavailable: 'Translation is unavailable right now — no translation was generated.',
       errorEmpty: 'Enter some text to translate.',
       errorTooLong: 'This text is too long. The limit is {max} characters per translation.',

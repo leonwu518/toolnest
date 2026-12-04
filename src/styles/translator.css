@@ -117,6 +117,19 @@
 .tr .alert-error { margin: 0 0 14px; }
 .tr-notice[hidden], .tr .alert[hidden] { display: none !important; }
 
+/* 免费通道说明：常驻一行，避免「免费」与「数据去向」含糊 */
+.tr-service {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-soft);
+  font-size: .78rem;
+  line-height: 1.5;
+}
+.tr-service[hidden] { display: none; }
+
 /* ---------- 历史记录 ---------- */
 .tr-history { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 .tr-history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }

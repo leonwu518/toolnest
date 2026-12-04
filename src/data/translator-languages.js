@@ -55,7 +55,7 @@ export function getLanguage(code) {
 export function providerCode(lang, provider, role = 'target') {
   if (!lang) return null;
   if (provider === 'deepl') return (role === 'source' && lang.deeplSource) || lang.deepl || null;
-  if (provider === 'google') return lang.google || null;
+  if (provider === 'google' || provider === 'google-free') return lang.google || null;
   if (provider === 'libre') return lang.libre || null;
   return null;
 }

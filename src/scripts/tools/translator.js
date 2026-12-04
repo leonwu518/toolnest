@@ -28,6 +28,7 @@ export default function init() {
   const historyList = role('history', root);
   const clearHistoryBtn = role('clear-history', root);
   const langChips = role('lang-chips', root);
+  const serviceNote = role('service-note', root);
 
   if (!input || !output || !sourceSel || !targetSel) return;
 
@@ -111,6 +112,12 @@ export default function init() {
     state.configured = Boolean(data && data.configured);
     if (data && Number(data.maxChars) > 0) state.maxChars = Number(data.maxChars);
     state.providerLabel = (data && data.providerLabel) || '';
+
+    if (serviceNote) {
+      const free = Boolean(data && data.free);
+      serviceNote.hidden = !free;
+      serviceNote.textContent = free ? msg('freeNote') : '';
+    }
 
     if (data && Array.isArray(data.languages) && data.languages.length) {
       const allowed = new Set(data.languages.map((l) => l.code));

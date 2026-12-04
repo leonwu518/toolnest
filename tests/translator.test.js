@@ -83,8 +83,8 @@ function withFetch(mock, fn) {
   return Promise.resolve(fn()).finally(() => { globalThis.fetch = original; });
 }
 
-test('GET 状态：未配置时 configured=false，仍返回语言表', async () => {
-  const res = await onRequestGet({ env: {} });
+test('GET 状态：显式关闭免费兜底且无密钥时 configured=false，仍返回语言表', async () => {
+  const res = await onRequestGet({ env: { TRANSLATE_FREE_FALLBACK: 'off' } });
   const data = await res.json();
   assert.equal(res.status, 200);
   assert.equal(data.configured, false);
@@ -101,10 +101,10 @@ test('GET 状态：配置 DeepL 后只暴露该供应商支持的语言', async 
   assert.ok(data.languages.every((l) => l.code !== 'xx'));
 });
 
-test('未配置密钥：返回 503，且不产生任何译文', async () => {
+test('未配置密钥且关闭免费兜底：返回 503，且不产生任何译文', async () => {
   const res = await onRequestPost({
     request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }),
-    env: {},
+    env: { TRANSLATE_FREE_FALLBACK: 'off' },
   });
   const data = await res.json();
   assert.equal(res.status, 503);
@@ -312,4 +312,95 @@ test('空文本：400', async () => {
     env: baseEnv(),
   });
   assert.equal(res.status, 400);
+});
+
+/* ---------------- 免费兜底通道 ---------------- */
+
+const freeJson = (text, src = 'en') => new Response(
+  JSON.stringify({ sentences: [{ trans: text, orig: 'x' }], src }),
+  { status: 200, headers: { 'content-type': 'application/json' } },
+);
+
+test('未配置任何密钥：自动启用免费通道，服务可用', async () => {
+  const data = statusPayload({});
+  assert.equal(data.configured, true);
+  assert.equal(data.provider, 'google-free');
+  assert.equal(data.free, true);
+  assert.equal(data.providerTier, 'free');
+  assert.equal(data.languages.length, 29);
+  assert.equal(statusPayload({ DEEPL_API_KEY: 'k' }).free, false);
+});
+
+test('免费通道：请求发往 gtx 公开接口，返回译文与检测语言', async () => {
+  resetRateLimit();
+  let captured = null;
+  await withFetch(async (url, init) => {
+    captured = { url: String(url), init };
+    const q = new URLSearchParams(init.body).get('q');
+    assert.ok(q === 'Hello world');
+    return freeJson('你好，世界');
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'Hello world', source: 'auto', target: 'zh' }, { ip: '198.51.100.21' }),
+      env: {},
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.translation, '你好，世界');
+    assert.equal(data.provider, 'google-free');
+    assert.equal(data.detectedSource, 'en');
+  });
+  assert.match(captured.url, /translate\.googleapis\.com\/translate_a\/single/);
+  assert.match(captured.url, /client=gtx/);
+  assert.match(captured.url, /tl=zh-CN/);
+  assert.equal(captured.init.headers['Content-Type'], 'application/x-www-form-urlencoded;charset=UTF-8');
+});
+
+test('免费通道：长文本分块请求，块间保留原换行', async () => {
+  resetRateLimit();
+  const long = `${'This is a sentence about testing. '.repeat(80)}\n\n第二段内容。`;
+  const seen = [];
+  await withFetch(async (url, init) => {
+    const q = new URLSearchParams(init.body).get('q');
+    seen.push(q);
+    return freeJson(q.replace(/[^\n]/g, '译'));
+  }, async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: long, source: 'en', target: 'zh' }, { ip: '198.51.100.22' }),
+      env: {},
+    });
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.ok(seen.length >= 2, '长文本应拆成多块');
+    assert.ok(seen.every((q) => q.length <= 1800), '单块不超过 1800 字符');
+    assert.ok(data.translation.includes('\n\n'), '段落分隔应保留');
+  });
+});
+
+test('免费通道：上游 429 → rate_limited；异常响应 → provider_error', async () => {
+  resetRateLimit();
+  await withFetch(async () => new Response('quota', { status: 429 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.23' }),
+      env: {},
+    });
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).error, 'rate_limited');
+  });
+
+  resetRateLimit();
+  await withFetch(async () => new Response(JSON.stringify({ nope: 1 }), { status: 200 }), async () => {
+    const res = await onRequestPost({
+      request: postRequest({ text: 'hello', source: 'auto', target: 'zh' }, { ip: '198.51.100.24' }),
+      env: {},
+    });
+    assert.equal(res.status, 502);
+    assert.equal((await res.json()).error, 'provider_error');
+  });
+});
+
+test('关闭免费兜底后仍优先官方通道；官方密钥存在时不走免费通道', async () => {
+  assert.equal(statusPayload({ TRANSLATE_FREE_FALLBACK: 'off' }).configured, false);
+  assert.equal(statusPayload({ DEEPL_API_KEY: 'k', TRANSLATE_FREE_FALLBACK: 'off' }).provider, 'deepl');
+  assert.equal(statusPayload({ LIBRETRANSLATE_URL: 'https://lt.example.com' }).provider, 'libre');
 });
