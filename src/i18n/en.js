@@ -464,9 +464,29 @@ export default {
       h1: 'Changelog',
       lead: 'Tools and improvements in reverse chronological order.',
       releases: [
+        { version: 'v1.6.0', date: '2026-12-04', items: [
+          'Added: online translator (Writing & Language) with 29 languages, auto-detect, side-by-side results, one-click copy and local history',
+          'Added: Gomoku — three AI levels, local two-player mode, undo, swap first move, AI runs in a Web Worker',
+          'Added: Chinese Chess against the computer, with a rebuilt board and full-screen mode',
+          'Improved: the translator falls back to a keyless channel, retries automatically when the engine is busy, and no longer blames your network',
+        ] },
+        { version: 'v1.5.0', date: '2026-12-03', items: [
+          'Added: Classic Board Games section with its own category and index pages',
+          'Added: Chinese handwriting worksheet generator with an open-source Kai font and a Grade 1 character set, print-ready in the browser',
+          'Improved: static asset caching aligned with the /_astro/ output directory',
+        ] },
+        { version: 'v1.4.0', date: '2026-12-02', items: [
+          'Added: social security and retirement module with four calculators (retirement age, contribution years, contribution gap, medical insurance)',
+          'Added: finance calculators — mortgage, bank interest and compound interest',
+          'Added: free software directory with 8 titles across 3 categories',
+          'Improved: navigation trimmed to five items; tool counts now come from a single source',
+        ] },
+        { version: 'v1.3.0', date: '2026-11-28', items: [
+          'Added: Excel Formula Helper, CSV Cleaner and Batch Text Processor',
+          'Added: trade calculators — CBM volume, carton quantity and FOB quote',
+        ] },
         { version: 'v1.2.0', date: '2025-03-12', items: ['Added: Text Diff', 'Added: Excel to CSV', 'Added: Date Calculator', 'Improved: search now matches Chinese and English keywords and categories', 'Improved: related-tool links and structured data on tool pages'] },
-        { version: 'v1.1.0', date: '2025-02-18', items: ['Added: Profit Margin Calculator', 'Added: URL Encoder / Decoder', 'Added: Color Converter', 'Added: favorites, recently used tools and local data backup'] },
-        { version: 'v1.0.0', date: '2025-01-08', items: ['ToolWild launched with the first 16 tools', 'Separate Chinese and English URLs, dark mode, responsive layout', 'sitemap.xml, robots.txt and multilingual SEO configured'] },
+
       ],
     },
   },
