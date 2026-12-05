@@ -13,7 +13,7 @@ const STATIC_PAGES = ['about', 'contact', 'privacy', 'terms', 'suggest', 'change
 
 /* 站点级「最后一次内容修订」日期：只在真正改动页面内容时手动前移。
  * 不要用构建当天日期——同一批页面每次构建都刷新 lastmod，Google 会判定不可信并整体忽略。 */
-const SITE_UPDATED = '2026-12-02';
+const SITE_UPDATED = '2026-12-05';
 
 /* 每个 URL 都给出 zh-CN / en / x-default 三条 hreflang，中英互指同一页面；
  * x-default 指向同一页面的英文版（默认语言），不能统一指向首页，否则集群回指断裂。 */

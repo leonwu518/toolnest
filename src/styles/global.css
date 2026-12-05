@@ -598,8 +598,10 @@ html[data-theme="dark"] .tool-icon.accent-orange { background: #2e1d10; color: #
 .howto-list li { counter-increment: step; position: relative; padding: 12px 14px 12px 46px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .9rem; color: var(--text-soft); }
 .howto-list li::before { content: counter(step); position: absolute; left: 12px; top: 11px; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .78rem; font-weight: 700; display: grid; place-items: center; }
 
-/* 正文块里没有任何本站链接，但部分浏览器扩展会在悬停时给整段文字加下划线，
- * 看起来像「整段都变成了链接」。这里显式关掉，避免误判；换成链接时请去掉对应选择器。 */
+/* 正文块里没有任何本站链接。历史上「悬停一处、全篇加下划线」的真凶是工具页反馈按钮
+ * 缺了 </a>，浏览器把整个内容区并进了链接（已修，见 verify-build 的标签闭合守卫）。
+ * 保留下面这组兜底：部分浏览器扩展也会给整段文字加下划线，看起来像「整段都变成了链接」；
+ * 真在这些块里放链接时，请去掉对应选择器。 */
 .howto-list li, .howto-list li *,
 .faq-answer, .faq-answer *,
 .privacy-note, .privacy-note *,
@@ -654,8 +656,11 @@ html[data-theme="dark"] .tool-icon.accent-orange { background: #2e1d10; color: #
 .footer-col a:hover { color: var(--blue); }
 .footer-contact { margin-top:10px; padding-top:10px; border-top:1px solid var(--border); }
 .footer-contact a { font-size:.78rem; color:var(--text-muted); }
+.tool-feedback-row { margin-top: 16px; }
 .feedback-btn { display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:10px 16px; border:1px dashed var(--primary); border-radius:999px; color:var(--primary); font-size:.88rem; text-decoration:none; }
+.tool-feedback-row .feedback-btn { margin-top: 0; }
 .feedback-btn:hover { background:var(--surface); }
+.feedback-btn:hover { color:var(--primary-hover); border-color:var(--primary-hover); }
 .footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 18px 0 26px; border-top: 1px solid var(--border); font-size: .8rem; color: var(--text-muted); }
 
 /* ---------- Toast ---------- */

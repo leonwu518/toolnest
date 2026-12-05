@@ -486,6 +486,18 @@ export default {
       h1: 'Changelog',
       lead: 'Tools and improvements in reverse chronological order.',
       releases: [
+        { version: 'v1.7.0', date: '2026-12-05', items: [
+          'Added: My Links — keep frequently used sites on this device, with automatic site icons, groups and search',
+          'Added: a Learn section with Education, Knowledge and Family content hubs, in both languages and cross-linked with tools',
+          'Improved: the top nav is now Home / All Tools / AI & Software / Learn / Games / My Links, and All Tools opens a category-grouped menu covering all 28 tools plus 7 finance and social-security calculators',
+        ] },
+        { version: 'v1.6.1', date: '2026-12-05', items: [
+          'Fixed: the feedback link on tool pages was missing its closing tag, so the browser nested the whole article inside it — a giant dashed pill covered the page and hovering any link underlined all the text',
+          'Fixed: active category filters in the tools list were white-on-white and invisible; the result count lost the word after the number',
+          'Fixed: site icons now come from the original high-resolution icon, picked by device pixel ratio, so they are no longer blurry; URLs can be typed as example.com and https:// is added for you',
+          'Improved: removed leftover Chinese from English pages (date and file inputs, 404 page, finance calculator notes)',
+          'Improved: the build check now guards CSS variables, count text and tag nesting so this class of bug cannot ship again',
+        ] },
         { version: 'v1.6.0', date: '2026-12-04', items: [
           'Added: online translator (Writing & Language) with 29 languages, auto-detect, side-by-side results, one-click copy and local history',
           'Added: Gomoku — three AI levels, local two-player mode, undo, swap first move, AI runs in a Web Worker',

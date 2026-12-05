@@ -491,6 +491,42 @@ for (const file of htmlFiles) {
   }
 }
 
+/* 标签闭合守卫：Astro 编译器在特定写法下会丢掉 </a>（反馈按钮后直接跟 <div class="content-grid"> 就中招），
+ * 浏览器解析时会把后面整块内容「收养」进链接里 —— 结果是一个巨大的虚线胶囊罩住正文，
+ * 而且整块内容都成了链接，悬停任一处全篇文字一起加下划线。构建不报错，只能靠肉眼发现。
+ * 这里用「不会自动闭合的标签」白名单做栈式校验，专抓这类结构性错误。 */
+{
+  const STACKABLE = new Set(['a', 'div', 'span', 'section', 'aside', 'article', 'main', 'nav', 'header', 'footer', 'details', 'figure', 'blockquote', 'form', 'ul', 'ol']);
+  for (const file of htmlFiles) {
+    const html = read(file)
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<!--[\s\S]*?-->/g, '');
+    const stack = [];
+    for (const m of html.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*?(\/?)>/g)) {
+      const closing = m[1] === '/';
+      const tag = m[2].toLowerCase();
+      const selfClose = m[3] === '/';
+      if (!STACKABLE.has(tag)) continue;
+      if (tag === 'a' && !closing && stack.includes('a')) {
+        errors.push(`${file} 出现 <a> 嵌套（缺失闭合标签），浏览器会把后续整块内容吞进链接`);
+        break;
+      }
+      if (!closing && !selfClose) stack.push(tag);
+      else if (closing) {
+        const at = stack.lastIndexOf(tag);
+        if (at === -1) { errors.push(`${file} 出现多余的 </${tag}>`); break; }
+        if (at !== stack.length - 1) {
+          errors.push(`${file} 标签交叉闭合：期望 </${stack[stack.length - 1]}>，实际 </${tag}>`);
+          break;
+        }
+        stack.pop();
+      }
+    }
+    if (stack.length) errors.push(`${file} 有未闭合标签：${stack.slice(-4).join(' > ')}`);
+  }
+}
+
 // 检查每个工具页引用的 JS chunk 存在
 const astroDir = path.join(DIST, '_astro');
 const chunks = fs.existsSync(astroDir) ? fs.readdirSync(astroDir) : [];
