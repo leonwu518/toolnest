@@ -76,7 +76,7 @@ const catList = activeCategories.map((c) => ({ ...c, ...dict.categories[c.id] })
     </div>
   </div>
 
-  <p class="muted" data-role="tools-count" style="margin:18px 0 12px;font-size:.9rem">{info.resultCount.replace('{n}', String(tools.length))}</p>
+  <p class="muted" data-role="tools-count" data-template={info.resultCount} style="margin:18px 0 12px;font-size:.9rem">{info.resultCount.replace('{n}', String(tools.length))}</p>
 
   <div class="tool-grid" data-role="tools-grid">
     {cards.map((c) => <ToolCard lang={lang} {...c} />)}
@@ -119,7 +119,7 @@ const catList = activeCategories.map((c) => ({ ...c, ...dict.categories[c.id] })
     try { index = JSON.parse(indexText); } catch { index = []; }
     const bySlug = Object.fromEntries(index.map((t) => [t.s, t]));
     const lang = document.documentElement.dataset.lang || 'en';
-    const tpl = count?.textContent || '';
+    const tpl = count?.dataset.template || count?.textContent || '';
     let category = 'all';
     let query = '';
 
@@ -136,7 +136,7 @@ const catList = activeCategories.map((c) => ({ ...c, ...dict.categories[c.id] })
         card.hidden = !(okCat && okQuery);
         if (!card.hidden) shown++;
       });
-      if (count) count.textContent = tpl.replace(/\{n\}/g, String(shown)).replace(/\d+ 个工具|\d+ tools/, String(shown));
+      if (count) count.textContent = tpl.replace(/\{n\}/g, String(shown));
       if (empty) empty.hidden = shown > 0;
     };
 

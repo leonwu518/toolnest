@@ -448,6 +448,49 @@ const redirects = read('_redirects');
 if (!/^\/en\/\*\s+\/:splat\s+301$/m.test(redirects)) errors.push('_redirects 缺少 /en/* → /:splat 301');
 if (!/^\/en\s+\/\s+301$/m.test(redirects)) errors.push('_redirects 缺少 /en → / 301');
 
+/* CSS 变量守卫：var(--x) 既没定义、又没写兜底值时，浏览器会丢掉整条声明。
+ * 典型故障是「激活态按钮白底白字直接看不见」（--primary / --surface 曾如此），
+ * 构建、SEO 校验全绿，靠肉眼才发现。这里在源码层面拦住。 */
+{
+  const files = [];
+  (function walkSrc(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== 'node_modules') walkSrc(p); continue; }
+      if (/\.(css|astro|js|html|svg)$/.test(e.name)) files.push(p);
+    }
+  })('src');
+  const defs = new Set();
+  const uses = new Map();
+  for (const f of files) {
+    const txt = fs.readFileSync(f, 'utf8');
+    /* 定义形式：CSS 的 `--x:`、JS 对象里的 `'--x':`、以及 setProperty('--x', …) */
+    for (const m of txt.matchAll(/(?:^|[\s{;,'"`])(--[a-zA-Z0-9_-]+)\s*:/gm)) defs.add(m[1]);
+    for (const m of txt.matchAll(/setProperty\(\s*['"`](--[a-zA-Z0-9_-]+)['"`]/g)) defs.add(m[1]);
+    for (const m of txt.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*(,)?/g)) {
+      if (m[2]) continue; // 有兜底值，缺定义也不会失效
+      if (!uses.has(m[1])) uses.set(m[1], f);
+    }
+  }
+  for (const [name, f] of uses) {
+    if (!defs.has(name)) errors.push(`CSS 变量 ${name} 未定义且没有兜底值（${f}）`);
+  }
+}
+
+/* 计数文案守卫：带 data-template 的计数（「共 28 个工具」「8 款」…）首屏由服务端渲染、
+ * 之后由脚本改写。历史故障是脚本里多加了一次正则替换，把「个工具」整段吃掉，
+ * 页面只剩「共 4」。这里比对模板与首屏文本的骨架（去掉数字与 {n}）是否一致。 */
+for (const file of htmlFiles) {
+  const html = read(file);
+  for (const m of html.matchAll(/<([a-z]+)\b([^>]*data-template="([^"]*)"[^>]*)>([\s\S]*?)<\/\1>/g)) {
+    const tpl = m[3];
+    if (!tpl.includes('{n}')) continue;
+    const text = m[4].replace(/<[^>]*>/g, '').trim();
+    const skel = (s) => s.replace(/\{n\}/g, '').replace(/\d+/g, '').replace(/\s+/g, ' ').trim();
+    if (skel(tpl) !== skel(text)) errors.push(`${file} 计数文案被改坏：「${text}」对不上模板「${tpl}」`);
+  }
+}
+
 // 检查每个工具页引用的 JS chunk 存在
 const astroDir = path.join(DIST, '_astro');
 const chunks = fs.existsSync(astroDir) ? fs.readdirSync(astroDir) : [];

@@ -9,6 +9,15 @@
   --blue-soft: #eff6ff;
   --blue-border: #bfdbfe;
 
+  /* 语义别名：组件按 --primary / --surface 书写，实际取品牌蓝与卡片底色。
+     用 var() 间接引用，深色主题覆盖 --blue 等原色时自动跟随。 */
+  --primary: var(--blue);
+  --primary-hover: var(--blue-hover);
+  --primary-soft: var(--blue-soft);
+  --primary-border: var(--blue-border);
+  --surface: var(--bg-elevated);
+  --surface-2: var(--bg-subtle);
+
   --bg: #f8fafc;
   --bg-elevated: #ffffff;
   --bg-subtle: #f1f5f9;
