@@ -263,14 +263,17 @@ export default {
     'pension-calculator': {
       name: '养老金计算器',
       tagline: '企业职工、灵活就业与城乡居民三套制度',
+      note: '等待人社部门计发基数与过渡性养老金规则核实',
     },
     'early-repayment-calculator': {
       name: '提前还款计算器',
       tagline: '单独测算提前还款的现金流变化',
+      note: '核心能力已在房贷计算器中提供，独立页待定',
     },
     'savings-calculator': {
       name: '储蓄计划计算器',
       tagline: '按月存入，看目标金额要多久',
+      note: '与银行利息计算器能力重叠，需先明确差异',
     },
   },
 };

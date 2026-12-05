@@ -77,6 +77,25 @@
   outline: 2px solid var(--blue-border); border-color: var(--blue);
 }
 .ml-field-date input { max-width: 145px; }
+/* 导入区的文件选择：原生控件按浏览器语言渲染「选择文件／未选择任何文件」，
+   页面无法控制，因此隐藏原生外观、只保留它的取文件能力。 */
+.ml-file-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ml-file-btn {
+  position: relative; display: inline-flex; align-items: center;
+  padding: 7px 13px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-elevated); color: var(--text); font-size: .8rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  transition: border-color .15s ease, color .15s ease;
+}
+.ml-file-btn:hover { border-color: var(--blue-border); color: var(--blue); }
+.ml-file-btn:focus-within { outline: 2px solid var(--blue-border); outline-offset: 1px; }
+/* 覆盖整个按钮：点哪里都能唤起系统文件框，Tab 也能聚焦到它 */
+.ml-file-btn input[type="file"] {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0; cursor: pointer;
+}
+.ml-file-name { font-style: normal; font-size: .78rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.ml-file-name.has-file { color: var(--text); }
 .ml-check { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--text-soft); cursor: pointer; }
 .ml-check input { accent-color: var(--blue); }
 .ml-spacer { flex: 1; }
@@ -121,11 +140,16 @@
   display: flex; align-items: center; gap: 10px; padding: 7px 10px;
   border-radius: var(--radius-sm); background: var(--blue-soft); color: var(--blue); font-size: .82rem;
 }
+/* 图标容器固定 34px，保证卡片标题始终对齐；里面 img 的实际尺寸由 JS 按分辨率决定
+   （见 favicon.js / fitIcon），低分辨率图标不放大，避免糊成一团。 */
+.ml-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; }
 .ml-avatar, .ml-favicon {
-  width: 34px; height: 34px; border-radius: 9px; flex: none;
+  border-radius: 9px; flex: none;
   display: inline-flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 700; font-size: .95rem; object-fit: cover;
+  color: #fff; font-weight: 700; font-size: .95rem;
 }
+.ml-avatar { width: 34px; height: 34px; }
+.ml-favicon { width: 34px; height: 34px; object-fit: contain; }
 .ml-card-title { min-width: 0; flex: 1; }
 .ml-card-title h3 { margin: 0; font-size: .94rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-card-title p { margin: 2px 0 0; color: var(--text-muted); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

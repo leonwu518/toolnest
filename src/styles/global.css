@@ -471,6 +471,18 @@ html[data-theme="dark"] .tool-icon.accent-orange { background: #2e1d10; color: #
 .textarea.plain { font-family: var(--font); font-size: .92rem; }
 .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px; }
 .input[type="number"] { font-variant-numeric: tabular-nums; }
+/* 日期输入框：原生占位文字由浏览器语言决定（中文环境「年/月/日」），
+   页面无法控制，空值时遮住并换成语言无关的 YYYY-MM-DD（脚本见 date-field.js） */
+.date-field { position: relative; display: block; width: 100%; min-width: 0; }
+.date-field-ph {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  /* 右侧留出日历图标的位置，否则 YYYY-MM-DD 会和图标叠在一起 */
+  right: 30px; overflow: hidden; white-space: nowrap;
+  pointer-events: none; color: var(--text-muted); font-size: .82rem; line-height: 1;
+}
+.date-field.is-empty input[type="date"]:not(:focus)::-webkit-datetime-edit { color: transparent; }
+.date-field:not(.is-empty) .date-field-ph,
+.date-field.is-empty:focus-within .date-field-ph { display: none; }
 .input[type="color"] { padding: 3px; height: 40px; cursor: pointer; }
 .field-grid { display: grid; gap: 14px; }
 .field-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }

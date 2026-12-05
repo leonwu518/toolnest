@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { parseUrl, normalizeUrl, dedupeKey, isValidUrl, domainFromUrl, suggestName } from '../src/scripts/my-links/normalize-url.js';
 import { parseBookmarksHtml, decodeEntities, mapFolderToCategory, normalizeBookmarkDate } from '../src/scripts/my-links/bookmarks.js';
 import { inferCategoryFromUrl, inferCategoryFromDomain, ruleCount } from '../src/scripts/my-links/domain-categories.js';
-import { isSafeDataIcon, siteFaviconUrl, resolveIconSrc, MAX_DATA_ICON_LENGTH } from '../src/scripts/my-links/favicon.js';
+import { isSafeDataIcon, siteFaviconUrl, iconChain, iconHosts, iconTargetPixels, ICON_CSS_SIZE, MAX_DATA_ICON_LENGTH } from '../src/scripts/my-links/favicon.js';
 import { filterLinks, sortLinks, computeStats, countByCategory, matchesQuery } from '../src/scripts/my-links/search.js';
 import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson, MAX_IMPORT_LINKS } from '../src/scripts/my-links/backup.js';
 import { createLink } from '../src/scripts/my-links/db.js';
@@ -155,12 +155,31 @@ test('网站 favicon 派生：只取域名、固定 /favicon.ico、强制 https'
   assert.equal(siteFaviconUrl('not a url'), '');
 });
 
-test('图标源决策：data 图标优先，否则站点 favicon，可关闭站点图标', () => {
-  assert.equal(resolveIconSrc({ url: 'https://github.com', favicon: PNG_ICON }), PNG_ICON);
-  assert.equal(resolveIconSrc({ url: 'https://github.com' }), 'https://github.com/favicon.ico');
-  assert.equal(resolveIconSrc({ url: 'https://github.com', favicon: 'javascript:alert(1)' }), 'https://github.com/favicon.ico');
-  assert.equal(resolveIconSrc({ url: 'https://github.com', favicon: PNG_ICON }, { allowSiteFavicon: false }), PNG_ICON);
-  assert.equal(resolveIconSrc({ url: 'https://github.com' }, { allowSiteFavicon: false }), '');
+test('图标候选链：站点图标先行（更清晰），data 图标只作兜底', () => {
+  assert.deepEqual(iconChain({ url: 'https://cootab.com' }),
+    ['https://cootab.com/favicon.ico', 'https://www.cootab.com/favicon.ico', 'https://cootab.com/apple-touch-icon.png']);
+  /* 书签导出的 icon 多为 16×16，排在最后而不是第一 */
+  assert.deepEqual(iconChain({ url: 'https://cootab.com', favicon: PNG_ICON }).at(-1), PNG_ICON);
+  /* 危险协议的 data 值不进链 */
+  assert.equal(iconChain({ url: 'https://cootab.com', favicon: 'javascript:alert(1)' }).includes(PNG_ICON), false);
+  assert.deepEqual(iconChain({ url: 'https://cootab.com', favicon: PNG_ICON }, { allowSiteFavicon: false }), [PNG_ICON]);
+  assert.deepEqual(iconChain({ url: 'https://cootab.com' }, { allowSiteFavicon: false }), []);
+  assert.deepEqual(iconChain({}), []);
+});
+
+test('图标主机：原始 host（含 www）优先，并补 www 变体兜底', () => {
+  /* 保存时会规范化成裸域，但资源可能只挂在 www 上，两种都要试 */
+  assert.deepEqual(iconHosts('https://www.toolwild.com/a/b'), ['www.toolwild.com', 'toolwild.com']);
+  assert.deepEqual(iconHosts('https://github.com'), ['github.com', 'www.github.com']);
+  assert.deepEqual(iconHosts('not a url'), []);
+  assert.equal(iconChain({ url: 'https://toolwild.com' })[1], 'https://www.toolwild.com/favicon.ico');
+});
+
+test('图标目标像素：按设备像素比换算，非法值退回 1 倍', () => {
+  assert.equal(iconTargetPixels(1), ICON_CSS_SIZE);
+  assert.equal(iconTargetPixels(2), ICON_CSS_SIZE * 2);
+  assert.equal(iconTargetPixels(0), ICON_CSS_SIZE);
+  assert.equal(iconTargetPixels(undefined), ICON_CSS_SIZE);
 });
 
 /* ---------- 搜索 / 筛选 / 排序 ---------- */

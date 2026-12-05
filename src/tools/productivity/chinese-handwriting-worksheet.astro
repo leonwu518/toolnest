@@ -1,13 +1,15 @@
 ---
 import Icon from '../../components/Icon.astro';
 import PRESETS from '../../data/handwriting/presets.js';
-const { tool } = Astro.props;
+const { tool, lang } = Astro.props;
 const ui = tool.ui;
+/* 英文站显示译名，中文站显示原名；text 恒为汉字，不受语言影响 */
+const presets = PRESETS.map((p) => ({ ...p, label: lang === 'zh' ? p.label : (p.labelEn || p.label) }));
 ---
 
 {/* 字帖生成器：控制面板 + 纸张预览共用同一套 DOM，打印时由 handwriting.css 的
     @media print 只保留 #hw-sheet，确保预览与打印逐像素一致。 */}
-<script type="application/json" data-hw-presets set:html={JSON.stringify(PRESETS)}></script>
+<script type="application/json" data-hw-presets set:html={JSON.stringify(presets)}></script>
 
 <div class="hw-layout">
   <div class="hw-controls">
@@ -29,7 +31,7 @@ const ui = tool.ui;
     <div class="hw-section">
       <span class="field-label">{ui.presetsTitle}</span>
       <div class="hw-presets" data-role="presets" style="margin-top:8px">
-        {PRESETS.map((p) => <button type="button" class="hw-preset" data-preset={p.id}>{p.label}</button>)}
+        {presets.map((p) => <button type="button" class="hw-preset" data-preset={p.id}>{p.label}</button>)}
       </div>
       <p class="hw-hint">{ui.presetsHint}</p>
     </div>

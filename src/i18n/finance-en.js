@@ -261,14 +261,17 @@ export default {
     'pension-calculator': {
       name: 'Pension Calculator',
       tagline: 'Employee, flexible-employment and resident schemes',
+      note: 'Waiting for the provincial contribution base and transitional pension rules to be verified',
     },
     'early-repayment-calculator': {
       name: 'Early Repayment Calculator',
       tagline: 'Model the cash-flow effect of paying down early',
+      note: 'The core logic already lives in the mortgage calculator; a standalone page is still undecided',
     },
     'savings-calculator': {
       name: 'Savings Goal Calculator',
       tagline: 'How long to reach a target with monthly deposits',
+      note: 'Overlaps with the bank interest calculator — the difference needs defining first',
     },
   },
 };

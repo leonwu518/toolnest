@@ -2,6 +2,7 @@
 import { $, $$, on, escapeHtml, msg, toast } from './utils.js';
 import { trackSearchTool } from './analytics.js';
 import { getFavorites, toggleFavorite, isFavorite, pushRecent, sortByUsage, getRecent, setLang, setTheme } from './storage.js';
+import { watchDateFields } from './date-field.js';
 
 const html = document.documentElement;
 const lang = html.dataset.lang || ((html.lang || '').startsWith('zh') ? 'zh' : 'en');
@@ -23,6 +24,10 @@ $$('[data-action="theme-toggle"]').forEach((btn) => on(btn, 'click', () => {
   applyThemeIcon();
 }));
 applyThemeIcon();
+
+/* ---------- 日期输入框占位 ---------- *
+ * 原生日历占位跟随浏览器语言，会冒出「年/月/日」，这里统一换成 YYYY-MM-DD */
+watchDateFields();
 
 /* ---------- 移动端菜单 ---------- */
 const navToggle = $('[data-action="nav-toggle"]');

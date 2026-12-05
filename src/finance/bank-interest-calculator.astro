@@ -32,7 +32,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
       <p class="field-hint">{ui.rateHint}</p>
     </label>
 
-    <!-- 定期：数值 + 单位 -->
+    {/* 定期：数值 + 单位 */}
     <div class="fin-row" data-role="term-fixed">
       <label class="fin-field">
         <span class="fin-label">{ui.term}</span>
@@ -47,7 +47,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
       </label>
     </div>
 
-    <!-- 活期：只填天数 -->
+    {/* 活期：只填天数 */}
     <label class="fin-field" data-role="term-demand" hidden>
       <span class="fin-label">{ui.demandDays}</span>
       <span class="fin-input-unit">
@@ -119,7 +119,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
   </div>
 </div>
 
-<!-- ===== 方案对比 ===== -->
+{/* ===== 方案对比 ===== */}
 <section class="fin-section">
   <h2>{ui.compareTitle}</h2>
   <p class="fin-sub">{ui.compareIntro}</p>

@@ -29,10 +29,16 @@ const items = liveCalculators.map((c) => {
   };
 });
 
-const planned = plannedCalculators.map((c) => ({
-  ...c,
-  name: (getFinanceI18n(lang, c.slug) || {}).name || c.slug,
-}));
+const planned = plannedCalculators.map((c) => {
+  const i18n = getFinanceI18n(lang, c.slug) || {};
+  return {
+    ...c,
+    name: i18n.name || c.slug,
+    /* 说明文字必须跟着语言走：数据层的 note 是中文备注，
+     * 直接渲染会让英文页出现中文（2026-12-05 修复） */
+    note: i18n.note || c.note || '',
+  };
+});
 
 const jsonLd = {
   '@context': 'https://schema.org',

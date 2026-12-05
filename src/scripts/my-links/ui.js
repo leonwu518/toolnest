@@ -14,7 +14,7 @@ import {
 import { dedupeKey, isValidUrl } from './normalize-url.js';
 import { parseBookmarksHtml, mapFolderToCategory } from './bookmarks.js';
 import { inferCategoryFromUrl } from './domain-categories.js';
-import { resolveIconSrc } from './favicon.js';
+import { iconChain, iconTargetPixels, ICON_CSS_SIZE } from './favicon.js';
 import { SORTS, filterLinks, sortLinks, computeStats, countByCategory } from './search.js';
 import { createBackup, parseBackup, previewImport, mergeBackup, linksToCSV, publicExportJson } from './backup.js';
 
@@ -97,15 +97,84 @@ function colorFor(text) {
   return `hsl(${h} 58% 42%)`;
 }
 
+/* 卡片图标：容器固定 34px，里面的 img 由 bindIcons() 按实际分辨率决定显示多大。
+ * 不直接把 34px 写死在 img 上——书签导出的图标多为 16×16，铺满就是放大 4 倍多。
+ * 图标链来自目标站自身与本地 data，不经任何第三方服务（见 favicon.js）。 */
 function avatar(link) {
   const letter = escapeHtml((link.name || link.domain || '?').trim().charAt(0).toUpperCase());
-  /* 图标源：书签自带 data 图标优先，否则直连目标站 /favicon.ico，
-   * 都不行则回退字母头像（加载失败由下方 error 监听切换）。全程不经第三方服务。 */
-  const src = resolveIconSrc(link);
-  if (src) {
-    return `<img class="ml-favicon" src="${attr(src)}" alt="" loading="lazy" data-fallback-id="${attr(link.id)}" /><span class="ml-avatar" style="background:${colorFor(link.domain)}" hidden>${letter}</span>`;
+  const chain = iconChain(link);
+  const fallback = `<span class="ml-avatar" style="background:${colorFor(link.domain)}"${chain.length ? ' hidden' : ''}>${letter}</span>`;
+  if (!chain.length) return `<span class="ml-icon">${fallback}</span>`;
+  return `<span class="ml-icon" data-icon-id="${attr(link.id)}">`
+    + `<img class="ml-favicon" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+    + `${fallback}</span>`;
+}
+
+/**
+ * 按真实分辨率决定图标显示尺寸。
+ * 够 34px（按设备像素比换算）就铺满；不够就等比缩小，宁可小一点也不要糊。
+ */
+function fitIcon(img) {
+  const natural = Number(img.naturalWidth) || 0;
+  if (!natural) return;
+  const dpr = window.devicePixelRatio || 1;
+  /* 下限 22px：16×16 的图标显示成 8px 就认不出了，保留最低辨识度 */
+  const css = Math.min(ICON_CSS_SIZE, Math.max(22, Math.round(natural / dpr)));
+  img.style.width = `${css}px`;
+  img.style.height = `${css}px`;
+  img.style.borderRadius = `${Math.round(css * 0.26)}px`;
+}
+
+/**
+ * 给渲染出来的图标挂上候选链：依次尝试 favicon.ico → apple-touch-icon → data 图标，
+ * 一旦分辨率达到所需物理像素就停；全都不行则回退字母头像。
+ * 用 img 自身的 load/error 事件驱动，因此不破坏 loading="lazy"。
+ */
+function bindIcons() {
+  const need = iconTargetPixels(window.devicePixelRatio || 1);
+  for (const box of document.querySelectorAll('.ml-icon[data-icon-id]')) {
+    const img = box.querySelector('.ml-favicon');
+    if (!img || img.dataset.bound === '1') continue;
+    img.dataset.bound = '1';
+    const link = state.links.find((l) => l.id === box.dataset.iconId);
+    const chain = iconChain(link || {});
+    if (!chain.length) { showAvatar(box); continue; }
+    let i = 0;
+    let timer = 0;
+    /* 有些站点会挂起而不是快速失败（连不通的裸域、只挂 IPv6 的源）。
+       不设上限的话卡片会一直留着空框，所以 4 秒没动静就换下一个候选。 */
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!img.complete || !img.naturalWidth) next();
+      }, 4000);
+    };
+    const next = () => {
+      i += 1;
+      if (i >= chain.length) { clearTimeout(timer); showAvatar(box); return; }
+      img.src = chain[i];
+      arm();
+    };
+    const onLoad = () => {
+      if (!img.naturalWidth) return;
+      clearTimeout(timer);
+      if (img.naturalWidth < need && i + 1 < chain.length) { next(); return; }
+      fitIcon(img);
+    };
+    img.addEventListener('load', onLoad);
+    img.addEventListener('error', next);
+    img.src = chain[0];
+    arm();
+    /* 命中浏览器缓存时 load 不会再触发，这里补一次 */
+    if (img.complete && img.naturalWidth) onLoad();
   }
-  return `<span class="ml-avatar" style="background:${colorFor(link.domain)}">${letter}</span>`;
+}
+
+function showAvatar(box) {
+  const img = box.querySelector('.ml-favicon');
+  if (img) img.remove();
+  const fb = box.querySelector('.ml-avatar');
+  if (fb) fb.hidden = false;
 }
 
 /* ---------- 侧边栏 ---------- */
@@ -369,8 +438,26 @@ function renderBackupPanel() {
       </section>
       <section class="ml-backup-card">
         <h3>${M('importJson')}</h3>
-        <label class="ml-field"><span>${M('importJson')}</span><input type="file" data-role="import-json" accept=".json,application/json" /></label>
-        <label class="ml-field"><span>${M('importBookmarks')}</span><input type="file" data-role="import-bookmarks" accept=".html,.htm,text/html" /></label>
+        <div class="ml-field">
+          <span>${M('importJson')}</span>
+          <div class="ml-file-field">
+            <label class="ml-file-btn">
+              <input type="file" data-role="import-json" accept=".json,application/json" data-default-label="${attr(M('noFileChosen'))}" />
+              <span>${M('chooseFile')}</span>
+            </label>
+            <i class="ml-file-name" data-file-name="import-json">${M('noFileChosen')}</i>
+          </div>
+        </div>
+        <div class="ml-field">
+          <span>${M('importBookmarks')}</span>
+          <div class="ml-file-field">
+            <label class="ml-file-btn">
+              <input type="file" data-role="import-bookmarks" accept=".html,.htm,text/html" data-default-label="${attr(M('noFileChosen'))}" />
+              <span>${M('chooseFile')}</span>
+            </label>
+            <i class="ml-file-name" data-file-name="import-bookmarks">${M('noFileChosen')}</i>
+          </div>
+        </div>
         <p class="ml-hint">${M('bookmarkAutoCategory')}</p>
         <p class="ml-hint">${M('bookmarkFaviconHint')}</p>
         <div class="ml-mode">
@@ -411,6 +498,7 @@ function render() {
     case 'settings': host.innerHTML = renderSettings(); break;
     default: host.innerHTML = renderList();
   }
+  bindIcons();
 }
 
 /* ---------- 弹窗 ---------- */
@@ -464,7 +552,7 @@ function editorDialog(link) {
   }).join('');
   const body = `<form data-form="editor" class="ml-form" data-id="${attr(link?.id || '')}">
       <label class="ml-field"><span>${M('fieldName')}</span><input name="name" required value="${attr(link?.name || '')}" /></label>
-      <label class="ml-field"><span>${M('fieldUrl')}</span><input name="url" type="url" required placeholder="${M('fieldUrlHint')}" value="${attr(link?.url || '')}" /></label>
+      <label class="ml-field"><span>${M('fieldUrl')}</span><input name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" required placeholder="${M('fieldUrlHint')}" value="${attr(link?.url || '')}" /></label>
       <label class="ml-field"><span>${M('fieldDescription')}</span><textarea name="description" rows="2">${escapeHtml(link?.description || '')}</textarea></label>
       <div class="ml-form-row">
         <label class="ml-field"><span>${M('fieldCategory')}</span><select name="categoryId" data-role="edit-category"><option value="">${M('noSubcategory')}</option>${catOptions}</select></label>
@@ -588,6 +676,16 @@ async function doImport() {
   await perform();
 }
 
+/* 文件名回显：原生 file input 自带的「未选择任何文件」由浏览器语言决定，
+ * 改不了，所以把原生控件藏起来，用它自己的按钮 + 这段回显代替。 */
+function showFileName(input) {
+  const slot = document.querySelector(`[data-file-name="${input.dataset.role}"]`);
+  if (!slot) return;
+  const files = input.files ? [...input.files] : [];
+  slot.textContent = files.length ? files.map((f) => f.name).join(', ') : (input.dataset.defaultLabel || '');
+  slot.classList.toggle('has-file', files.length > 0);
+}
+
 async function handleImportFile(input, kind) {
   const file = input?.files?.[0];
   if (!file) { toast(M('toastNoFile'), 'error'); return; }
@@ -658,8 +756,10 @@ function bindEvents() {
     } else if (el.dataset?.filter) {
       state.filters[el.dataset.filter] = el.checked; render();
     } else if (roleName === 'import-json') {
+      showFileName(el);
       handleImportFile(el, 'json');
     } else if (roleName === 'import-bookmarks') {
+      showFileName(el);
       handleImportFile(el, 'bookmarks');
     } else if (el.dataset?.catName !== undefined) {
       const cat = state.categories.find((c) => c.id === el.dataset.catName);
@@ -893,14 +993,8 @@ function bindEvents() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && dialog()?.open) closeDialog();
   });
-  document.addEventListener('error', (e) => {
-    const img = e.target;
-    if (img?.classList?.contains('ml-favicon')) {
-      img.hidden = true;
-      const avatarEl = img.parentElement?.querySelector('.ml-avatar');
-      if (avatarEl) avatarEl.hidden = false;
-    }
-  }, true);
+  /* 图标加载失败的回退改由 bindIcons() 逐个处理（含分辨率升级），
+     不再用全局 error 捕获——那样只能一次性放弃，没法换更高清的源。 */
 }
 
 function closeSidebar() {

@@ -8,7 +8,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
 ---
 
 <div class="fin-layout">
-  <!-- ===== 输入 ===== -->
+  {/* ===== 输入 ===== */}
   <form class="fin-panel" data-role="form" novalidate>
     <fieldset class="fin-field" style="border:0;padding:0;margin:0 0 14px">
       <legend class="fin-label" style="margin-bottom:6px">{ui.loanType}</legend>
@@ -28,7 +28,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
       <p class="field-hint">{ui.methodHint}</p>
     </fieldset>
 
-    <!-- 单一贷款：单价 → 首付 → 贷款额 -->
+    {/* 单一贷款：单价 → 首付 → 贷款额 */}
     <div data-role="single-amounts">
       <label class="fin-field">
         <span class="fin-label">{ui.price}</span>
@@ -65,7 +65,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
       </div>
     </div>
 
-    <!-- 组合贷款：两笔金额 + 两个利率 -->
+    {/* 组合贷款：两笔金额 + 两个利率 */}
     <div data-role="combined-amounts" hidden>
       <label class="fin-field">
         <span class="fin-label">{ui.fundAmount}</span>
@@ -128,7 +128,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
     </div>
   </form>
 
-  <!-- ===== 结果 ===== -->
+  {/* ===== 结果 ===== */}
   <div>
     <div class="fin-hero">
       <span class="fin-hero-label" data-role="hero-label">{ui.monthlyPayment}</span>
@@ -157,7 +157,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
   </div>
 </div>
 
-<!-- ===== 对比 ===== -->
+{/* ===== 对比 ===== */}
 <section class="fin-section">
   <h2>{ui.compareTitle}</h2>
   <p class="fin-sub">{ui.compareNote}</p>
@@ -180,7 +180,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
   <p class="field-hint" data-role="cmp-diff"></p>
 </section>
 
-<!-- ===== 提前还款 ===== -->
+{/* ===== 提前还款 ===== */}
 <section class="fin-section">
   <h2>{ui.prepayTitle}</h2>
   <p class="fin-sub">{ui.prepayIntro}</p>
@@ -227,7 +227,7 @@ const cur = lang === 'zh' ? '元' : 'CNY';
   </div>
 </section>
 
-<!-- ===== 明细 ===== -->
+{/* ===== 明细 ===== */}
 <section class="fin-section">
   <h2>{ui.scheduleTitle}</h2>
   <p class="fin-sub">{ui.scheduleNote}</p>
