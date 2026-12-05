@@ -486,6 +486,11 @@ export default {
       h1: 'Changelog',
       lead: 'Tools and improvements in reverse chronological order.',
       releases: [
+        { version: 'v1.8.1', date: '2026-12-05', items: [
+          'Improved: the CBM calculator now shows input mode as two switchable cards — Quick input and Detailed input (length, width, height, weight and quantity as separate boxes) are both kept, so neither looks removed',
+          'Improved: switching modes carries your data across; edit the dimensions in Detailed input and the quick expression comes back with the quantity included',
+          'Fixed: opening the page no longer shows a "enter dimensions first" error before you type anything — it now appears on calculate or when you leave the field',
+        ] },
         { version: 'v1.8.0', date: '2026-12-05', items: [
           'Improved: rebuilt the CBM calculator with a quick input — type 37.5×25.5×20.3×12 on one line, using × * x separators and cm / mm / m / inch units',
           'Added: batch calculation, one carton per line, with per-carton and grand totals',

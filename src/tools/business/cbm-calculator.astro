@@ -4,17 +4,23 @@ const { tool, dict } = Astro.props;
 const ui = tool.ui;
 ---
 <div class="tool-ui">
-  {/* 工具条：输入方式切换 + 尺寸单位（两种模式共用同一份单位，避免结果口径漂移） */}
-  <div class="cbm-toolbar">
-    <div class="cbm-modes">
-      <span class="cbm-toolbar-label">{ui.modeLabel}</span>
-      <label class="radio-chip">
+  {/* 输入方式：两张卡片式单选项，默认快捷输入；两种模式共用同一个尺寸单位，
+      避免切换后因为单位不同算出两个结果 */}
+  <div class="cbm-controls">
+    <div class="cbm-mode-switch" role="radiogroup" aria-label={ui.modeLabel}>
+      <label class="cbm-mode-opt">
         <input type="radio" name="cbm-mode" data-role="mode" value="quick" checked />
-        <span><Icon name="zap" size={14} /> {ui.modeQuick}</span>
+        <span class="cbm-mode-body">
+          <span class="cbm-mode-title"><Icon name="zap" size={15} /> {ui.modeQuick}</span>
+          <span class="cbm-mode-desc">{ui.modeQuickDesc}</span>
+        </span>
       </label>
-      <label class="radio-chip">
+      <label class="cbm-mode-opt">
         <input type="radio" name="cbm-mode" data-role="mode" value="detail" />
-        <span><Icon name="list" size={14} /> {ui.modeDetail}</span>
+        <span class="cbm-mode-body">
+          <span class="cbm-mode-title"><Icon name="list" size={15} /> {ui.modeDetail}</span>
+          <span class="cbm-mode-desc">{ui.modeDetailDesc}</span>
+        </span>
       </label>
     </div>
     <div class="cbm-uom">
@@ -54,6 +60,9 @@ const ui = tool.ui;
         <p class="field-hint" data-role="qtyHint">{ui.qtyHint}</p>
       </div>
     </div>
+    <button type="button" class="cbm-switch-link" data-role="toDetail">
+      <Icon name="list" size={14} /> {ui.toDetailHint}
+    </button>
   </section>
 
   {/* 模式 B：详细输入（保留原有全部字段） */}
@@ -90,6 +99,9 @@ const ui = tool.ui;
         </select>
       </div>
     </div>
+    <button type="button" class="cbm-switch-link" data-role="toQuick">
+      <Icon name="zap" size={14} /> {ui.toQuickHint}
+    </button>
   </section>
 
   <div class="tool-actions">
@@ -230,11 +242,26 @@ const ui = tool.ui;
   .stat-card.is-primary { background: var(--blue-soft); border-color: var(--blue-border); }
   html[data-theme="dark"] .stat-card.is-primary { background: var(--bg-subtle); border-color: var(--blue-border); }
 
-  .cbm-toolbar { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-  .cbm-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  /* 输入方式：两张卡片式单选项，一眼能看出「两种方式都在」，不是删掉了长宽高 */
+  .cbm-controls { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px 18px; margin-bottom: 18px; }
+  .cbm-mode-switch { flex: 1 1 420px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+  .cbm-mode-opt { position: relative; min-width: 0; }
+  .cbm-mode-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .cbm-mode-body { display: flex; flex-direction: column; justify-content: center; gap: 3px; height: 100%; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); cursor: pointer; transition: border-color .15s, background .15s; }
+  .cbm-mode-title { display: inline-flex; align-items: center; gap: 7px; font-size: .92rem; font-weight: 700; color: var(--text); }
+  .cbm-mode-desc { font-size: .76rem; line-height: 1.45; color: var(--text-muted); }
+  .cbm-mode-opt:hover .cbm-mode-body { border-color: var(--blue); }
+  .cbm-mode-opt input:checked + .cbm-mode-body { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue); }
+  .cbm-mode-opt input:checked + .cbm-mode-body .cbm-mode-title { color: var(--blue); }
+  .cbm-mode-opt input:focus-visible + .cbm-mode-body { outline: 2px solid var(--blue); outline-offset: 2px; }
+  html[data-theme="dark"] .cbm-mode-opt input:checked + .cbm-mode-body { background: rgba(59,130,246,.16); }
+
   .cbm-toolbar-label { font-size: .8rem; font-weight: 600; color: var(--text-soft); white-space: nowrap; }
   .cbm-uom { display: flex; align-items: center; gap: 8px; }
   .cbm-uom .select { min-height: 38px; min-width: 132px; }
+
+  .cbm-switch-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 0; border: 0; background: none; color: var(--blue); font-size: .82rem; font-weight: 600; cursor: pointer; }
+  .cbm-switch-link:hover { text-decoration: underline; }
 
   .cbm-expr { font-family: var(--mono); font-size: 1.02rem; letter-spacing: .01em; }
   .cbm-qty-row { margin-top: 14px; max-width: 280px; }
@@ -252,8 +279,8 @@ const ui = tool.ui;
   .cbm-batch .data-table th:nth-child(n+3),
   .cbm-batch .data-table td:nth-child(n+3) { text-align: right; }
 
-  @media (max-width: 560px) {
-    .cbm-toolbar { align-items: flex-start; }
+  @media (max-width: 620px) {
+    .cbm-mode-switch { grid-template-columns: 1fr; flex-basis: 100%; }
     .cbm-uom { width: 100%; }
     .cbm-uom .select { flex: 1; }
     .cbm-qty-row { max-width: none; }

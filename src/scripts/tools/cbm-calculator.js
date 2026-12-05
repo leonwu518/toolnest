@@ -48,6 +48,7 @@ export default function init() {
     run: role('run'), clear: role('clear'), copy: role('copy'),
     error: role('error'), qtyHint: role('qtyHint'), resultMeta: role('resultMeta'),
     weightHint: role('weightHint'),
+    toDetail: role('toDetail'), toQuick: role('toQuick'),
     batchInput: role('batchInput'), batchRun: role('batchRun'), batchClear: role('batchClear'),
     batchCopy: role('batchCopy'), batchError: role('batchError'), batchResult: role('batchResult'),
     batchRows: role('batchRows'),
@@ -229,10 +230,16 @@ export default function init() {
   const fillQuickFromDetail = () => {
     const dims = [readInput(el.length), readInput(el.width), readInput(el.height)];
     if (dims.some((n) => n === null || Number.isNaN(n))) return;
-    if (el.expr) el.expr.value = dims.join('×');
-    const qty = readInput(el.qty);
-    if (el.quickQty) el.quickQty.value = String(qty === null || qty === 0 ? 1 : qty);
-    releaseQty();
+    const qtyRaw = readInput(el.qty);
+    const qty = qtyRaw === null || qtyRaw === 0 ? 1 : qtyRaw;
+    /* 件数不是 1 时把件数一起写进表达式，切回来一眼能看出算的是几件 */
+    if (el.expr) el.expr.value = (qty === 1 ? dims : [...dims, qty]).join('×');
+    if (qty === 1) {
+      if (el.quickQty) el.quickQty.value = '1';
+      releaseQty();
+    } else {
+      setQtyFromExpr(qty);
+    }
   };
 
   const setMode = (next) => {
@@ -274,6 +281,8 @@ export default function init() {
     compute();
   });
   roles('mode').forEach((r) => on(r, 'change', () => setMode(r.value)));
+  on(el.toDetail, 'click', () => setMode('detail'));
+  on(el.toQuick, 'click', () => setMode('quick'));
 
   on(el.run, 'click', () => {
     compute();
@@ -379,5 +388,6 @@ export default function init() {
     panel.hidden = panel.getAttribute('data-panel') !== state.mode;
   });
   releaseQty();
-  compute();
+  /* 首屏还没输入，静默渲染：不弹「请先输入尺寸」，只在点计算或失焦后才提示 */
+  compute({ quiet: true });
 }
