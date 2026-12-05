@@ -1,58 +1,110 @@
 ---
 import Icon from '../../components/Icon.astro';
-const { tool } = Astro.props;
+const { tool, dict } = Astro.props;
 const ui = tool.ui;
 ---
 <div class="tool-ui">
-  <div class="field-grid four">
-    <div class="field">
-      <label for="cbm-uom">{ui.uomLabel}</label>
+  {/* 工具条：输入方式切换 + 尺寸单位（两种模式共用同一份单位，避免结果口径漂移） */}
+  <div class="cbm-toolbar">
+    <div class="cbm-modes">
+      <span class="cbm-toolbar-label">{ui.modeLabel}</span>
+      <label class="radio-chip">
+        <input type="radio" name="cbm-mode" data-role="mode" value="quick" checked />
+        <span><Icon name="zap" size={14} /> {ui.modeQuick}</span>
+      </label>
+      <label class="radio-chip">
+        <input type="radio" name="cbm-mode" data-role="mode" value="detail" />
+        <span><Icon name="list" size={14} /> {ui.modeDetail}</span>
+      </label>
+    </div>
+    <div class="cbm-uom">
+      <label class="cbm-toolbar-label" for="cbm-uom">{ui.uomLabel}</label>
       <select class="select" id="cbm-uom" data-role="uom">
         <option value="cm">{ui.uomCm}</option>
+        <option value="mm">{ui.uomMm}</option>
+        <option value="m">{ui.uomM}</option>
         <option value="in">{ui.uomIn}</option>
       </select>
     </div>
-    <div class="field">
-      <label for="cbm-l">{ui.lengthLabel}<span data-role="uom-suffix">（cm）</span></label>
-      <input class="input" type="number" step="any" min="0" id="cbm-l" data-role="length" placeholder="60" />
-    </div>
-    <div class="field">
-      <label for="cbm-w">{ui.widthLabel}<span data-role="uom-suffix">（cm）</span></label>
-      <input class="input" type="number" step="any" min="0" id="cbm-w" data-role="width" placeholder="40" />
-    </div>
-    <div class="field">
-      <label for="cbm-h">{ui.heightLabel}<span data-role="uom-suffix">（cm）</span></label>
-      <input class="input" type="number" step="any" min="0" id="cbm-h" data-role="height" placeholder="30" />
-    </div>
   </div>
 
-  <div class="field-grid three" style="margin-top:14px">
+  {/* 模式 A：快捷输入 */}
+  <section class="cbm-panel" data-panel="quick">
     <div class="field">
-      <label for="cbm-wt">{ui.weightLabel}</label>
-      <input class="input" type="number" step="any" min="0" id="cbm-wt" data-role="weight" placeholder="5" />
+      <label for="cbm-expr">{ui.exprLabel}</label>
+      <input
+        class="input cbm-expr"
+        id="cbm-expr"
+        data-role="expr"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="done"
+        placeholder={ui.exprPlaceholder}
+      />
+      <p class="field-hint">{ui.exprHint}</p>
     </div>
-    <div class="field">
-      <label for="cbm-wu">{ui.weightUnitLabel}</label>
-      <select class="select" id="cbm-wu" data-role="weightUnit">
-        <option value="kg">{ui.unitKg}</option>
-        <option value="lb">{ui.unitLb}</option>
-      </select>
+    <div class="cbm-qty-row">
+      <div class="field">
+        <label for="cbm-quick-qty">{ui.qtyLabel}</label>
+        <input class="input" id="cbm-quick-qty" data-role="quickQty" type="number" inputmode="numeric" min="1" step="1" value="1" placeholder="1" />
+        <p class="field-hint" data-role="qtyHint">{ui.qtyHint}</p>
+      </div>
     </div>
-    <div class="field">
-      <label for="cbm-q">{ui.qtyLabel}</label>
-      <input class="input" type="number" step="1" min="1" id="cbm-q" data-role="qty" placeholder="12" />
+  </section>
+
+  {/* 模式 B：详细输入（保留原有全部字段） */}
+  <section class="cbm-panel" data-panel="detail" hidden>
+    <div class="field-grid four">
+      <div class="field">
+        <label for="cbm-l">{ui.lengthLabel}<span data-role="uom-suffix">（cm）</span></label>
+        <input class="input" type="number" step="any" min="0" id="cbm-l" data-role="length" placeholder="37.5" />
+      </div>
+      <div class="field">
+        <label for="cbm-w">{ui.widthLabel}<span data-role="uom-suffix">（cm）</span></label>
+        <input class="input" type="number" step="any" min="0" id="cbm-w" data-role="width" placeholder="25.5" />
+      </div>
+      <div class="field">
+        <label for="cbm-h">{ui.heightLabel}<span data-role="uom-suffix">（cm）</span></label>
+        <input class="input" type="number" step="any" min="0" id="cbm-h" data-role="height" placeholder="20.3" />
+      </div>
+      <div class="field">
+        <label for="cbm-q">{ui.qtyLabel}</label>
+        <input class="input" type="number" step="1" min="1" id="cbm-q" data-role="qty" placeholder="1" value="1" />
+      </div>
     </div>
-  </div>
+
+    <div class="field-grid two" style="margin-top:14px">
+      <div class="field">
+        <label for="cbm-wt">{ui.weightLabel}</label>
+        <input class="input" type="number" step="any" min="0" id="cbm-wt" data-role="weight" placeholder="5" />
+      </div>
+      <div class="field">
+        <label for="cbm-wu">{ui.weightUnitLabel}</label>
+        <select class="select" id="cbm-wu" data-role="weightUnit">
+          <option value="kg">{ui.unitKg}</option>
+          <option value="lb">{ui.unitLb}</option>
+        </select>
+      </div>
+    </div>
+  </section>
 
   <div class="tool-actions">
     <button type="button" class="btn btn-primary" data-role="run"><Icon name="calculator" size={16} /> {ui.runLabel}</button>
-    <button type="button" class="btn btn-ghost" data-role="clear"><Icon name="eraser" size={16} /> {Astro.props.dict.actions.clear}</button>
+    <button type="button" class="btn btn-ghost" data-role="clear"><Icon name="eraser" size={16} /> {dict.actions.clear}</button>
+    <p class="cbm-inline-hint" data-role="weightHint">{ui.weightHint}</p>
   </div>
   <div class="alert alert-error" data-role="error" hidden></div>
 
-  <h3 class="tool-section-title" style="margin-top:24px"><Icon name="package" /> {ui.volumeTitle}</h3>
+  <div class="cbm-result-head">
+    <h3 class="tool-section-title" style="margin-top:24px"><Icon name="package" /> {ui.volumeTitle}</h3>
+    <button type="button" class="btn btn-ghost btn-sm" data-role="copy"><Icon name="copy" size={14} /> {ui.copyLabel}</button>
+  </div>
   <div class="stat-grid">
-    <div class="stat-card">
+    <div class="stat-card is-primary">
       <div class="stat-label">{ui.perCbmLabel}</div>
       <div class="stat-value"><span data-role="perCbm">—</span><span class="stat-unit">CBM</span></div>
     </div>
@@ -65,6 +117,7 @@ const ui = tool.ui;
       <div class="stat-value"><span data-role="totalCft">—</span><span class="stat-unit">ft³</span></div>
     </div>
   </div>
+  <p class="field-hint cbm-meta" data-role="resultMeta"></p>
 
   <h3 class="tool-section-title" style="margin-top:24px"><Icon name="scale" /> {ui.weightTitle}</h3>
   <div class="stat-grid">
@@ -120,6 +173,53 @@ const ui = tool.ui;
     <div class="stat-value" style="font-size:.92rem;font-family:var(--mono);font-weight:500;line-height:1.7;white-space:pre-line" data-role="formula">—</div>
   </div>
   <p class="field-hint" style="margin-top:10px">{ui.hint}</p>
+
+  {/* 批量计算：独立区域，与单组计算器互不影响 */}
+  <div class="cbm-batch">
+    <h3 class="tool-section-title"><Icon name="list-ordered" /> {ui.batchTitle}</h3>
+    <p class="field-hint" style="margin-bottom:10px">{ui.batchHint}</p>
+    <textarea class="textarea cbm-batch-input" data-role="batchInput" rows="5" spellcheck="false" autocapitalize="off" placeholder={ui.batchPlaceholder}></textarea>
+    <div class="tool-actions">
+      <button type="button" class="btn btn-outline btn-sm" data-role="batchRun"><Icon name="calculator" size={14} /> {ui.batchRunLabel}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-role="batchClear"><Icon name="eraser" size={14} /> {ui.batchClearLabel}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-role="batchCopy"><Icon name="copy" size={14} /> {ui.batchCopyLabel}</button>
+    </div>
+    <div class="alert alert-error" data-role="batchError" hidden></div>
+    <div data-role="batchResult" hidden>
+      <div class="data-table-wrap" style="margin-top:12px">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{ui.batchColIndex}</th>
+              <th>{ui.batchColSize}</th>
+              <th>{ui.batchColQty}</th>
+              <th>{ui.batchColPer}</th>
+              <th>{ui.batchColTotal}</th>
+            </tr>
+          </thead>
+          <tbody data-role="batchRows"></tbody>
+        </table>
+      </div>
+      <div class="stat-grid" style="margin-top:12px">
+        <div class="stat-card">
+          <div class="stat-label">{ui.batchTotalKinds}</div>
+          <div class="stat-value"><span data-role="batchKinds">—</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">{ui.batchTotalQty}</div>
+          <div class="stat-value"><span data-role="batchQty">—</span></div>
+        </div>
+        <div class="stat-card is-primary">
+          <div class="stat-label">{ui.batchTotalCbm}</div>
+          <div class="stat-value"><span data-role="batchCbm">—</span><span class="stat-unit">CBM</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">{ui.batchTotalCft}</div>
+          <div class="stat-value"><span data-role="batchCft">—</span><span class="stat-unit">ft³</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -127,4 +227,36 @@ const ui = tool.ui;
   .stat-card .stat-unit { margin-left: 7px; }
   /* 小屏两列并排时数字会顶到边，按视口宽度收缩字号 */
   .stat-card .stat-value { font-size: clamp(1.1rem, 5.2vw, 1.6rem); }
+  .stat-card.is-primary { background: var(--blue-soft); border-color: var(--blue-border); }
+  html[data-theme="dark"] .stat-card.is-primary { background: var(--bg-subtle); border-color: var(--blue-border); }
+
+  .cbm-toolbar { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .cbm-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .cbm-toolbar-label { font-size: .8rem; font-weight: 600; color: var(--text-soft); white-space: nowrap; }
+  .cbm-uom { display: flex; align-items: center; gap: 8px; }
+  .cbm-uom .select { min-height: 38px; min-width: 132px; }
+
+  .cbm-expr { font-family: var(--mono); font-size: 1.02rem; letter-spacing: .01em; }
+  .cbm-qty-row { margin-top: 14px; max-width: 280px; }
+
+  .cbm-inline-hint { margin: 0; font-size: .78rem; color: var(--text-muted); align-self: center; }
+
+  .cbm-result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cbm-result-head .tool-section-title { margin-bottom: 0; }
+  .cbm-meta { margin-top: 10px; min-height: 1em; }
+
+  .cbm-batch { margin-top: 34px; padding-top: 24px; border-top: 1px dashed var(--border); }
+  .cbm-batch-input { min-height: 118px; font-family: var(--mono); font-size: .9rem; line-height: 1.7; resize: vertical; }
+  .cbm-batch .data-table td { font-variant-numeric: tabular-nums; }
+  /* 数值列右对齐，表头跟随，避免表头与数字错位 */
+  .cbm-batch .data-table th:nth-child(n+3),
+  .cbm-batch .data-table td:nth-child(n+3) { text-align: right; }
+
+  @media (max-width: 560px) {
+    .cbm-toolbar { align-items: flex-start; }
+    .cbm-uom { width: 100%; }
+    .cbm-uom .select { flex: 1; }
+    .cbm-qty-row { max-width: none; }
+    .cbm-result-head { flex-wrap: wrap; }
+  }
 </style>

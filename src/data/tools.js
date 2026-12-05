@@ -45,7 +45,7 @@ export const tools = [
   { slug: 'chinese-handwriting-worksheet', category: 'productivity', icon: 'file-text', popular: false, recommended: true, isNew: true, addedAt: '2026-12-03', updatedAt: '2026-12-03' },
 
   // ---------- G. 外贸工厂 ----------
-  { slug: 'cbm-calculator',          category: 'business',     icon: 'calculator',    popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28', updatedAt: '2026-12-01' },
+  { slug: 'cbm-calculator',          category: 'business',     icon: 'calculator',    popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28', updatedAt: '2026-12-05' },
   { slug: 'carton-quantity-calculator', category: 'business',  icon: 'layers',        popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28' },
   { slug: 'fob-quote-calculator',    category: 'business',     icon: 'globe',         popular: false, recommended: false, isNew: true,  addedAt: '2026-11-28' },
 ];

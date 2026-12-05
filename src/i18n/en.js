@@ -486,6 +486,12 @@ export default {
       h1: 'Changelog',
       lead: 'Tools and improvements in reverse chronological order.',
       releases: [
+        { version: 'v1.8.0', date: '2026-12-05', items: [
+          'Improved: rebuilt the CBM calculator with a quick input — type 37.5×25.5×20.3×12 on one line, using × * x separators and cm / mm / m / inch units',
+          'Added: batch calculation, one carton per line, with per-carton and grand totals',
+          'Fixed: per-carton volume no longer multiplied by quantity, total volume multiplied exactly once, cubic feet derived from the total; the quantity field no longer shows 12 as a placeholder that looks like a real value',
+          'Improved: results show 6 decimals for CBM and 3 for ft³, with a one-click copy button',
+        ] },
         { version: 'v1.7.0', date: '2026-12-05', items: [
           'Added: My Links — keep frequently used sites on this device, with automatic site icons, groups and search',
           'Added: a Learn section with Education, Knowledge and Family content hubs, in both languages and cross-linked with tools',
