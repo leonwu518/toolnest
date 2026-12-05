@@ -42,19 +42,22 @@ export default function init() {
   const unitWord = isZh ? '件' : 'pcs';
 
   const el = {
-    expr: role('expr'), quickQty: role('quickQty'), uom: role('uom'),
-    length: role('length'), width: role('width'), height: role('height'), qty: role('qty'),
-    weight: role('weight'), weightUnit: role('weightUnit'),
-    run: role('run'), clear: role('clear'), copy: role('copy'),
-    error: role('error'), qtyHint: role('qtyHint'), resultMeta: role('resultMeta'),
-    weightHint: role('weightHint'),
-    toDetail: role('toDetail'), toQuick: role('toQuick'),
+    /* 详细输入（原有表单，字段与顺序不变） */
+    uom: role('uom'), length: role('length'), width: role('width'), height: role('height'),
+    weight: role('weight'), weightUnit: role('weightUnit'), qty: role('qty'),
+    run: role('run'), clear: role('clear'), copy: role('copy'), error: role('error'),
+    resultMeta: role('resultMeta'), weightHint: role('weightHint'),
+    /* 快捷尺寸计算（独立区块） */
+    qExpr: role('qExpr'), qQty: role('qQty'), qUom: role('qUom'),
+    qRun: role('qRun'), qClear: role('qClear'), qCopy: role('qCopy'),
+    qError: role('qError'), qHint: role('qHint'), qMeta: role('qMeta'),
+    /* 批量计算 */
     batchInput: role('batchInput'), batchRun: role('batchRun'), batchClear: role('batchClear'),
     batchCopy: role('batchCopy'), batchError: role('batchError'), batchResult: role('batchResult'),
     batchRows: role('batchRows'),
   };
 
-  const state = { mode: 'quick', last: null, lastBatch: null, qtyFromExpr: false };
+  const state = { last: null, lastBatch: null, lastQuick: null, qtyFromExpr: false };
 
   const put = (key, text) => {
     const node = role(key);
@@ -87,47 +90,10 @@ export default function init() {
     roles('uom-suffix').forEach((node) => { node.textContent = text; });
   };
 
-  /* 快捷模式里件数框的两种状态：尺寸带第 4 个数字时被表达式接管 */
-  const setQtyFromExpr = (qty) => {
-    state.qtyFromExpr = true;
-    if (el.quickQty) {
-      el.quickQty.value = String(qty);
-      el.quickQty.readOnly = true;
-    }
-    if (el.qtyHint) el.qtyHint.textContent = fmt('qtySyncNote', { n: qty }, `Quantity set to ${qty} from the dimensions.`);
-  };
-  /* reset=true：表达式从「带第 4 个数字」退回三组数字时，件数回到默认 1，
-   * 否则上一组尺寸的件数会悄悄套用到新尺寸上（37.5*25.5*20.3 变成 5 件的结果） */
-  const releaseQty = (reset = false) => {
-    state.qtyFromExpr = false;
-    if (el.quickQty) {
-      el.quickQty.readOnly = false;
-      if (reset) el.quickQty.value = '1';
-    }
-    if (el.qtyHint) el.qtyHint.textContent = msg('qtyHint', 'Defaults to 1.');
-  };
-
-  /* 取当前模式下的尺寸与件数；失败时返回 { ok:false, code } */
-  const collect = () => {
-    if (state.mode === 'quick') {
-      const parsed = parseDimExpression(el.expr?.value);
-      if (!parsed.ok) return { ok: false, code: parsed.code };
-      let qty = parsed.qty;
-      if (parsed.hasQty) {
-        setQtyFromExpr(parsed.qty);
-      } else {
-        releaseQty();
-        const typed = readInput(el.quickQty);
-        if (Number.isNaN(typed)) return { ok: false, code: 'invalid' };
-        if (typed !== null && typed < 0) return { ok: false, code: 'negative' };
-        if (typed !== null && typed !== 0 && !Number.isInteger(typed)) return { ok: false, code: 'qtyNotInteger' };
-        qty = typed === null || typed === 0 ? 1 : typed;
-      }
-      return { ok: true, dims: parsed.dims, qty, fromExpr: parsed.hasQty };
-    }
-
-    /* 详细模式：三个尺寸必填，件数留空按 1 */
+  /* ---------- 详细输入：原有长宽高 / 重量 / 件数 ---------- */
+  const collectDetail = () => {
     const dims = [readInput(el.length), readInput(el.width), readInput(el.height)];
+    /* 三边没填完属于「还没输完」，只清结果不报错 */
     if (dims.some((n) => n === null)) return { ok: false, code: 'empty', partial: true };
     if (dims.some((n) => Number.isNaN(n))) return { ok: false, code: 'invalid' };
     if (dims.some((n) => n < 0)) return { ok: false, code: 'negative' };
@@ -138,11 +104,11 @@ export default function init() {
     if (Number.isNaN(qtyRaw)) return { ok: false, code: 'invalid' };
     if (qtyRaw !== null && qtyRaw < 0) return { ok: false, code: 'negative' };
     if (qtyRaw !== null && qtyRaw !== 0 && !Number.isInteger(qtyRaw)) return { ok: false, code: 'qtyNotInteger' };
-    return { ok: true, dims, qty: qtyRaw === null || qtyRaw === 0 ? 1 : qtyRaw, fromExpr: false };
+    return { ok: true, dims, qty: qtyRaw === null || qtyRaw === 0 ? 1 : qtyRaw };
   };
 
   /* 统一的渲染入口：单件体积、总体积、立方英尺与全部重量/柜量指标都从这里出 */
-  const render = (dims, qty, uom, fromExpr) => {
+  const render = (dims, qty, uom) => {
     const vol = calculateVolume({ dims, qty, uom });
     const perCBM = vol.perCbm;
     const totalCBM = vol.totalCbm;
@@ -153,8 +119,7 @@ export default function init() {
 
     const unitText = uom === 'in' ? 'in' : uom;
     if (el.resultMeta) {
-      el.resultMeta.textContent = `${dims.map((d) => formatNumber(d, 4)).join(' × ')} ${unitText} × ${qty} ${unitWord}`
-        + (fromExpr ? ` · ${msg('qtyFromExpr', 'Quantity from dimensions')}` : '');
+      el.resultMeta.textContent = `${dims.map((d) => formatNumber(d, 4)).join(' × ')} ${unitText} × ${qty} ${unitWord}`;
     }
 
     /* 重量：没填就只算体积，重量与计费重保持「—」 */
@@ -203,114 +168,93 @@ export default function init() {
 
   /* quiet=true：输入过程中的静默校验，不弹错误，只清掉旧结果 */
   const compute = ({ quiet = false } = {}) => {
-    const picked = collect();
+    const picked = collectDetail();
     if (!picked.ok) {
       resetOutputs();
-      /* 详细模式三边没填完 / 输入中途：只清结果，不打扰 */
+      /* 三边没填完 / 输入中途：只清结果，不打扰 */
       if (picked.partial || quiet) { hideErr(); return; }
       showErr(errText(picked.code));
       return;
     }
     hideErr();
-    const uom = el.uom?.value || 'cm';
-    render(picked.dims, picked.qty, uom, picked.fromExpr);
+    render(picked.dims, picked.qty, el.uom?.value || 'cm');
   };
 
-  /* ---------- 模式切换：尽量保留已输入的数据 ---------- */
-  const fillDetailFromQuick = () => {
-    const parsed = parseDimExpression(el.expr?.value);
-    if (!parsed.ok) return;
-    if (el.length) el.length.value = String(parsed.dims[0]);
-    if (el.width) el.width.value = String(parsed.dims[1]);
-    if (el.height) el.height.value = String(parsed.dims[2]);
-    const qty = parsed.hasQty ? parsed.qty : (readInput(el.quickQty) || 1);
-    if (el.qty) el.qty.value = String(qty);
+  /* ---------- 快捷尺寸计算：一行 37.5×25.5×20.3×12 ---------- */
+  const qPut = (key, text) => {
+    const node = role(key);
+    if (node) node.textContent = text;
   };
+  const qReset = () => {
+    ['qPer', 'qTotal', 'qCft'].forEach((k) => qPut(k, '—'));
+    if (el.qMeta) el.qMeta.textContent = '';
+    state.lastQuick = null;
+  };
+  const qShowErr = (text) => {
+    if (!el.qError) return;
+    el.qError.hidden = false;
+    el.qError.textContent = text;
+  };
+  const qHideErr = () => { if (el.qError) { el.qError.hidden = true; el.qError.textContent = ''; } };
 
-  const fillQuickFromDetail = () => {
-    const dims = [readInput(el.length), readInput(el.width), readInput(el.height)];
-    if (dims.some((n) => n === null || Number.isNaN(n))) return;
-    const qtyRaw = readInput(el.qty);
-    const qty = qtyRaw === null || qtyRaw === 0 ? 1 : qtyRaw;
-    /* 件数不是 1 时把件数一起写进表达式，切回来一眼能看出算的是几件 */
-    if (el.expr) el.expr.value = (qty === 1 ? dims : [...dims, qty]).join('×');
-    if (qty === 1) {
-      if (el.quickQty) el.quickQty.value = '1';
-      releaseQty();
-    } else {
-      setQtyFromExpr(qty);
+  /* 尺寸里带第 4 个数字时，件数框跟随表达式并变只读 */
+  const setQtyFromExpr = (qty) => {
+    state.qtyFromExpr = true;
+    if (el.qQty) {
+      el.qQty.value = String(qty);
+      el.qQty.readOnly = true;
     }
+    if (el.qHint) el.qHint.textContent = fmt('qtySyncNote', { n: qty }, `Quantity set to ${qty} from the dimensions.`);
+  };
+  /* reset=true：表达式从「带第 4 个数字」退回三组数字时，件数回到默认 1，
+   * 否则上一组尺寸的件数会悄悄套用到新尺寸上（37.5*25.5*20.3 变成 5 件的结果） */
+  const releaseQty = (reset = false) => {
+    state.qtyFromExpr = false;
+    if (el.qQty) {
+      el.qQty.readOnly = false;
+      if (reset) el.qQty.value = '1';
+    }
+    if (el.qHint) el.qHint.textContent = msg('qtyHint', 'Defaults to 1.');
   };
 
-  const setMode = (next) => {
-    if (next !== 'quick' && next !== 'detail') return;
-    if (next === state.mode) return;
-    const target = state.mode;
-    state.mode = next;
-    roles('mode').forEach((r) => { r.checked = r.value === next; });
-    document.querySelectorAll('[data-panel]').forEach((panel) => {
-      panel.hidden = panel.getAttribute('data-panel') !== next;
-    });
-    if (next === 'detail' && target === 'quick') fillDetailFromQuick();
-    if (next === 'quick' && target === 'detail') fillQuickFromDetail();
-    if (el.weightHint) el.weightHint.hidden = next === 'detail';
-    resetOutputs();
-    hideErr();
-    compute();
+  const qCompute = ({ quiet = false } = {}) => {
+    const parsed = parseDimExpression(el.qExpr?.value);
+    if (!parsed.ok) {
+      qReset();
+      /* 空着还没输：不打扰 */
+      if (quiet || parsed.code === 'empty') { qHideErr(); return; }
+      qShowErr(errText(parsed.code));
+      return;
+    }
+
+    let qty = parsed.qty;
+    if (parsed.hasQty) {
+      setQtyFromExpr(parsed.qty);
+    } else {
+      releaseQty(state.qtyFromExpr);
+      const typed = readInput(el.qQty);
+      if (Number.isNaN(typed)) { qReset(); if (!quiet) qShowErr(errText('invalid')); return; }
+      if (typed !== null && typed < 0) { qReset(); if (!quiet) qShowErr(errText('negative')); return; }
+      if (typed !== null && typed !== 0 && !Number.isInteger(typed)) { qReset(); if (!quiet) qShowErr(errText('qtyNotInteger')); return; }
+      qty = typed === null || typed === 0 ? 1 : typed;
+    }
+
+    qHideErr();
+    const uom = el.qUom?.value || 'cm';
+    const vol = calculateVolume({ dims: parsed.dims, qty, uom });
+    const unitText = uom === 'in' ? 'in' : uom;
+
+    qPut('qPer', formatCbm(vol.perCbm));
+    qPut('qTotal', formatCbm(vol.totalCbm));
+    qPut('qCft', formatCft(vol.totalCft));
+    if (el.qMeta) {
+      el.qMeta.textContent = `${parsed.dims.map((d) => formatNumber(d, 4)).join(' × ')} ${unitText} × ${qty} ${unitWord}`;
+    }
+    state.lastQuick = {
+      dims: [...parsed.dims], qty, uom, unitText,
+      perCbm: vol.perCbm, totalCbm: vol.totalCbm, totalCft: vol.totalCft,
+    };
   };
-
-  /* ---------- 单组计算器事件 ---------- */
-  on(el.expr, 'input', () => {
-    /* 带第 4 个数字时件数框跟随表达式；退回三组数字则交还控制权并把件数复位为 1 */
-    const parsed = parseDimExpression(el.expr?.value);
-    if (parsed.ok && parsed.hasQty) setQtyFromExpr(parsed.qty);
-    else if (parsed.ok) releaseQty(state.qtyFromExpr);
-    compute({ quiet: true });
-  });
-  on(el.expr, 'change', () => compute());
-  on(el.expr, 'blur', () => compute());
-  on(el.expr, 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); compute(); } });
-
-  ['length', 'width', 'height', 'qty'].forEach((k) => on(el[k], 'input', () => compute({ quiet: true })));
-  ['length', 'width', 'height', 'qty', 'weight'].forEach((k) => on(el[k], 'blur', () => compute()));
-  on(el.quickQty, 'input', () => compute({ quiet: true }));
-  on(el.weight, 'input', () => compute({ quiet: true }));
-  on(el.weightUnit, 'change', () => compute());
-  on(el.uom, 'change', () => {
-    syncSuffix();
-    compute();
-  });
-  roles('mode').forEach((r) => on(r, 'change', () => setMode(r.value)));
-  on(el.toDetail, 'click', () => setMode('detail'));
-  on(el.toQuick, 'click', () => setMode('quick'));
-
-  on(el.run, 'click', () => {
-    compute();
-    if (!el.error || el.error.hidden) trackToolUse('calculate');
-  });
-
-  on(el.clear, 'click', () => {
-    if (el.expr) el.expr.value = '';
-    [el.length, el.width, el.height, el.weight].forEach((node) => { if (node) node.value = ''; });
-    if (el.qty) el.qty.value = '';
-    if (el.quickQty) el.quickQty.value = '1';
-    releaseQty();
-    resetOutputs();
-    clearError();
-    hideErr();
-  });
-
-  on(el.copy, 'click', () => {
-    if (!state.last) { copyText(''); return; }
-    const r = state.last;
-    const lines = [
-      `${msg('exprLabel', 'Dimensions')}: ${r.dims.map((d) => formatNumber(d, 4)).join(' × ')} ${r.unitText} × ${r.qty} ${unitWord}`,
-      `${msg('perCbmLabel', 'Per unit')}: ${formatCbm(r.perCbm)} CBM`,
-      `${msg('totalCbmLabel', 'Total')}: ${formatCbm(r.totalCbm)} CBM`,
-      `${msg('totalCftLabel', 'Cubic feet')}: ${formatCft(r.totalCft)} ft³`,
-    ];
-    copyText(lines.join('\n'));
-  });
 
   /* ---------- 批量计算（独立区域） ---------- */
   const showBatchErr = (lines) => {
@@ -348,7 +292,7 @@ export default function init() {
           formatCbm(row.perCbm),
           formatCbm(row.totalCbm),
         ];
-        cells.forEach((text, i) => {
+        cells.forEach((text) => {
           const td = document.createElement('td');
           td.textContent = text;
           tr.appendChild(td);
@@ -364,6 +308,73 @@ export default function init() {
     state.lastBatch = { rows: parsed.rows, sum, uom, unitText: uom === 'in' ? 'in' : uom };
   };
 
+  /* ---------- 详细输入事件 ---------- */
+  ['length', 'width', 'height', 'qty', 'weight'].forEach((k) => on(el[k], 'input', () => compute({ quiet: true })));
+  ['length', 'width', 'height', 'qty', 'weight'].forEach((k) => on(el[k], 'blur', () => compute()));
+  on(el.weightUnit, 'change', () => compute());
+  on(el.uom, 'change', () => {
+    syncSuffix();
+    compute();
+  });
+  on(el.run, 'click', () => {
+    compute();
+    if (!el.error || el.error.hidden) trackToolUse('calculate');
+  });
+  on(el.clear, 'click', () => {
+    [el.length, el.width, el.height, el.weight].forEach((node) => { if (node) node.value = ''; });
+    if (el.qty) el.qty.value = '1';
+    resetOutputs();
+    clearError();
+    hideErr();
+  });
+  on(el.copy, 'click', () => {
+    const r = state.last;
+    if (!r) { copyText(''); return; }
+    copyText([
+      `${msg('exprLabel', 'Dimensions')}: ${r.dims.map((d) => formatNumber(d, 4)).join(' × ')} ${r.unitText} × ${r.qty} ${unitWord}`,
+      `${msg('perCbmLabel', 'Per unit')}: ${formatCbm(r.perCbm)} CBM`,
+      `${msg('totalCbmLabel', 'Total')}: ${formatCbm(r.totalCbm)} CBM`,
+      `${msg('totalCftLabel', 'Cubic feet')}: ${formatCft(r.totalCft)} ft³`,
+    ].join('\n'));
+  });
+
+  /* ---------- 快捷尺寸计算事件 ---------- */
+  on(el.qExpr, 'input', () => {
+    const parsed = parseDimExpression(el.qExpr?.value);
+    if (parsed.ok && parsed.hasQty) setQtyFromExpr(parsed.qty);
+    else if (parsed.ok) releaseQty(state.qtyFromExpr);
+    qCompute({ quiet: true });
+  });
+  on(el.qExpr, 'change', () => qCompute());
+  on(el.qExpr, 'blur', () => qCompute());
+  on(el.qExpr, 'keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); qCompute(); }
+  });
+  on(el.qQty, 'input', () => qCompute({ quiet: true }));
+  on(el.qQty, 'blur', () => qCompute());
+  on(el.qUom, 'change', () => qCompute());
+  on(el.qRun, 'click', () => {
+    qCompute();
+    if (!el.qError || el.qError.hidden) trackToolUse('calculate');
+  });
+  on(el.qClear, 'click', () => {
+    if (el.qExpr) el.qExpr.value = '';
+    releaseQty(true);
+    qReset();
+    qHideErr();
+  });
+  on(el.qCopy, 'click', () => {
+    const r = state.lastQuick;
+    if (!r) { copyText(''); return; }
+    copyText([
+      `${msg('exprLabel', 'Dimensions')}: ${r.dims.map((d) => formatNumber(d, 4)).join(' × ')} ${r.unitText} × ${r.qty} ${unitWord}`,
+      `${msg('perCbmLabel', 'Per unit')}: ${formatCbm(r.perCbm)} CBM`,
+      `${msg('totalCbmLabel', 'Total')}: ${formatCbm(r.totalCbm)} CBM`,
+      `${msg('totalCftLabel', 'Cubic feet')}: ${formatCft(r.totalCft)} ft³`,
+    ].join('\n'));
+  });
+
+  /* ---------- 批量计算事件 ---------- */
   on(el.batchRun, 'click', runBatch);
   on(el.batchClear, 'click', () => {
     if (el.batchInput) el.batchInput.value = '';
@@ -383,11 +394,9 @@ export default function init() {
 
   /* ---------- 初始化 ---------- */
   syncSuffix();
-  if (el.weightHint) el.weightHint.hidden = state.mode === 'detail';
-  document.querySelectorAll('[data-panel]').forEach((panel) => {
-    panel.hidden = panel.getAttribute('data-panel') !== state.mode;
-  });
+  if (el.weightHint) el.weightHint.hidden = false;
   releaseQty();
   /* 首屏还没输入，静默渲染：不弹「请先输入尺寸」，只在点计算或失焦后才提示 */
   compute({ quiet: true });
+  qCompute({ quiet: true });
 }
